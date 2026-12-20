@@ -8,12 +8,20 @@
     <script>
       (function () {
         try {
+          var root = document.documentElement;
           var stored = localStorage.getItem("kazmed-theme");
           var dark =
             stored === "dark" ||
             ((stored === null || stored === "system") &&
               window.matchMedia("(prefers-color-scheme: dark)").matches);
-          if (dark) document.documentElement.classList.add("dark");
+          if (dark) root.classList.add("dark");
+          var palette = localStorage.getItem("kazmed-palette");
+          if (palette === "ocean" || palette === "lilac" || palette === "sunset") {
+            root.setAttribute("data-palette", palette);
+          }
+          if (localStorage.getItem("kazmed-sidebar-pinned") === "true") {
+            root.setAttribute("data-sidebar", "pinned");
+          }
         } catch (e) {}
       })();
     </script>

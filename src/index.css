@@ -52,6 +52,13 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-sidebar: var(--sidebar);
+  /* акценты категорий (значения в :root и .dark) */
+  --color-cat-violet: var(--cat-violet);
+  --color-cat-orange: var(--cat-orange);
+  --color-cat-pink: var(--cat-pink);
+  --color-cat-blue: var(--cat-blue);
+  --color-cat-emerald: var(--cat-emerald);
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -59,53 +66,120 @@
   --radius-2xl: calc(var(--radius) * 1.8);
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
-  --shadow-soft: 0 1px 2px rgb(15 23 42 / 0.04), 0 4px 16px rgb(15 23 42 / 0.06);
-  --shadow-soft-lg: 0 2px 4px rgb(15 23 42 / 0.05), 0 12px 32px rgb(15 23 42 / 0.1);
+  --shadow-soft: var(--elev-1);
+  --shadow-soft-lg: var(--elev-2);
 }
 
+/* ---------- Светлая тема: холодный голубоватый фон, белые карточки ---------- */
 :root {
   --radius: 0.75rem;
-  --background: #f8fafc;
+  --background: #eaf0fa;
   --foreground: #0f172a;
   --card: #ffffff;
   --card-foreground: #0f172a;
   --popover: #ffffff;
   --popover-foreground: #0f172a;
+  --sidebar: #ffffff;
   --primary: #0f766e;
   --primary-hover: #115e59;
   --primary-foreground: #ffffff;
-  --secondary: #f1f5f9;
+  --secondary: #e3eaf7;
   --secondary-foreground: #0f172a;
-  --muted: #f1f5f9;
-  --muted-foreground: #475569;
-  --accent: #e6f4f1;
+  --muted: #dde6f5;
+  --muted-foreground: #435068;
+  --accent: #d4efeb;
   --accent-foreground: #0f172a;
   --destructive: #b91c1c;
-  --border: #e2e8f0;
-  --input: #e2e8f0;
+  --border: #c3cfe6;
+  --input: #7385a8;
   --ring: #0f766e;
+  /* категории: более тёмные оттенки для текста и иконок */
+  --cat-violet: #6d28d9;
+  --cat-orange: #9a3412;
+  --cat-pink: #be185d;
+  --cat-blue: #1d4ed8;
+  --cat-emerald: #065f46;
+  /* глубина: заметные тени */
+  --elev-1: 0 1px 2px rgb(15 23 80 / 0.12), 0 6px 18px rgb(30 50 120 / 0.14);
+  --elev-2: 0 2px 4px rgb(15 23 80 / 0.14), 0 16px 36px rgb(30 50 120 / 0.22);
+  --blob: 20%;
 }
 
+/* ---------- Тёмная тема: глубокий сине-фиолетовый navy ---------- */
 .dark {
-  --background: #0b1220;
-  --foreground: #e2e8f0;
-  --card: #111a2b;
-  --card-foreground: #e2e8f0;
-  --popover: #111a2b;
-  --popover-foreground: #e2e8f0;
+  --background: #0a0f24;
+  --foreground: #e8ecfb;
+  --card: #172046;
+  --card-foreground: #e8ecfb;
+  --popover: #172046;
+  --popover-foreground: #e8ecfb;
+  --sidebar: #121a3a;
   --primary: #2dd4bf;
   --primary-hover: #5eead4;
-  --primary-foreground: #0b1220;
-  --secondary: #1a2538;
-  --secondary-foreground: #e2e8f0;
-  --muted: #1a2538;
-  --muted-foreground: #94a3b8;
-  --accent: #16303a;
-  --accent-foreground: #e2e8f0;
+  --primary-foreground: #0a0f24;
+  --secondary: #121a3a;
+  --secondary-foreground: #e8ecfb;
+  --muted: #1e2858;
+  --muted-foreground: #a3aed6;
+  --accent: #10375a;
+  --accent-foreground: #e8ecfb;
   --destructive: #f87171;
-  --border: #1e293b;
-  --input: #263449;
+  --border: #26306a;
+  --input: #5a68b0;
   --ring: #2dd4bf;
+  --cat-violet: #a78bfa;
+  --cat-orange: #fb923c;
+  --cat-pink: #f472b6;
+  --cat-blue: #60a5fa;
+  --cat-emerald: #34d399;
+  --elev-1: 0 1px 2px rgb(0 0 0 / 0.5), 0 8px 24px rgb(0 0 0 / 0.4);
+  --elev-2: 0 2px 4px rgb(0 0 0 / 0.5), 0 18px 44px rgb(0 0 0 / 0.55);
+  --blob: 34%;
+}
+
+/* ---------- Цветовые схемы: меняют только основной цвет ---------- */
+/* «Клиника» (бирюзовый) — значения по умолчанию выше */
+:root[data-palette="ocean"] {
+  --primary: #1d4ed8;
+  --primary-hover: #1e40af;
+  --primary-foreground: #ffffff;
+  --ring: #1d4ed8;
+  --accent: #d8e4fb;
+}
+:root[data-palette="lilac"] {
+  --primary: #6d28d9;
+  --primary-hover: #5b21b6;
+  --primary-foreground: #ffffff;
+  --ring: #6d28d9;
+  --accent: #e6dcfa;
+}
+:root[data-palette="sunset"] {
+  --primary: #c2410c;
+  --primary-hover: #9a3412;
+  --primary-foreground: #ffffff;
+  --ring: #c2410c;
+  --accent: #fdf0e7;
+}
+:root.dark[data-palette="ocean"] {
+  --primary: #60a5fa;
+  --primary-hover: #93c5fd;
+  --primary-foreground: #0a0f24;
+  --ring: #60a5fa;
+  --accent: #16336b;
+}
+:root.dark[data-palette="lilac"] {
+  --primary: #a78bfa;
+  --primary-hover: #c4b5fd;
+  --primary-foreground: #0a0f24;
+  --ring: #a78bfa;
+  --accent: #2c2470;
+}
+:root.dark[data-palette="sunset"] {
+  --primary: #fb923c;
+  --primary-hover: #fdba74;
+  --primary-foreground: #0a0f24;
+  --ring: #fb923c;
+  --accent: #4a2a2f;
 }
 
 @layer base {
@@ -126,5 +200,76 @@
   h4 {
     font-weight: 700;
     letter-spacing: -0.02em;
+  }
+}
+
+/* ---------- Hero: градиент из радиальных пятен акцентов ---------- */
+.hero-bg {
+  background-color: var(--card);
+  background-image:
+    radial-gradient(520px 320px at 8% 0%, color-mix(in oklab, var(--cat-violet) var(--blob), transparent), transparent 70%),
+    radial-gradient(480px 300px at 92% 12%, color-mix(in oklab, var(--cat-pink) var(--blob), transparent), transparent 70%),
+    radial-gradient(560px 340px at 70% 110%, color-mix(in oklab, var(--cat-blue) var(--blob), transparent), transparent 70%),
+    radial-gradient(420px 260px at 20% 100%, color-mix(in oklab, var(--cat-emerald) var(--blob), transparent), transparent 70%);
+}
+
+/* ---------- Боковая панель: ширина и сдвиг содержимого (до отрисовки React) ---------- */
+.app-shell {
+  transition: padding-left 0.2s ease;
+}
+.app-sidebar {
+  scrollbar-width: thin;
+  width: 4rem;
+  transition: width 0.2s ease;
+}
+.app-sidebar[data-open="true"] {
+  width: 18rem;
+}
+@media (min-width: 1024px) {
+  .app-shell {
+    padding-left: 4rem;
+  }
+  html[data-sidebar="pinned"] .app-shell {
+    padding-left: 18rem;
+  }
+  html[data-sidebar="pinned"] .app-sidebar {
+    width: 18rem;
+  }
+}
+
+/* ---------- Анимации ---------- */
+@keyframes ecg-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes float-soft {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+.ecg-line {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+  animation: ecg-draw 2.4s ease-out both;
+}
+.float-soft {
+  animation: float-soft 6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
   }
 }

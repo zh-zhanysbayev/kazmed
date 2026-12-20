@@ -1,5 +1,7 @@
 import { BrowserRouter, Route, Routes } from "react-router";
 import { CartProvider } from "./lib/cart";
+import { PaletteProvider } from "./lib/palette";
+import { SidebarProvider } from "./lib/sidebar";
 import { ThemeProvider } from "./lib/theme";
 import { Layout } from "./components/Layout";
 import { Home } from "./pages/Home";
@@ -10,6 +12,8 @@ import { Cart } from "./pages/Cart";
 export default function App() {
   return (
     <ThemeProvider>
+    <PaletteProvider>
+    <SidebarProvider>
     <CartProvider>
       <BrowserRouter>
         <Routes>
@@ -23,6 +27,8 @@ export default function App() {
         </Routes>
       </BrowserRouter>
     </CartProvider>
+    </SidebarProvider>
+    </PaletteProvider>
     </ThemeProvider>
   );
 }
