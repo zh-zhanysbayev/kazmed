@@ -1,0 +1,25 @@
+import { BrowserRouter, Route, Routes } from "react-router";
+import { CartProvider } from "./lib/cart";
+import { Layout } from "./components/Layout";
+import { Home } from "./pages/Home";
+import { Catalog } from "./pages/Catalog";
+import { ProductPage } from "./pages/ProductPage";
+import { Cart } from "./pages/Cart";
+
+export default function App() {
+  return (
+    <CartProvider>
+      <BrowserRouter>
+        <Routes>
+          <Route element={<Layout />}>
+            <Route index element={<Home />} />
+            <Route path="catalog" element={<Catalog />} />
+            <Route path="product/:id" element={<ProductPage />} />
+            <Route path="cart" element={<Cart />} />
+            <Route path="*" element={<p>Страница не найдена.</p>} />
+          </Route>
+        </Routes>
+      </BrowserRouter>
+    </CartProvider>
+  );
+}
