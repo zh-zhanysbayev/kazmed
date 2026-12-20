@@ -10,11 +10,16 @@
         try {
           var root = document.documentElement;
           var stored = localStorage.getItem("kazmed-theme");
-          var dark =
-            stored === "dark" ||
-            ((stored === null || stored === "system") &&
-              window.matchMedia("(prefers-color-scheme: dark)").matches);
-          if (dark) root.classList.add("dark");
+          // Сохраняются только явные выбор light / contrast / dark.
+          // Значение system и отсутствие значения: один раз по prefers-color-scheme, без сохранения.
+          var theme =
+            stored === "light" || stored === "contrast" || stored === "dark"
+              ? stored
+              : window.matchMedia("(prefers-color-scheme: dark)").matches
+                ? "dark"
+                : "light";
+          if (theme === "dark") root.classList.add("dark");
+          root.setAttribute("data-theme", theme);
           var palette = localStorage.getItem("kazmed-palette");
           if (palette === "ocean" || palette === "lilac" || palette === "sunset") {
             root.setAttribute("data-palette", palette);
@@ -22,6 +27,9 @@
           if (localStorage.getItem("kazmed-sidebar-pinned") === "true") {
             root.setAttribute("data-sidebar", "pinned");
           }
+          // Мышь: цветной курсор по умолчанию включён, инверсия при наведении выключена
+          root.setAttribute("data-cursor", localStorage.getItem("kazmed-cursor") === "off" ? "off" : "on");
+          root.setAttribute("data-hover-invert", localStorage.getItem("kazmed-hover-invert") === "on" ? "on" : "off");
         } catch (e) {}
       })();
     </script>

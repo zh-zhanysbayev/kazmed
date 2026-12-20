@@ -5,13 +5,17 @@ import { Card } from "@/components/ui/card";
 import { categories, products } from "@/data/products";
 import { categoryStyles } from "@/lib/category-style";
 import { formatPrice } from "@/lib/format";
+import { useCountUp, useInView } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import { HeroArt } from "@/components/HeroArt";
 import { ProductCard } from "@/components/ProductCard";
+import { Reveal } from "@/components/Reveal";
 
 interface Stat {
   label: string;
-  value: string;
+  /** Число из данных каталога; по окончании счёта показывается ровно format(value) */
+  value: number;
+  format: (n: number) => string;
   icon: LucideIcon;
   chip: string;
 }
@@ -20,11 +24,30 @@ interface Stat {
 function getStats(): Stat[] {
   const prices = products.map((p) => p.price);
   return [
-    { label: "Товаров в каталоге", value: String(products.length), icon: Boxes, chip: categoryStyles.diagnostics.chip },
-    { label: "Категорий", value: String(categories.length), icon: LayoutGrid, chip: categoryStyles.laboratory.chip },
-    { label: "Минимальная цена", value: formatPrice(Math.min(...prices)), icon: TrendingDown, chip: categoryStyles.rehab.chip },
-    { label: "Максимальная цена", value: formatPrice(Math.max(...prices)), icon: TrendingUp, chip: categoryStyles.consumables.chip },
+    { label: "Товаров в каталоге", value: products.length, format: String, icon: Boxes, chip: categoryStyles.diagnostics.chip },
+    { label: "Категорий", value: categories.length, format: String, icon: LayoutGrid, chip: categoryStyles.laboratory.chip },
+    { label: "Минимальная цена", value: Math.min(...prices), format: formatPrice, icon: TrendingDown, chip: categoryStyles.rehab.chip },
+    { label: "Максимальная цена", value: Math.max(...prices), format: formatPrice, icon: TrendingUp, chip: categoryStyles.consumables.chip },
   ];
+}
+
+/** Плитка с числом: счёт от 0 до значения один раз при первом показе */
+function StatTile({ stat }: { stat: Stat }) {
+  const { label, value, format, icon: Icon, chip } = stat;
+  const [ref, seen] = useInView<HTMLDivElement>();
+  const shown = useCountUp(value, seen);
+  return (
+    <Card ref={ref} className="gap-3 p-5">
+      <span className={cn("flex size-10 items-center justify-center rounded-lg", chip)}>
+        <Icon className="size-5" aria-hidden="true" />
+      </span>
+      <p className="text-lg leading-none font-bold whitespace-nowrap tabular-nums sm:text-2xl">
+        <span className="sr-only">{format(value)}</span>
+        <span aria-hidden="true">{format(shown)}</span>
+      </p>
+      <p className="text-sm text-muted-foreground">{label}</p>
+    </Card>
+  );
 }
 
 export function Home() {
@@ -32,7 +55,7 @@ export function Home() {
 
   return (
     <div className="space-y-12">
-      <section className="hero-bg relative overflow-hidden rounded-3xl border p-6 shadow-soft-lg sm:p-10 lg:p-12">
+      <section className="hero-bg relative overflow-hidden rounded-2xl border p-6 shadow-soft-lg sm:p-10 lg:p-12">
         <div className="grid items-center gap-8 md:grid-cols-[1.15fr_1fr]">
           <div className="relative space-y-5">
             <h1 className="text-4xl leading-tight sm:text-5xl">
@@ -52,34 +75,35 @@ export function Home() {
         </div>
       </section>
 
-      <section aria-label="Каталог в цифрах" className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        {stats.map(({ label, value, icon: Icon, chip }) => (
-          <Card key={label} className="gap-3 p-4 sm:p-5">
-            <span className={cn("flex size-10 items-center justify-center rounded-xl", chip)}>
-              <Icon className="size-5" aria-hidden="true" />
-            </span>
-            <p className="text-lg leading-none font-bold whitespace-nowrap sm:text-2xl">{value}</p>
-            <p className="text-sm text-muted-foreground">{label}</p>
-          </Card>
+      <section aria-label="Каталог в цифрах" className="grid grid-cols-2 gap-5 lg:grid-cols-4">
+        {stats.map((stat) => (
+          <StatTile key={stat.label} stat={stat} />
         ))}
       </section>
 
       <section className="space-y-5">
         <h2 className="text-2xl">Категории</h2>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
-          {categories.map((c) => {
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+          {categories.map((c, i) => {
             const style = categoryStyles[c.id];
             const Icon = style.icon;
             return (
-              <Link key={c.id} to={`/catalog?category=${c.id}`} className="group block rounded-2xl">
-                <Card className={cn("h-full gap-3 p-5", style.hover)}>
-                  <span className={cn("flex size-12 items-center justify-center rounded-xl", style.chip)}>
-                    <Icon className="size-6" aria-hidden="true" />
-                  </span>
-                  <h3 className="text-base font-semibold">{c.name}</h3>
-                  <p className="text-sm text-muted-foreground">{c.description}</p>
-                </Card>
-              </Link>
+              <Reveal key={c.id} index={i} className="h-full">
+                <Link to={`/catalog?category=${c.id}`} className="group block h-full rounded-2xl">
+                  <Card className={cn("inv h-full gap-3 p-5", style.hover)}>
+                    <span
+                      className={cn(
+                        "flex size-12 items-center justify-center rounded-lg motion-safe:transition-transform motion-safe:duration-200 motion-safe:group-hover:-translate-y-0.5",
+                        style.chip,
+                      )}
+                    >
+                      <Icon className="size-6" aria-hidden="true" />
+                    </span>
+                    <h3 className="text-base font-semibold">{c.name}</h3>
+                    <p className="text-sm text-muted-foreground">{c.description}</p>
+                  </Card>
+                </Link>
+              </Reveal>
             );
           })}
         </div>
@@ -88,8 +112,10 @@ export function Home() {
       <section className="space-y-5">
         <h2 className="text-2xl">Популярное</h2>
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {products.slice(0, 4).map((p) => (
-            <ProductCard key={p.id} product={p} />
+          {products.slice(0, 4).map((p, i) => (
+            <Reveal key={p.id} index={i} className="h-full">
+              <ProductCard product={p} />
+            </Reveal>
           ))}
         </div>
       </section>

@@ -82,7 +82,7 @@ export function Cart() {
 
       <div className="space-y-3 md:hidden">
         {rows.map(({ item, product }) => (
-          <Card key={product.id} className="gap-3 p-4">
+          <Card key={product.id} className="gap-3 p-5">
             <Link to={`/product/${product.id}`} className="font-semibold hover:text-primary">
               {product.name}
             </Link>

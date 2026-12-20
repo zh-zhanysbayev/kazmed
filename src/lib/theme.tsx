@@ -8,27 +8,35 @@ import {
   type ReactNode,
 } from "react";
 
-export type ThemeChoice = "light" | "dark" | "system";
+/** Три темы. Режима «как в системе» нет: система учитывается только один раз при первом входе. */
+export type ThemeChoice = "light" | "contrast" | "dark";
 
 const STORAGE_KEY = "kazmed-theme";
 
+function systemChoice(): ThemeChoice {
+  return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+}
+
+/**
+ * Явный выбор из localStorage. Значение `system` (старый формат) и отсутствие значения
+ * означают «выбрать по prefers-color-scheme один раз и не сохранять».
+ */
 function readChoice(): ThemeChoice {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw === "light" || raw === "dark" || raw === "system") return raw;
+    if (raw === "light" || raw === "contrast" || raw === "dark") return raw;
+    if (raw !== null) localStorage.removeItem(STORAGE_KEY);
   } catch {
     // localStorage недоступен
   }
-  return "system";
+  return systemChoice();
 }
 
-function systemPrefersDark(): boolean {
-  return window.matchMedia("(prefers-color-scheme: dark)").matches;
-}
-
+/** Тёмная — класс `.dark`; контрастная — data-theme="contrast" (она светлая, без `.dark`). */
 function applyTheme(choice: ThemeChoice) {
-  const dark = choice === "dark" || (choice === "system" && systemPrefersDark());
-  document.documentElement.classList.toggle("dark", dark);
+  const root = document.documentElement;
+  root.classList.toggle("dark", choice === "dark");
+  root.setAttribute("data-theme", choice);
 }
 
 interface ThemeContextValue {
@@ -44,21 +52,13 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   const setChoice = useCallback((next: ThemeChoice) => {
     setChoiceState(next);
     try {
-      if (next === "system") localStorage.removeItem(STORAGE_KEY);
-      else localStorage.setItem(STORAGE_KEY, next);
+      localStorage.setItem(STORAGE_KEY, next);
     } catch {
       // выбор живёт только до перезагрузки
     }
   }, []);
 
-  useEffect(() => {
-    applyTheme(choice);
-    if (choice !== "system") return;
-    const media = window.matchMedia("(prefers-color-scheme: dark)");
-    const onChange = () => applyTheme("system");
-    media.addEventListener("change", onChange);
-    return () => media.removeEventListener("change", onChange);
-  }, [choice]);
+  useEffect(() => applyTheme(choice), [choice]);
 
   const value = useMemo(() => ({ choice, setChoice }), [choice, setChoice]);
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;

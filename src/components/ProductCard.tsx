@@ -16,14 +16,14 @@ export function ProductCard({ product }: { product: Product }) {
   const Icon = style.icon;
 
   return (
-    <Card className={cn("h-full gap-0 py-0", style.hover)}>
+    <Card className={cn("inv h-full gap-0 py-0", style.hover)}>
       <Link to={`/product/${product.id}`} className="block">
         <ProductImage product={product} />
       </Link>
-      <CardContent className="flex flex-1 flex-col items-start gap-2 p-4">
+      <CardContent className="flex flex-1 flex-col items-start gap-3 p-5">
         {category && (
-          <span className={cn("inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium", style.chip)}>
-            <Icon className="size-3.5" aria-hidden="true" />
+          <span className={cn("inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-sm font-medium", style.chip)}>
+            <Icon className="size-5" aria-hidden="true" />
             {category.name}
           </span>
         )}
@@ -34,7 +34,7 @@ export function ProductCard({ product }: { product: Product }) {
         </h3>
         <p className="mt-auto pt-1 text-lg font-bold">{formatPrice(product.price)}</p>
       </CardContent>
-      <CardFooter className="border-0 bg-transparent p-4 pt-0">
+      <CardFooter className="border-0 bg-transparent p-5 pt-0">
         <Button type="button" className="w-full" onClick={() => add(product.id)}>
           <ShoppingCart />В корзину
         </Button>

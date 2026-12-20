@@ -70,33 +70,33 @@
   --shadow-soft-lg: var(--elev-2);
 }
 
-/* ---------- Светлая тема: холодный голубоватый фон, белые карточки ---------- */
+/* ---------- Светлая тема (мягкая): фон и карточки на ступень темнее, текст не ниже 4,5 ---------- */
 :root {
   --radius: 0.75rem;
-  --background: #eaf0fa;
+  --background: #d9e2f3;
   --foreground: #0f172a;
-  --card: #ffffff;
+  --card: #f2f5fc;
   --card-foreground: #0f172a;
-  --popover: #ffffff;
+  --popover: #f2f5fc;
   --popover-foreground: #0f172a;
-  --sidebar: #ffffff;
+  --sidebar: #f2f5fc;
   --primary: #0f766e;
   --primary-hover: #115e59;
   --primary-foreground: #ffffff;
-  --secondary: #e3eaf7;
+  --secondary: #cfdaee;
   --secondary-foreground: #0f172a;
-  --muted: #dde6f5;
-  --muted-foreground: #435068;
+  --muted: #c9d5eb;
+  --muted-foreground: #38465e;
   --accent: #d4efeb;
   --accent-foreground: #0f172a;
   --destructive: #b91c1c;
-  --border: #c3cfe6;
-  --input: #7385a8;
+  --border: #aab9d8;
+  --input: #6a7ca0;
   --ring: #0f766e;
   /* категории: более тёмные оттенки для текста и иконок */
   --cat-violet: #6d28d9;
   --cat-orange: #9a3412;
-  --cat-pink: #be185d;
+  --cat-pink: #b4175a;
   --cat-blue: #1d4ed8;
   --cat-emerald: #065f46;
   /* глубина: заметные тени */
@@ -135,6 +135,40 @@
   --elev-1: 0 1px 2px rgb(0 0 0 / 0.5), 0 8px 24px rgb(0 0 0 / 0.4);
   --elev-2: 0 2px 4px rgb(0 0 0 / 0.5), 0 18px 44px rgb(0 0 0 / 0.55);
   --blob: 34%;
+}
+
+/* ---------- Контрастная тема: светлая, максимальный контраст, рамки 2 px, текст не ниже 7:1 ----------
+   Основной цвет = цвет, дополнительный к цвету выбранной схемы (противоположный по кругу),
+   кольцо фокуса и акценты = сам цвет схемы в тёмном варианте. Пары для схем — ниже. */
+:root[data-theme="contrast"] {
+  --background: #fbfbfc;
+  --foreground: #0a0a0a;
+  --card: #ffffff;
+  --card-foreground: #0a0a0a;
+  --popover: #ffffff;
+  --popover-foreground: #0a0a0a;
+  --sidebar: #ffffff;
+  --primary: #8f0712;
+  --primary-hover: #72060e;
+  --primary-foreground: #ffffff;
+  --secondary: #e4e4e8;
+  --secondary-foreground: #0a0a0a;
+  --muted: #e4e4e8;
+  --muted-foreground: #3a3a42;
+  --accent: #e4e4e8;
+  --accent-foreground: #0a0a0a;
+  --destructive: #9b0f0f;
+  --border: #1c1c22;
+  --input: #1c1c22;
+  --ring: #0c5f59;
+  --cat-violet: #4c1d95;
+  --cat-orange: #7c2d12;
+  --cat-pink: #831843;
+  --cat-blue: #1e3a8a;
+  --cat-emerald: #064e3b;
+  --elev-1: none;
+  --elev-2: 0 6px 0 rgb(10 10 10 / 0.14);
+  --blob: 12%;
 }
 
 /* ---------- Цветовые схемы: меняют только основной цвет ---------- */
@@ -182,6 +216,29 @@
   --accent: #4a2a2f;
 }
 
+/* Контрастная тема × схема: пара «дополнительный цвет (primary) + цвет схемы (ring)» */
+:root[data-theme="contrast"][data-palette="ocean"] {
+  --primary: #574204;
+  --primary-hover: #3a2c03;
+  --primary-foreground: #ffffff;
+  --ring: #1b48c8;
+  --accent: #e4e4e8;
+}
+:root[data-theme="contrast"][data-palette="lilac"] {
+  --primary: #314e04;
+  --primary-hover: #1f3103;
+  --primary-foreground: #ffffff;
+  --ring: #6925d4;
+  --accent: #e4e4e8;
+}
+:root[data-theme="contrast"][data-palette="sunset"] {
+  --primary: #054b68;
+  --primary-hover: #04364b;
+  --primary-foreground: #ffffff;
+  --ring: #993309;
+  --accent: #e4e4e8;
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
@@ -213,21 +270,34 @@
     radial-gradient(420px 260px at 20% 100%, color-mix(in oklab, var(--cat-emerald) var(--blob), transparent), transparent 70%);
 }
 
+
+/* ---------- Единые параметры движения ---------- */
+:root {
+  --ease-soft: cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
 /* ---------- Боковая панель: ширина и сдвиг содержимого (до отрисовки React) ---------- */
 .app-shell {
-  transition: padding-left 0.2s ease;
+  transition: padding-left 0.28s var(--ease-soft);
 }
 .app-sidebar {
   scrollbar-width: thin;
-  width: 4rem;
-  transition: width 0.2s ease;
+  width: 4.25rem;
+  transition: width 0.28s var(--ease-soft), box-shadow 0.28s var(--ease-soft);
 }
 .app-sidebar[data-open="true"] {
   width: 18rem;
 }
+.nav-label {
+  transition: opacity 0.22s var(--ease-soft) 0.06s;
+}
+.nav-label[data-expanded="false"] {
+  opacity: 0;
+  transition-delay: 0s;
+}
 @media (min-width: 1024px) {
   .app-shell {
-    padding-left: 4rem;
+    padding-left: 4.25rem;
   }
   html[data-sidebar="pinned"] .app-shell {
     padding-left: 18rem;
@@ -237,7 +307,8 @@
   }
 }
 
-/* ---------- Анимации ---------- */
+/* ---------- Анимации (чистый CSS + IntersectionObserver в src/lib/motion.ts) ---------- */
+/* hero: линия ЭКГ рисуется один раз, круги медленно «дышат» (масштаб, без мерцания) */
 @keyframes ecg-draw {
   from {
     stroke-dashoffset: 1;
@@ -246,22 +317,168 @@
     stroke-dashoffset: 0;
   }
 }
-@keyframes float-soft {
-  0%,
-  100% {
-    transform: translateY(0);
+@keyframes breathe {
+  from {
+    transform: scale(1);
   }
-  50% {
-    transform: translateY(-8px);
+  to {
+    transform: scale(1.05);
   }
 }
 .ecg-line {
   stroke-dasharray: 1;
   stroke-dashoffset: 0;
-  animation: ecg-draw 2.4s ease-out both;
+  animation: ecg-draw 1.3s var(--ease-soft) 0.2s both;
 }
-.float-soft {
-  animation: float-soft 6s ease-in-out infinite;
+.breathe {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: breathe 5.5s ease-in-out infinite alternate;
+}
+
+/* карточки: появление снизу вверх, один раз; задержка по очереди через --reveal-delay */
+.reveal {
+  opacity: 0;
+  transform: translateY(14px);
+  transition:
+    opacity 0.38s var(--ease-soft) var(--reveal-delay, 0ms),
+    transform 0.38s var(--ease-soft) var(--reveal-delay, 0ms);
+}
+.reveal[data-visible="true"] {
+  opacity: 1;
+  transform: none;
+}
+
+/* смена страницы: короткое затухание содержимого (только прозрачность, вёрстка не двигается) */
+@keyframes page-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.page-fade {
+  animation: page-fade 0.22s ease-out both;
+}
+
+/* значок количества в корзине «подпрыгивает» при добавлении */
+@keyframes badge-pop {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.4) translateY(-2px);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+.badge-pop {
+  animation: badge-pop 0.36s var(--ease-soft);
+}
+
+/* ---------- Мышь A: собственный курсор (только при точной мыши; на сенсорных ничего не меняется) ---------- */
+/* Значения --cursor-arrow / --cursor-hand ниже сгенерированы под primary каждой пары «тема × схема»;
+   при смене цветов схемы их нужно пересчитать вместе с ними. */
+@media (pointer: fine) {
+  html[data-cursor="on"] {
+    cursor: var(--cursor-arrow), auto;
+  }
+  html[data-cursor="on"] :is(a[href], button:not(:disabled), [role="button"], [role="radio"], [role="switch"], [role="option"], [role="menuitem"], [role="link"]:not([aria-disabled="true"]), summary, select, label[for], [data-slot="select-trigger"], [data-slot="switch"]) {
+    cursor: var(--cursor-hand), pointer;
+  }
+}
+/* курсор: light */
+:root {
+  --cursor-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath d='M4 3V18.5L8 15L10.8 21L13.6 19.8L10.9 14H16Z' fill='none' stroke='%23ffffff' stroke-width='4.2' stroke-linejoin='round'/%3E%3Cpath d='M4 3V18.5L8 15L10.8 21L13.6 19.8L10.9 14H16Z' fill='%230b1020' stroke='%230f766e' stroke-width='1.8' stroke-linejoin='round'/%3E%3C/svg%3E") 4 3;
+  --cursor-hand: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath d='M9.6 2.6c-.9 0-1.6.7-1.6 1.6v8l-.9-.9c-.7-.7-1.8-.6-2.4.1s-.5 1.700.1 2.400l3.600 4.300c1 1.200 2.400 1.900 4 1.900h2.200c2.600 0 4.700-2.100 4.700-4.700v-4.300c0-.8-.6-1.400-1.400-1.400s-1.400.6-1.400 1.400c0-.8-.6-1.400-1.400-1.400s-1.400.6-1.400 1.400V4.200c0-.9-.7-1.600-1.600-1.600Z' fill='none' stroke='%23ffffff' stroke-width='4.2' stroke-linejoin='round'/%3E%3Cpath d='M9.6 2.6c-.9 0-1.6.7-1.6 1.6v8l-.9-.9c-.7-.7-1.8-.6-2.4.1s-.5 1.700.1 2.400l3.600 4.300c1 1.200 2.400 1.900 4 1.900h2.200c2.600 0 4.700-2.100 4.700-4.700v-4.300c0-.8-.6-1.400-1.400-1.400s-1.400.6-1.400 1.400c0-.8-.6-1.400-1.400-1.400s-1.400.6-1.400 1.400V4.200c0-.9-.7-1.600-1.600-1.600Z' fill='%230b1020' stroke='%230f766e' stroke-width='1.8' stroke-linejoin='round'/%3E%3C/svg%3E") 10 3;
+}
+:root[data-palette="ocean"] {
+  --cursor-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath d='M4 3V18.5L8 15L10.8 21L13.6 19.8L10.9 14H16Z' fill='none' stroke='%23ffffff' stroke-width='4.2' stroke-linejoin='round'/%3E%3Cpath d='M4 3V18.5L8 15L10.8 21L13.6 19.8L10.9 14H16Z' fill='%230b1020' stroke='%231d4ed8' stroke-width='1.8' stroke-linejoin='round'/%3E%3C/svg%3E") 4 3;
+  --cursor-hand: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath d='M9.6 2.6c-.9 0-1.6.7-1.6 1.6v8l-.9-.9c-.7-.7-1.8-.6-2.4.1s-.5 1.700.1 2.400l3.600 4.300c1 1.200 2.400 1.900 4 1.900h2.200c2.600 0 4.700-2.100 4.700-4.700v-4.300c0-.8-.6-1.400-1.400-1.400s-1.400.6-1.400 1.400c0-.8-.6-1.400-1.400-1.400s-1.400.6-1.400 1.400V4.200c0-.9-.7-1.600-1.600-1.600Z' fill='none' stroke='%23ffffff' stroke-width='4.2' stroke-linejoin='round'/%3E%3Cpath d='M9.6 2.6c-.9 0-1.6.7-1.6 1.6v8l-.9-.9c-.7-.7-1.8-.6-2.4.1s-.5 1.700.1 2.400l3.600 4.300c1 1.200 2.400 1.900 4 1.900h2.200c2.600 0 4.700-2.100 4.700-4.700v-4.300c0-.8-.6-1.400-1.400-1.400s-1.400.6-1.400 1.400c0-.8-.6-1.400-1.400-1.400s-1.400.6-1.400 1.400V4.200c0-.9-.7-1.600-1.600-1.600Z' fill='%230b1020' stroke='%231d4ed8' stroke-width='1.8' stroke-linejoin='round'/%3E%3C/svg%3E") 10 3;
+}
+:root[data-palette="lilac"] {
+  --cursor-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath d='M4 3V18.5L8 15L10.8 21L13.6 19.8L10.9 14H16Z' fill='none' stroke='%23ffffff' stroke-width='4.2' stroke-linejoin='round'/%3E%3Cpath d='M4 3V18.5L8 15L10.8 21L13.6 19.8L10.9 14H16Z' fill='%230b1020' stroke='%236d28d9' stroke-width='1.8' stroke-linejoin='round'/%3E%3C/svg%3E") 4 3;
+  --cursor-hand: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath d='M9.6 2.6c-.9 0-1.6.7-1.6 1.6v8l-.9-.9c-.7-.7-1.8-.6-2.4.1s-.5 1.700.1 2.400l3.600 4.300c1 1.200 2.400 1.900 4 1.900h2.200c2.600 0 4.700-2.100 4.700-4.700v-4.300c0-.8-.6-1.400-1.400-1.400s-1.400.6-1.400 1.400c0-.8-.6-1.400-1.400-1.400s-1.400.6-1.400 1.400V4.200c0-.9-.7-1.600-1.600-1.600Z' fill='none' stroke='%23ffffff' stroke-width='4.2' stroke-linejoin='round'/%3E%3Cpath d='M9.6 2.6c-.9 0-1.6.7-1.6 1.6v8l-.9-.9c-.7-.7-1.8-.6-2.4.1s-.5 1.700.1 2.400l3.600 4.300c1 1.200 2.400 1.900 4 1.900h2.200c2.600 0 4.700-2.100 4.700-4.700v-4.300c0-.8-.6-1.400-1.400-1.400s-1.400.6-1.400 1.400c0-.8-.6-1.400-1.400-1.400s-1.400.6-1.400 1.400V4.200c0-.9-.7-1.600-1.600-1.600Z' fill='%230b1020' stroke='%236d28d9' stroke-width='1.8' stroke-linejoin='round'/%3E%3C/svg%3E") 10 3;
+}
+:root[data-palette="sunset"] {
+  --cursor-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath d='M4 3V18.5L8 15L10.8 21L13.6 19.8L10.9 14H16Z' fill='none' stroke='%23ffffff' stroke-width='4.2' stroke-linejoin='round'/%3E%3Cpath d='M4 3V18.5L8 15L10.8 21L13.6 19.8L10.9 14H16Z' fill='%230b1020' stroke='%23c2410c' stroke-width='1.8' stroke-linejoin='round'/%3E%3C/svg%3E") 4 3;
+  --cursor-hand: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath d='M9.6 2.6c-.9 0-1.6.7-1.6 1.6v8l-.9-.9c-.7-.7-1.8-.6-2.4.1s-.5 1.700.1 2.400l3.600 4.300c1 1.200 2.400 1.900 4 1.900h2.200c2.600 0 4.700-2.100 4.700-4.700v-4.300c0-.8-.6-1.400-1.400-1.400s-1.400.6-1.400 1.400c0-.8-.6-1.400-1.400-1.400s-1.400.6-1.400 1.400V4.200c0-.9-.7-1.600-1.600-1.600Z' fill='none' stroke='%23ffffff' stroke-width='4.2' stroke-linejoin='round'/%3E%3Cpath d='M9.6 2.6c-.9 0-1.6.7-1.6 1.6v8l-.9-.9c-.7-.7-1.8-.6-2.4.1s-.5 1.700.1 2.400l3.600 4.300c1 1.200 2.400 1.900 4 1.900h2.200c2.600 0 4.700-2.100 4.700-4.700v-4.300c0-.8-.6-1.400-1.400-1.400s-1.400.6-1.400 1.400c0-.8-.6-1.400-1.400-1.400s-1.400.6-1.400 1.400V4.200c0-.9-.7-1.600-1.600-1.600Z' fill='%230b1020' stroke='%23c2410c' stroke-width='1.8' stroke-linejoin='round'/%3E%3C/svg%3E") 10 3;
+}
+/* курсор: dark */
+:root.dark {
+  --cursor-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath d='M4 3V18.5L8 15L10.8 21L13.6 19.8L10.9 14H16Z' fill='none' stroke='%230a0f24' stroke-width='4.2' stroke-linejoin='round'/%3E%3Cpath d='M4 3V18.5L8 15L10.8 21L13.6 19.8L10.9 14H16Z' fill='%23f4f6ff' stroke='%232dd4bf' stroke-width='1.8' stroke-linejoin='round'/%3E%3C/svg%3E") 4 3;
+  --cursor-hand: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath d='M9.6 2.6c-.9 0-1.6.7-1.6 1.6v8l-.9-.9c-.7-.7-1.8-.6-2.4.1s-.5 1.700.1 2.400l3.600 4.300c1 1.200 2.400 1.900 4 1.900h2.200c2.600 0 4.700-2.100 4.700-4.700v-4.300c0-.8-.6-1.400-1.400-1.400s-1.400.6-1.400 1.400c0-.8-.6-1.400-1.400-1.400s-1.400.6-1.400 1.400V4.200c0-.9-.7-1.600-1.600-1.600Z' fill='none' stroke='%230a0f24' stroke-width='4.2' stroke-linejoin='round'/%3E%3Cpath d='M9.6 2.6c-.9 0-1.6.7-1.6 1.6v8l-.9-.9c-.7-.7-1.8-.6-2.4.1s-.5 1.700.1 2.400l3.600 4.300c1 1.200 2.400 1.900 4 1.900h2.200c2.600 0 4.700-2.100 4.700-4.700v-4.300c0-.8-.6-1.400-1.400-1.400s-1.400.6-1.400 1.400c0-.8-.6-1.400-1.400-1.400s-1.400.6-1.400 1.400V4.200c0-.9-.7-1.600-1.600-1.600Z' fill='%23f4f6ff' stroke='%232dd4bf' stroke-width='1.8' stroke-linejoin='round'/%3E%3C/svg%3E") 10 3;
+}
+:root.dark[data-palette="ocean"] {
+  --cursor-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath d='M4 3V18.5L8 15L10.8 21L13.6 19.8L10.9 14H16Z' fill='none' stroke='%230a0f24' stroke-width='4.2' stroke-linejoin='round'/%3E%3Cpath d='M4 3V18.5L8 15L10.8 21L13.6 19.8L10.9 14H16Z' fill='%23f4f6ff' stroke='%2360a5fa' stroke-width='1.8' stroke-linejoin='round'/%3E%3C/svg%3E") 4 3;
+  --cursor-hand: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath d='M9.6 2.6c-.9 0-1.6.7-1.6 1.6v8l-.9-.9c-.7-.7-1.8-.6-2.4.1s-.5 1.700.1 2.400l3.600 4.300c1 1.200 2.400 1.900 4 1.900h2.200c2.600 0 4.700-2.100 4.700-4.700v-4.300c0-.8-.6-1.400-1.400-1.400s-1.400.6-1.400 1.400c0-.8-.6-1.400-1.400-1.400s-1.400.6-1.400 1.400V4.200c0-.9-.7-1.600-1.600-1.600Z' fill='none' stroke='%230a0f24' stroke-width='4.2' stroke-linejoin='round'/%3E%3Cpath d='M9.6 2.6c-.9 0-1.6.7-1.6 1.6v8l-.9-.9c-.7-.7-1.8-.6-2.4.1s-.5 1.700.1 2.400l3.600 4.300c1 1.200 2.400 1.900 4 1.900h2.200c2.600 0 4.700-2.100 4.700-4.700v-4.300c0-.8-.6-1.400-1.400-1.400s-1.400.6-1.400 1.400c0-.8-.6-1.400-1.400-1.400s-1.400.6-1.400 1.400V4.200c0-.9-.7-1.600-1.600-1.600Z' fill='%23f4f6ff' stroke='%2360a5fa' stroke-width='1.8' stroke-linejoin='round'/%3E%3C/svg%3E") 10 3;
+}
+:root.dark[data-palette="lilac"] {
+  --cursor-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath d='M4 3V18.5L8 15L10.8 21L13.6 19.8L10.9 14H16Z' fill='none' stroke='%230a0f24' stroke-width='4.2' stroke-linejoin='round'/%3E%3Cpath d='M4 3V18.5L8 15L10.8 21L13.6 19.8L10.9 14H16Z' fill='%23f4f6ff' stroke='%23a78bfa' stroke-width='1.8' stroke-linejoin='round'/%3E%3C/svg%3E") 4 3;
+  --cursor-hand: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath d='M9.6 2.6c-.9 0-1.6.7-1.6 1.6v8l-.9-.9c-.7-.7-1.8-.6-2.4.1s-.5 1.700.1 2.400l3.600 4.300c1 1.200 2.400 1.900 4 1.900h2.200c2.600 0 4.700-2.100 4.700-4.700v-4.300c0-.8-.6-1.400-1.400-1.400s-1.400.6-1.400 1.400c0-.8-.6-1.400-1.400-1.400s-1.400.6-1.400 1.400V4.200c0-.9-.7-1.600-1.600-1.600Z' fill='none' stroke='%230a0f24' stroke-width='4.2' stroke-linejoin='round'/%3E%3Cpath d='M9.6 2.6c-.9 0-1.6.7-1.6 1.6v8l-.9-.9c-.7-.7-1.8-.6-2.4.1s-.5 1.700.1 2.400l3.600 4.300c1 1.200 2.400 1.900 4 1.900h2.200c2.600 0 4.700-2.100 4.700-4.700v-4.300c0-.8-.6-1.400-1.400-1.400s-1.400.6-1.400 1.400c0-.8-.6-1.400-1.400-1.400s-1.400.6-1.400 1.400V4.200c0-.9-.7-1.600-1.600-1.600Z' fill='%23f4f6ff' stroke='%23a78bfa' stroke-width='1.8' stroke-linejoin='round'/%3E%3C/svg%3E") 10 3;
+}
+:root.dark[data-palette="sunset"] {
+  --cursor-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath d='M4 3V18.5L8 15L10.8 21L13.6 19.8L10.9 14H16Z' fill='none' stroke='%230a0f24' stroke-width='4.2' stroke-linejoin='round'/%3E%3Cpath d='M4 3V18.5L8 15L10.8 21L13.6 19.8L10.9 14H16Z' fill='%23f4f6ff' stroke='%23fb923c' stroke-width='1.8' stroke-linejoin='round'/%3E%3C/svg%3E") 4 3;
+  --cursor-hand: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath d='M9.6 2.6c-.9 0-1.6.7-1.6 1.6v8l-.9-.9c-.7-.7-1.8-.6-2.4.1s-.5 1.700.1 2.400l3.600 4.300c1 1.200 2.400 1.900 4 1.900h2.200c2.600 0 4.700-2.100 4.700-4.700v-4.300c0-.8-.6-1.400-1.400-1.400s-1.400.6-1.400 1.400c0-.8-.6-1.400-1.400-1.400s-1.400.6-1.400 1.400V4.200c0-.9-.7-1.600-1.600-1.600Z' fill='none' stroke='%230a0f24' stroke-width='4.2' stroke-linejoin='round'/%3E%3Cpath d='M9.6 2.6c-.9 0-1.6.7-1.6 1.6v8l-.9-.9c-.7-.7-1.8-.6-2.4.1s-.5 1.700.1 2.400l3.600 4.300c1 1.200 2.400 1.900 4 1.900h2.200c2.600 0 4.700-2.100 4.700-4.700v-4.300c0-.8-.6-1.400-1.400-1.400s-1.400.6-1.400 1.400c0-.8-.6-1.400-1.400-1.400s-1.400.6-1.400 1.400V4.200c0-.9-.7-1.600-1.600-1.600Z' fill='%23f4f6ff' stroke='%23fb923c' stroke-width='1.8' stroke-linejoin='round'/%3E%3C/svg%3E") 10 3;
+}
+/* курсор: contrast */
+:root[data-theme="contrast"] {
+  --cursor-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath d='M4 3V18.5L8 15L10.8 21L13.6 19.8L10.9 14H16Z' fill='none' stroke='%23ffffff' stroke-width='4.2' stroke-linejoin='round'/%3E%3Cpath d='M4 3V18.5L8 15L10.8 21L13.6 19.8L10.9 14H16Z' fill='%230b1020' stroke='%238f0712' stroke-width='1.8' stroke-linejoin='round'/%3E%3C/svg%3E") 4 3;
+  --cursor-hand: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath d='M9.6 2.6c-.9 0-1.6.7-1.6 1.6v8l-.9-.9c-.7-.7-1.8-.6-2.4.1s-.5 1.700.1 2.400l3.600 4.300c1 1.200 2.400 1.900 4 1.900h2.200c2.600 0 4.700-2.100 4.700-4.700v-4.300c0-.8-.6-1.400-1.400-1.400s-1.400.6-1.400 1.400c0-.8-.6-1.400-1.400-1.400s-1.400.6-1.400 1.400V4.200c0-.9-.7-1.600-1.600-1.600Z' fill='none' stroke='%23ffffff' stroke-width='4.2' stroke-linejoin='round'/%3E%3Cpath d='M9.6 2.6c-.9 0-1.6.7-1.6 1.6v8l-.9-.9c-.7-.7-1.8-.6-2.4.1s-.5 1.700.1 2.400l3.600 4.300c1 1.200 2.400 1.900 4 1.900h2.200c2.600 0 4.700-2.100 4.700-4.700v-4.300c0-.8-.6-1.400-1.400-1.400s-1.400.6-1.400 1.400c0-.8-.6-1.400-1.400-1.400s-1.400.6-1.400 1.400V4.200c0-.9-.7-1.600-1.600-1.600Z' fill='%230b1020' stroke='%238f0712' stroke-width='1.8' stroke-linejoin='round'/%3E%3C/svg%3E") 10 3;
+}
+:root[data-theme="contrast"][data-palette="ocean"] {
+  --cursor-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath d='M4 3V18.5L8 15L10.8 21L13.6 19.8L10.9 14H16Z' fill='none' stroke='%23ffffff' stroke-width='4.2' stroke-linejoin='round'/%3E%3Cpath d='M4 3V18.5L8 15L10.8 21L13.6 19.8L10.9 14H16Z' fill='%230b1020' stroke='%23574204' stroke-width='1.8' stroke-linejoin='round'/%3E%3C/svg%3E") 4 3;
+  --cursor-hand: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath d='M9.6 2.6c-.9 0-1.6.7-1.6 1.6v8l-.9-.9c-.7-.7-1.8-.6-2.4.1s-.5 1.700.1 2.400l3.600 4.300c1 1.200 2.400 1.900 4 1.900h2.200c2.600 0 4.700-2.100 4.700-4.700v-4.300c0-.8-.6-1.400-1.400-1.400s-1.400.6-1.400 1.400c0-.8-.6-1.400-1.400-1.400s-1.400.6-1.400 1.400V4.200c0-.9-.7-1.600-1.600-1.600Z' fill='none' stroke='%23ffffff' stroke-width='4.2' stroke-linejoin='round'/%3E%3Cpath d='M9.6 2.6c-.9 0-1.6.7-1.6 1.6v8l-.9-.9c-.7-.7-1.8-.6-2.4.1s-.5 1.700.1 2.400l3.600 4.300c1 1.200 2.400 1.900 4 1.900h2.200c2.600 0 4.700-2.100 4.700-4.700v-4.300c0-.8-.6-1.400-1.400-1.400s-1.400.6-1.400 1.400c0-.8-.6-1.400-1.400-1.400s-1.400.6-1.400 1.400V4.200c0-.9-.7-1.600-1.600-1.600Z' fill='%230b1020' stroke='%23574204' stroke-width='1.8' stroke-linejoin='round'/%3E%3C/svg%3E") 10 3;
+}
+:root[data-theme="contrast"][data-palette="lilac"] {
+  --cursor-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath d='M4 3V18.5L8 15L10.8 21L13.6 19.8L10.9 14H16Z' fill='none' stroke='%23ffffff' stroke-width='4.2' stroke-linejoin='round'/%3E%3Cpath d='M4 3V18.5L8 15L10.8 21L13.6 19.8L10.9 14H16Z' fill='%230b1020' stroke='%23314e04' stroke-width='1.8' stroke-linejoin='round'/%3E%3C/svg%3E") 4 3;
+  --cursor-hand: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath d='M9.6 2.6c-.9 0-1.6.7-1.6 1.6v8l-.9-.9c-.7-.7-1.8-.6-2.4.1s-.5 1.700.1 2.400l3.600 4.300c1 1.200 2.400 1.900 4 1.900h2.200c2.600 0 4.700-2.100 4.700-4.700v-4.300c0-.8-.6-1.400-1.400-1.400s-1.400.6-1.400 1.400c0-.8-.6-1.400-1.400-1.400s-1.400.6-1.400 1.400V4.200c0-.9-.7-1.600-1.600-1.600Z' fill='none' stroke='%23ffffff' stroke-width='4.2' stroke-linejoin='round'/%3E%3Cpath d='M9.6 2.6c-.9 0-1.6.7-1.6 1.6v8l-.9-.9c-.7-.7-1.8-.6-2.4.1s-.5 1.700.1 2.400l3.600 4.300c1 1.200 2.400 1.900 4 1.900h2.200c2.600 0 4.700-2.100 4.700-4.700v-4.300c0-.8-.6-1.400-1.400-1.400s-1.400.6-1.400 1.400c0-.8-.6-1.400-1.400-1.400s-1.400.6-1.400 1.400V4.200c0-.9-.7-1.600-1.600-1.600Z' fill='%230b1020' stroke='%23314e04' stroke-width='1.8' stroke-linejoin='round'/%3E%3C/svg%3E") 10 3;
+}
+:root[data-theme="contrast"][data-palette="sunset"] {
+  --cursor-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath d='M4 3V18.5L8 15L10.8 21L13.6 19.8L10.9 14H16Z' fill='none' stroke='%23ffffff' stroke-width='4.2' stroke-linejoin='round'/%3E%3Cpath d='M4 3V18.5L8 15L10.8 21L13.6 19.8L10.9 14H16Z' fill='%230b1020' stroke='%23054b68' stroke-width='1.8' stroke-linejoin='round'/%3E%3C/svg%3E") 4 3;
+  --cursor-hand: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath d='M9.6 2.6c-.9 0-1.6.7-1.6 1.6v8l-.9-.9c-.7-.7-1.8-.6-2.4.1s-.5 1.700.1 2.400l3.600 4.300c1 1.200 2.400 1.900 4 1.900h2.200c2.600 0 4.700-2.100 4.700-4.700v-4.300c0-.8-.6-1.400-1.400-1.400s-1.400.6-1.400 1.400c0-.8-.6-1.400-1.400-1.400s-1.400.6-1.400 1.400V4.200c0-.9-.7-1.600-1.600-1.600Z' fill='none' stroke='%23ffffff' stroke-width='4.2' stroke-linejoin='round'/%3E%3Cpath d='M9.6 2.6c-.9 0-1.6.7-1.6 1.6v8l-.9-.9c-.7-.7-1.8-.6-2.4.1s-.5 1.700.1 2.400l3.600 4.300c1 1.200 2.400 1.900 4 1.900h2.200c2.600 0 4.700-2.100 4.700-4.700v-4.300c0-.8-.6-1.400-1.400-1.400s-1.400.6-1.400 1.400c0-.8-.6-1.400-1.400-1.400s-1.400.6-1.400 1.400V4.200c0-.9-.7-1.600-1.600-1.600Z' fill='%230b1020' stroke='%23054b68' stroke-width='1.8' stroke-linejoin='round'/%3E%3C/svg%3E") 10 3;
+}
+
+/* ---------- Мышь B: инверсия при наведении (фон и текст меняются местами) ----------
+   Работает только на элементах с классом .inv. Контраст «текст/фон» в этом состоянии равен
+   контрасту foreground/background выбранной темы (не ниже 4,5), рамка foreground против фона — не ниже 3.
+   Кольцо фокуса (box-shadow / outline) не трогается. */
+html[data-hover-invert="on"] .inv:not([aria-disabled="true"]):not(:disabled):hover {
+  background-color: var(--foreground);
+  color: var(--background);
+  border-color: var(--foreground);
+}
+html[data-hover-invert="on"] .inv:not([aria-disabled="true"]):not(:disabled):hover *:not(.inv-keep, .inv-keep *) {
+  color: inherit;
+}
+html[data-hover-invert="on"] .inv:not([aria-disabled="true"]):not(:disabled):hover .chip:not(.inv-keep *) {
+  background-color: color-mix(in oklab, currentColor 20%, transparent);
+}
+
+/* ---------- Контрастная тема: рамки 2 px, жёсткий фокус ---------- */
+[data-theme="contrast"] .border {
+  border-width: 2px;
+}
+[data-theme="contrast"] .border-b {
+  border-bottom-width: 2px;
+}
+[data-theme="contrast"] .border-t {
+  border-top-width: 2px;
+}
+[data-theme="contrast"] .border-r {
+  border-right-width: 2px;
+}
+[data-theme="contrast"] .border-l {
+  border-left-width: 2px;
+}
+[data-theme="contrast"] [data-slot="separator"][data-orientation="horizontal"] {
+  height: 2px;
+}
+[data-theme="contrast"] :focus-visible {
+  outline: 3px solid var(--ring);
+  outline-offset: 2px;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -271,5 +488,9 @@
     animation: none !important;
     transition: none !important;
     scroll-behavior: auto !important;
+  }
+  .reveal {
+    opacity: 1;
+    transform: none;
   }
 }

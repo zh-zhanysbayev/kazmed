@@ -19,6 +19,7 @@ import {
 } from "@/components/ui/sheet";
 import { categories, products } from "@/data/products";
 import { ProductCard } from "@/components/ProductCard";
+import { Reveal } from "@/components/Reveal";
 
 const ALL = "all";
 
@@ -146,8 +147,10 @@ export function Catalog() {
             <p className="text-muted-foreground">Ничего не найдено.</p>
           ) : (
             <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
-              {filtered.map((p) => (
-                <ProductCard key={p.id} product={p} />
+              {filtered.map((p, i) => (
+                <Reveal key={p.id} index={i} className="h-full">
+                  <ProductCard product={p} />
+                </Reveal>
               ))}
             </div>
           )}

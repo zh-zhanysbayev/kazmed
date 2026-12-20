@@ -10,14 +10,15 @@ export function ProductImage({ product, className }: { product: Product; classNa
       <div
         role="img"
         aria-label="Фото готовится"
+        style={{ backgroundColor: "var(--card)" }}
         className={cn(
-          "relative flex aspect-[4/3] w-full flex-col items-center justify-center gap-2 overflow-hidden bg-muted text-sm font-medium text-foreground",
+          "inv-keep relative flex aspect-[4/3] w-full flex-col items-center justify-center gap-2 overflow-hidden bg-muted text-sm font-medium text-foreground",
           style.gradient,
           className,
         )}
       >
-        <span className={cn("flex size-20 items-center justify-center rounded-3xl", style.chip)}>
-          <Icon className="size-11" aria-hidden="true" />
+        <span className={cn("flex size-14 items-center justify-center rounded-lg", style.chip)}>
+          <Icon className="size-6" aria-hidden="true" />
         </span>
         Фото готовится
       </div>
