@@ -4,6 +4,8 @@
 
 Сейчас это каркас: главная, каталог (фильтр по категории и поиск), карточка товара и корзина (хранится в localStorage). Товары и цены — **демо-данные** (`src/data/products.ts`), фото пока нет — показывается блок «Фото готовится».
 
+Живой сайт: https://kazmed.zh-zhanysbayev.workers.dev/
+
 ## Стек
 
 React + Vite + TypeScript + `@cloudflare/vite-plugin` + `react-router`. Только обычный CSS, без UI-библиотек.

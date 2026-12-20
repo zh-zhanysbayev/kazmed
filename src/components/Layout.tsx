@@ -23,6 +23,8 @@ export function Layout() {
       </main>
       <footer className="footer">
         KazMed — учебный проект. Товары и цены демонстрационные.
+        <br />
+        Демо-каталог. Версия 0.1 (базовая)
       </footer>
     </div>
   );
