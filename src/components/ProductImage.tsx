@@ -30,7 +30,11 @@ export function ProductImage({ product, className }: { product: Product; classNa
     <img
       src={product.image}
       alt={l(product.name)}
-      className={cn("aspect-[4/3] w-full object-cover", className)}
+      width={1200}
+      height={900}
+      loading="lazy"
+      decoding="async"
+      className={cn("inv-keep aspect-[4/3] w-full object-cover", className)}
     />
   );
 }

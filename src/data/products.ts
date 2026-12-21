@@ -154,7 +154,7 @@ export const products: Product[] = [
       kk: "Инесі бар үш компонентті стерильді шприцтер, қаптамада 100 дана.",
       en: "Three-part sterile syringes with needle, pack of 100.",
     },
-    image: null,
+    image: "/products/syringe-5ml.webp",
   },
   {
     id: "gloves-nitrile",
@@ -170,7 +170,7 @@ export const products: Product[] = [
       kk: "Ұнтақсыз нитрилді қолғаптар, өлшемдері S–XL.",
       en: "Powder-free nitrile gloves, sizes S–XL.",
     },
-    image: null,
+    image: "/products/gloves-nitrile.webp",
   },
   {
     id: "tonometer-auto",
@@ -186,7 +186,7 @@ export const products: Product[] = [
       kk: "Иыққа тағылатын манжетасы және 60 өлшемге арналған жады бар автоматты қан қысымын өлшегіш.",
       en: "Automatic upper-arm blood pressure monitor (tonometer) with memory for 60 readings.",
     },
-    image: null,
+    image: "/products/tonometer-auto.webp",
   },
   {
     id: "pulse-oximeter",
@@ -202,7 +202,7 @@ export const products: Product[] = [
       kk: "Сатурация мен пульсті өлшеуге арналған ықшам пульсоксиметр.",
       en: "Compact pulse oximeter for measuring oxygen saturation and pulse.",
     },
-    image: null,
+    image: "/products/pulse-oximeter.webp",
   },
   {
     id: "thermometer-ir",
@@ -218,7 +218,7 @@ export const products: Product[] = [
       kk: "Температураны жанаспай бір секундта өлшейді.",
       en: "Contact-free temperature reading in one second.",
     },
-    image: null,
+    image: "/products/thermometer-ir.webp",
   },
   {
     id: "microscope-bio",
@@ -234,7 +234,7 @@ export const products: Product[] = [
       kk: "Клиникалық зертханаларға арналған, 1000x дейін үлкейтетін бинокулярлы микроскоп.",
       en: "Binocular microscope with up to 1000x magnification for clinical laboratories.",
     },
-    image: null,
+    image: "/products/microscope-bio.webp",
   },
   {
     id: "centrifuge-lab",
@@ -250,7 +250,7 @@ export const products: Product[] = [
       kk: "Айналу жиілігі 4000 айн/мин дейінгі үстел үсті центрифугасы, сандық басқару.",
       en: "Benchtop centrifuge up to 4000 rpm with digital controls.",
     },
-    image: null,
+    image: "/products/centrifuge-lab.webp",
   },
   {
     id: "ultrasound-portable",
@@ -266,7 +266,7 @@ export const products: Product[] = [
       kk: "Конвексті датчигі бар портативті ультрадыбыстық сканер.",
       en: "Portable ultrasound scanner with a convex probe.",
     },
-    image: null,
+    image: "/products/ultrasound-portable.webp",
   },
   {
     id: "ct-scanner-64",
@@ -282,7 +282,7 @@ export const products: Product[] = [
       kk: "Көпбейінді клиникаларға арналған мультиспиральді КТ. Монтаждау мен оқыту сұраныс бойынша.",
       en: "Multislice CT for multidisciplinary clinics. Installation and training on request.",
     },
-    image: null,
+    image: "/products/ct-scanner-64.webp",
   },
   {
     id: "mri-scanner-15t",
@@ -298,7 +298,7 @@ export const products: Product[] = [
       kk: "1.5 Тесла жабық типті магниттік-резонанстық томограф.",
       en: "Closed-bore 1.5 tesla magnetic resonance scanner.",
     },
-    image: null,
+    image: "/products/mri-scanner-15t.webp",
   },
   {
     id: "wheelchair-basic",
@@ -314,7 +314,7 @@ export const products: Product[] = [
       kk: "Болат қаңқалы, алынбалы аяқ тіреуіштері бар жиналмалы кресло-арба.",
       en: "Folding wheelchair with a steel frame and removable footrests.",
     },
-    image: null,
+    image: "/products/wheelchair-basic.webp",
   },
   {
     id: "exam-couch",
@@ -330,7 +330,7 @@ export const products: Product[] = [
       kk: "Реттелетін бас тірегі және ылғалға төзімді жабыны бар қарау кушеткасы.",
       en: "Examination couch with an adjustable headrest and moisture-resistant covering.",
     },
-    image: null,
+    image: "/products/exam-couch.webp",
   },
   {
     id: "mask-3layer",
@@ -346,7 +346,7 @@ export const products: Product[] = [
       kk: "Резеңке баулы бір реттік медициналық маскалар, қаптамада.",
       en: "Disposable medical masks with ear loops, supplied in a pack.",
     },
-    image: null,
+    image: "/products/mask-3layer.webp",
   },
   {
     id: "bandage-sterile",
@@ -362,7 +362,7 @@ export const products: Product[] = [
       kk: "Стерильді қаптамадағы дәке бинт.",
       en: "Gauze bandage in sterile packaging.",
     },
-    image: null,
+    image: "/products/bandage-sterile.webp",
   },
   {
     id: "bandage-elastic",
@@ -378,7 +378,7 @@ export const products: Product[] = [
       kk: "Таңғышты бекітуге арналған созылмалы бинт.",
       en: "Stretch bandage for holding dressings in place.",
     },
-    image: null,
+    image: "/products/bandage-elastic.webp",
   },
   {
     id: "wipes-alcohol",
@@ -394,7 +394,7 @@ export const products: Product[] = [
       kk: "Жеке қапталған бір реттік майлықтар.",
       en: "Single-use wipes, individually wrapped.",
     },
-    image: null,
+    image: "/products/wipes-alcohol.webp",
   },
   {
     id: "syringe-insulin-1ml",
@@ -410,7 +410,7 @@ export const products: Product[] = [
       kk: "Шағын көлемді бір реттік шприцтер, қаптамада.",
       en: "Small-volume single-use syringes, supplied in a pack.",
     },
-    image: null,
+    image: "/products/syringe-insulin-1ml.webp",
   },
   {
     id: "stethoscope",
@@ -426,7 +426,7 @@ export const products: Product[] = [
       kk: "Жүрек пен тыныс дыбыстарын тыңдауға арналған аспап.",
       en: "Instrument for listening to heart and breathing sounds.",
     },
-    image: null,
+    image: "/products/stethoscope.webp",
   },
   {
     id: "glucometer",
@@ -442,7 +442,7 @@ export const products: Product[] = [
       kk: "Қандағы глюкоза деңгейін өлшеуге арналған ықшам құрал.",
       en: "Compact device for measuring blood glucose level.",
     },
-    image: null,
+    image: "/products/glucometer.webp",
   },
   {
     id: "ecg-portable",
@@ -474,7 +474,7 @@ export const products: Product[] = [
       kk: "Аэрозоль түріндегі ингаляцияға арналған құрал.",
       en: "Device for inhalation in aerosol form.",
     },
-    image: null,
+    image: "/products/nebulizer.webp",
   },
   {
     id: "scale-height-medical",
@@ -490,7 +490,7 @@ export const products: Product[] = [
       kk: "Бой өлшеуге арналған тіреуі бар еден таразысы.",
       en: "Floor scale with a column for measuring height.",
     },
-    image: null,
+    image: "/products/scale-height-medical.webp",
   },
   {
     id: "ophthalmoscope",
@@ -506,7 +506,7 @@ export const products: Product[] = [
       kk: "Көз түбін қарауға арналған аспап.",
       en: "Instrument for examining the back of the eye.",
     },
-    image: null,
+    image: "/products/ophthalmoscope.webp",
   },
   {
     id: "skin-transilluminator-ledx",
@@ -538,7 +538,7 @@ export const products: Product[] = [
       kk: "Аспаптарға арналған үстел үсті бу стерилизаторы.",
       en: "Benchtop steam sterilizer for instruments.",
     },
-    image: null,
+    image: "/products/autoclave-benchtop.webp",
   },
   {
     id: "hematology-analyzer",
@@ -554,7 +554,7 @@ export const products: Product[] = [
       kk: "Қан жасушаларын талдауға арналған зертханалық құрал.",
       en: "Laboratory instrument for analyzing blood cells.",
     },
-    image: null,
+    image: "/products/hematology-analyzer.webp",
   },
   {
     id: "biochem-analyzer-aceso-xpress",
@@ -570,7 +570,7 @@ export const products: Product[] = [
       kk: "Биохимиялық анализатор; демонстрациялық каталогтағы позиция.",
       en: "Biochemistry analyzer; a demo catalog item.",
     },
-    image: null,
+    image: "/products/biochem-analyzer-aceso-xpress.webp",
   },
   {
     id: "lab-refrigerator",
@@ -586,7 +586,7 @@ export const products: Product[] = [
       kk: "Зертханалық материалдарды сақтауға арналған тоңазытқыш шкаф.",
       en: "Refrigerated cabinet for storing laboratory materials.",
     },
-    image: null,
+    image: "/products/lab-refrigerator.webp",
   },
   {
     id: "pipette-variable",
@@ -602,7 +602,7 @@ export const products: Product[] = [
       kk: "Алынатын көлемі реттелетін қол пипеткасы.",
       en: "Handheld pipette with an adjustable volume setting.",
     },
-    image: null,
+    image: "/products/pipette-variable.webp",
   },
   {
     id: "xray-digital",
@@ -618,7 +618,7 @@ export const products: Product[] = [
       kk: "Суреттерді сандық түрде алатын рентген аппараты.",
       en: "X-ray system that produces digital images.",
     },
-    image: null,
+    image: "/products/xray-digital.webp",
   },
   {
     id: "ultrasound-stationary",
@@ -634,7 +634,7 @@ export const products: Product[] = [
       kk: "Диагностика кабинетіне арналған ультрадыбыстық сканер.",
       en: "Ultrasound scanner for a diagnostic room.",
     },
-    image: null,
+    image: "/products/ultrasound-stationary.webp",
   },
   {
     id: "xray-dental",
@@ -650,7 +650,7 @@ export const products: Product[] = [
       kk: "Стоматология кабинетіне арналған рентген аппараты.",
       en: "X-ray unit for a dental office.",
     },
-    image: null,
+    image: "/products/xray-dental.webp",
   },
   {
     id: "crutches",
@@ -666,7 +666,7 @@ export const products: Product[] = [
       kk: "Биіктігі реттелетін қос балдақ.",
       en: "A pair of height-adjustable crutches.",
     },
-    image: null,
+    image: "/products/crutches.webp",
   },
   {
     id: "walker",
@@ -698,7 +698,7 @@ export const products: Product[] = [
       kk: "Төсек тартып жатқан науқастарды күтуге арналған матрас.",
       en: "Mattress for the care of bedridden patients.",
     },
-    image: null,
+    image: "/products/mattress-antidecubitus.webp",
   },
   {
     id: "bed-functional",
@@ -714,7 +714,7 @@ export const products: Product[] = [
       kk: "Бөліктері реттелетін медициналық төсек.",
       en: "Hospital bed with adjustable sections.",
     },
-    image: null,
+    image: "/products/bed-functional.webp",
   },
   {
     id: "screen-medical",
@@ -730,7 +730,7 @@ export const products: Product[] = [
       kk: "Кабинетке немесе палатаға арналған жылжымалы қалқа.",
       en: "Movable partition for an exam room or ward.",
     },
-    image: null,
+    image: "/products/screen-medical.webp",
   },
   {
     id: "kit-ai2",
@@ -746,7 +746,7 @@ export const products: Product[] = [
       kk: "Жеке дәрі қобдишасы; демонстрациялық каталогтағы позиция.",
       en: "Individual first aid kit; a demo catalog item.",
     },
-    image: null,
+    image: "/products/kit-ai2.webp",
   },
   {
     id: "kit-salewa-first-aid",
@@ -762,7 +762,7 @@ export const products: Product[] = [
       kk: "Алғашқы көмек жиынтығы; демонстрациялық каталогтағы позиция.",
       en: "First aid set; a demo catalog item.",
     },
-    image: null,
+    image: "/products/kit-salewa-first-aid.webp",
   },
   {
     id: "kit-grizzly",
@@ -778,7 +778,7 @@ export const products: Product[] = [
       kk: "Алғашқы көмек жиынтығы; демонстрациялық каталогтағы позиция.",
       en: "First aid set; a demo catalog item.",
     },
-    image: null,
+    image: "/products/kit-grizzly.webp",
   },
   {
     id: "kit-car",
@@ -794,7 +794,7 @@ export const products: Product[] = [
       kk: "Автомобильге арналған алғашқы көмек жиынтығы.",
       en: "First aid set for a car.",
     },
-    image: null,
+    image: "/products/kit-car.webp",
   },
   {
     id: "kit-ifak",
@@ -810,7 +810,7 @@ export const products: Product[] = [
       kk: "Қалташаға салынған жеке алғашқы көмек жиынтығы.",
       en: "Individual first aid set in a pouch.",
     },
-    image: null,
+    image: "/products/kit-ifak.webp",
   },
   {
     id: "tourniquet-esmarch",
@@ -826,7 +826,7 @@ export const products: Product[] = [
       kk: "Қан тоқтатуға арналған эластикалық жгут.",
       en: "Elastic tourniquet for stopping bleeding.",
     },
-    image: null,
+    image: "/products/tourniquet-esmarch.webp",
   },
   {
     id: "tourniquet-tactical",
@@ -858,7 +858,7 @@ export const products: Product[] = [
       kk: "Гемостатикалық құрал; демонстрациялық каталогтағы позиция.",
       en: "Hemostatic agent; a demo catalog item.",
     },
-    image: null,
+    image: "/products/hemostat-calok-b.webp",
   },
   {
     id: "dressing-individual",
@@ -874,7 +874,7 @@ export const products: Product[] = [
       kk: "Бір рет қолдануға арналған қапталған таңу материалы.",
       en: "Packaged dressing for single use.",
     },
-    image: null,
+    image: "/products/dressing-individual.webp",
   },
   {
     id: "splint-wire",
@@ -890,7 +890,7 @@ export const products: Product[] = [
       kk: "Аяқ-қолды бекітуге арналған иілгіш сым шина.",
       en: "Bendable wire splint for immobilizing a limb.",
     },
-    image: null,
+    image: "/products/splint-wire.webp",
   },
   {
     id: "splint-tigzresq",
@@ -906,7 +906,7 @@ export const products: Product[] = [
       kk: "Шина; демонстрациялық каталогтағы позиция.",
       en: "Splint; a demo catalog item.",
     },
-    image: null,
+    image: "/products/splint-tigzresq.webp",
   },
   {
     id: "blanket-rescue",
@@ -922,7 +922,7 @@ export const products: Product[] = [
       kk: "Жылуды сақтауға арналған жұқа жиналмалы жамылғы.",
       en: "Thin folding blanket for keeping warm.",
     },
-    image: null,
+    image: "/products/blanket-rescue.webp",
   },
   {
     id: "defibrillator-portable",
@@ -938,7 +938,7 @@ export const products: Product[] = [
       kk: "Үй-жайлар мен бригадаларды жабдықтауға арналған тасымалданатын дефибриллятор.",
       en: "Portable defibrillator for equipping premises and response teams.",
     },
-    image: null,
+    image: "/products/defibrillator-portable.webp",
   },
   {
     id: "surgical-set-cms",
@@ -954,7 +954,7 @@ export const products: Product[] = [
       kk: "Хирургиялық аспаптар жиынтығы; демонстрациялық каталогтағы позиция.",
       en: "Set of surgical instruments; a demo catalog item.",
     },
-    image: null,
+    image: "/products/surgical-set-cms.webp",
   },
   {
     id: "surgical-set-field-surv12",
@@ -970,7 +970,7 @@ export const products: Product[] = [
       kk: "Хирургиялық аспаптар жиынтығы; демонстрациялық каталогтағы позиция.",
       en: "Set of surgical instruments; a demo catalog item.",
     },
-    image: null,
+    image: "/products/surgical-set-field-surv12.webp",
   },
   {
     id: "instrument-set-general",
@@ -986,7 +986,7 @@ export const products: Product[] = [
       kk: "Медициналық кабинетке арналған негізгі аспаптар.",
       en: "Basic instruments for a medical office.",
     },
-    image: null,
+    image: "/products/instrument-set-general.webp",
   },
   {
     id: "scalpel-disposable",
@@ -1002,7 +1002,7 @@ export const products: Product[] = [
       kk: "Жеке стерильді қаптамадағы скальпельдер.",
       en: "Scalpels in individual sterile packaging.",
     },
-    image: null,
+    image: "/products/scalpel-disposable.webp",
   },
   {
     id: "lamp-surgical",
@@ -1018,7 +1018,7 @@ export const products: Product[] = [
       kk: "Операция алаңын жарықтандыруға арналған шырақ.",
       en: "Light for illuminating the operating field.",
     },
-    image: null,
+    image: "/products/lamp-surgical.webp",
   },
   {
     id: "transfusion-set",
@@ -1034,7 +1034,7 @@ export const products: Product[] = [
       kk: "Медицина қызметкерлеріне арналған шығын бұйымдарының жиынтығы.",
       en: "Set of consumable items for medical personnel.",
     },
-    image: null,
+    image: "/products/transfusion-set.webp",
   },
   {
     id: "peroxide-3",
@@ -1050,7 +1050,7 @@ export const products: Product[] = [
       kk: "Құтыдағы сутегі асқын тотығының ерітіндісі.",
       en: "Hydrogen peroxide solution in a bottle.",
     },
-    image: null,
+    image: "/products/peroxide-3.webp",
   },
   {
     id: "peroxide-concentrate",
@@ -1066,7 +1066,7 @@ export const products: Product[] = [
       kk: "Жабық ыдыстағы концентрацияланған сутегі асқын тотығы.",
       en: "Concentrated hydrogen peroxide in a sealed container.",
     },
-    image: null,
+    image: "/products/peroxide-concentrate.webp",
   },
   {
     id: "medication-kit",
@@ -1082,7 +1082,7 @@ export const products: Product[] = [
       kk: "Дәрілік заттар жиынтығы; демонстрациялық каталогтағы позиция.",
       en: "Set of medicines; a demo catalog item.",
     },
-    image: null,
+    image: "/products/medication-kit.webp",
   },
   {
     id: "water-tablets-aquapeps",
@@ -1098,7 +1098,7 @@ export const products: Product[] = [
       kk: "Суды тазартуға арналған таблеткалар; демонстрациялық каталогтағы позиция.",
       en: "Water purification tablets; a demo catalog item.",
     },
-    image: null,
+    image: "/products/water-tablets-aquapeps.webp",
   },
   {
     id: "saline-bottle",
@@ -1114,7 +1114,7 @@ export const products: Product[] = [
       kk: "Физиологиялық ерітінді құйылған бөтелке.",
       en: "Bottle of saline solution.",
     },
-    image: null,
+    image: "/products/saline-bottle.webp",
     demoOnly: true,
   },
   {
@@ -1131,7 +1131,7 @@ export const products: Product[] = [
       kk: "OLOLO атауы бар дәрумендер банкасы.",
       en: "Jar of vitamins under the OLOLO name.",
     },
-    image: null,
+    image: "/products/vitamins-ololo.webp",
     demoOnly: true,
   },
 ];

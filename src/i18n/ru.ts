@@ -9,7 +9,7 @@ export const ru = {
 
   "nav.home": "Главная",
   "nav.catalog": "Каталог",
-  "nav.cart": "Корзина",
+  "nav.cart": "Список запроса",
   "nav.about": "О нас",
   "nav.main": "Основная навигация",
   "nav.categories": "Категории",
@@ -41,17 +41,17 @@ export const ru = {
   "header.home": "KazMed — на главную",
   "header.search": "Поиск по каталогу",
   "header.cart": {
-    one: "Корзина: {count} товар",
-    few: "Корзина: {count} товара",
-    many: "Корзина: {count} товаров",
-    other: "Корзина: {count} товара",
+    one: "Список запроса: {count} товар",
+    few: "Список запроса: {count} товара",
+    many: "Список запроса: {count} товаров",
+    other: "Список запроса: {count} товара",
   },
   "header.menu": "Открыть меню и настройки",
   "header.menuDescription": "Навигация, категории и настройки сайта",
   "common.close": "Закрыть",
 
   "footer.note": "KazMed — учебный проект. Товары и цены демонстрационные.",
-  "footer.version": "Демо-каталог. Версия 0.5 (бета)",
+  "footer.version": "Демо-каталог. Версия 0.6 (бета)",
   "footer.repo": "Репозиторий на GitHub",
 
   "home.title": "Медицинские товары и оборудование для Казахстана",
@@ -64,7 +64,7 @@ export const ru = {
   "home.statMax": "Максимальная цена",
   "home.popular": "Популярное",
 
-  "product.addToCart": "В корзину",
+  "product.addToCart": "В список запроса",
   "product.photoSoon": "Фото готовится",
   "product.notFound": "Товар не найден",
   "product.returnToCatalog": "Вернуться в каталог",
@@ -80,7 +80,7 @@ export const ru = {
   "catalog.reset": "Сбросить",
   "catalog.empty": "Ничего не найдено.",
 
-  "cart.empty": "Корзина пуста.",
+  "cart.empty": "Список запроса пуст.",
   "cart.toCatalog": "В каталог",
   "cart.product": "Товар",
   "cart.price": "Цена",
@@ -89,8 +89,17 @@ export const ru = {
   "cart.quantityFor": "Количество: {name}",
   "cart.remove": "Удалить",
   "cart.removeFor": "Удалить: {name}",
-  "cart.clear": "Очистить корзину",
+  "cart.clear": "Очистить список запроса",
   "cart.total": "Итого: {total}",
+
+  "credits.title": "Источники фото",
+  "credits.note":
+    "Фотографии товаров временные, из Wikimedia Commons: они показаны для примера и соответствуют товарам лишь частично. Каждый файл изменён: обрезка до 4:3 и сжатие. Файлы распространяются на условиях своих лицензий.",
+  "credits.file": "Файл",
+  "credits.author": "Автор",
+  "credits.license": "Лицензия",
+  "credits.source": "Источник",
+  "credits.sourceLink": "Страница файла",
 
   "notFound.text": "Страница не найдена.",
 
@@ -99,7 +108,7 @@ export const ru = {
   "about.featuresTitle": "Что делает сайт",
   "about.featureCatalog": "Товары по категориям с карточками и ценами в тенге.",
   "about.featureSearch": "Поиск по названию и описанию, фильтр по категории.",
-  "about.featureCart": "Количество и итог считаются кодом; корзина хранится в браузере.",
+  "about.featureCart": "Количество и итог считаются кодом; список запроса хранится в браузере.",
   "about.deployTitle": "Как это выкладывается",
   "about.deployText":
     "Код лежит на GitHub; каждый push в ветку main собирается и выкладывается на Cloudflare автоматически.",

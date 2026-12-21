@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, Outlet, useLocation, useNavigate, useSearchParams } from "react-router";
-import { ExternalLink, Info, Menu, Search, ShoppingCart } from "lucide-react";
+import { ExternalLink, Images, Info, Menu, Search, ShoppingCart } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
@@ -163,6 +163,13 @@ export function Layout() {
               >
                 <Info className="size-5" aria-hidden="true" />
                 {t("nav.about")}
+              </Link>
+              <Link
+                to="/credits"
+                className="inline-flex items-center gap-1.5 rounded-lg font-medium text-primary underline-offset-4 hover:underline"
+              >
+                <Images className="size-5" aria-hidden="true" />
+                {t("credits.title")}
               </Link>
               <a
                 href={REPO_URL}

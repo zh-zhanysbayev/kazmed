@@ -9,7 +9,7 @@ export const kk: Dictionary = {
 
   "nav.home": "Басты бет",
   "nav.catalog": "Каталог",
-  "nav.cart": "Себет",
+  "nav.cart": "Сұраныс тізімі",
   "nav.about": "Біз туралы",
   "nav.main": "Негізгі навигация",
   "nav.categories": "Санаттар",
@@ -41,15 +41,15 @@ export const kk: Dictionary = {
   "header.home": "KazMed — басты бетке",
   "header.search": "Каталогтан іздеу",
   "header.cart": {
-    one: "Себет: {count} тауар",
-    other: "Себет: {count} тауар",
+    one: "Сұраныс тізімі: {count} тауар",
+    other: "Сұраныс тізімі: {count} тауар",
   },
   "header.menu": "Мәзір мен баптауларды ашу",
   "header.menuDescription": "Навигация, санаттар және сайт баптаулары",
   "common.close": "Жабу",
 
   "footer.note": "KazMed — оқу жобасы. Тауарлар мен бағалар көрсетілім үшін берілген.",
-  "footer.version": "Демо-каталог. Нұсқа 0.5 (бета)",
+  "footer.version": "Демо-каталог. Нұсқа 0.6 (бета)",
   "footer.repo": "GitHub репозиторийі",
 
   "home.title": "Қазақстанға арналған медициналық тауарлар мен жабдықтар",
@@ -63,7 +63,7 @@ export const kk: Dictionary = {
   "home.statMax": "Ең жоғары баға",
   "home.popular": "Танымал тауарлар",
 
-  "product.addToCart": "Себетке",
+  "product.addToCart": "Сұраныс тізіміне",
   "product.photoSoon": "Фото дайындалуда",
   "product.notFound": "Тауар табылмады",
   "product.returnToCatalog": "Каталогқа оралу",
@@ -79,7 +79,7 @@ export const kk: Dictionary = {
   "catalog.reset": "Тазарту",
   "catalog.empty": "Ештеңе табылмады.",
 
-  "cart.empty": "Себет бос.",
+  "cart.empty": "Сұраныс тізімі бос.",
   "cart.toCatalog": "Каталогқа",
   "cart.product": "Тауар",
   "cart.price": "Бағасы",
@@ -88,8 +88,17 @@ export const kk: Dictionary = {
   "cart.quantityFor": "Саны: {name}",
   "cart.remove": "Жою",
   "cart.removeFor": "Жою: {name}",
-  "cart.clear": "Себетті тазалау",
+  "cart.clear": "Сұраныс тізімін тазалау",
   "cart.total": "Барлығы: {total}",
+
+  "credits.title": "Фото дереккөздері",
+  "credits.note":
+    "Тауар фотосуреттері уақытша, Wikimedia Commons-тан алынған: олар мысал ретінде көрсетілген және тауарларға ішінара ғана сәйкес келеді. Әр файл өзгертілген: 4:3 пішініне дейін қиылып, сығылған. Файлдар өз лицензияларының шарттарымен таратылады.",
+  "credits.file": "Файл",
+  "credits.author": "Авторы",
+  "credits.license": "Лицензия",
+  "credits.source": "Дереккөз",
+  "credits.sourceLink": "Файл беті",
 
   "notFound.text": "Бет табылмады.",
 
@@ -98,7 +107,7 @@ export const kk: Dictionary = {
   "about.featuresTitle": "Сайт не істейді",
   "about.featureCatalog": "Санаттарға бөлінген тауарлар: карточкалары және теңгемен бағалары.",
   "about.featureSearch": "Атауы мен сипаттамасы бойынша іздеу, санат бойынша сүзгі.",
-  "about.featureCart": "Саны мен жалпы сомасын код есептейді; себет браузерде сақталады.",
+  "about.featureCart": "Саны мен жалпы сомасын код есептейді; сұраныс тізімі браузерде сақталады.",
   "about.deployTitle": "Сайт қалай жарияланады",
   "about.deployText":
     "Код GitHub-та сақталады; main тармағына жасалған әрбір push автоматты түрде құрастырылып, Cloudflare-ге жарияланады.",

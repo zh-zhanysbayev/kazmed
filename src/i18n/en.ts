@@ -8,7 +8,7 @@ export const en: Dictionary = {
 
   "nav.home": "Home",
   "nav.catalog": "Catalog",
-  "nav.cart": "Cart",
+  "nav.cart": "Request list",
   "nav.about": "About us",
   "nav.main": "Main navigation",
   "nav.categories": "Categories",
@@ -40,15 +40,15 @@ export const en: Dictionary = {
   "header.home": "KazMed — go to the home page",
   "header.search": "Search the catalog",
   "header.cart": {
-    one: "Cart: {count} item",
-    other: "Cart: {count} items",
+    one: "Request list: {count} item",
+    other: "Request list: {count} items",
   },
   "header.menu": "Open menu and settings",
   "header.menuDescription": "Navigation, categories and site settings",
   "common.close": "Close",
 
   "footer.note": "KazMed is a study project. Products and prices are for demonstration only.",
-  "footer.version": "Demo catalog. Version 0.5 (beta)",
+  "footer.version": "Demo catalog. Version 0.6 (beta)",
   "footer.repo": "GitHub repository",
 
   "home.title": "Medical supplies and equipment for Kazakhstan",
@@ -62,7 +62,7 @@ export const en: Dictionary = {
   "home.statMax": "Highest price",
   "home.popular": "Popular",
 
-  "product.addToCart": "Add to cart",
+  "product.addToCart": "Add to request list",
   "product.photoSoon": "Photo coming soon",
   "product.notFound": "Product not found",
   "product.returnToCatalog": "Return to catalog",
@@ -78,7 +78,7 @@ export const en: Dictionary = {
   "catalog.reset": "Reset",
   "catalog.empty": "Nothing found.",
 
-  "cart.empty": "Your cart is empty.",
+  "cart.empty": "Your request list is empty.",
   "cart.toCatalog": "To catalog",
   "cart.product": "Product",
   "cart.price": "Price",
@@ -87,8 +87,17 @@ export const en: Dictionary = {
   "cart.quantityFor": "Quantity: {name}",
   "cart.remove": "Remove",
   "cart.removeFor": "Remove: {name}",
-  "cart.clear": "Clear cart",
+  "cart.clear": "Clear request list",
   "cart.total": "Total: {total}",
+
+  "credits.title": "Photo sources",
+  "credits.note":
+    "Product photos are temporary and come from Wikimedia Commons: they are illustrative and match the products only partly. Every file has been changed: cropped to 4:3 and compressed. The files are distributed under the terms of their own licences.",
+  "credits.file": "File",
+  "credits.author": "Author",
+  "credits.license": "License",
+  "credits.source": "Source",
+  "credits.sourceLink": "File page",
 
   "notFound.text": "Page not found.",
 
@@ -97,7 +106,7 @@ export const en: Dictionary = {
   "about.featuresTitle": "What the site does",
   "about.featureCatalog": "Products by category, with cards and prices in tenge.",
   "about.featureSearch": "Search by name and description, filter by category.",
-  "about.featureCart": "Quantities and totals are calculated by code; the cart is stored in your browser.",
+  "about.featureCart": "Quantities and totals are calculated by code; the request list is stored in your browser.",
   "about.deployTitle": "How it is deployed",
   "about.deployText":
     "The code is on GitHub; every push to the main branch is built and deployed to Cloudflare automatically.",

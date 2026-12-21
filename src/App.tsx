@@ -10,6 +10,7 @@ import { Catalog } from "./pages/Catalog";
 import { ProductPage } from "./pages/ProductPage";
 import { Cart } from "./pages/Cart";
 import { About } from "./pages/About";
+import { Credits } from "./pages/Credits";
 import { NotFound } from "./pages/NotFound";
 import { I18nProvider } from "./i18n";
 
@@ -29,6 +30,7 @@ export default function App() {
             <Route path="product/:id" element={<ProductPage />} />
             <Route path="cart" element={<Cart />} />
             <Route path="about" element={<About />} />
+            <Route path="credits" element={<Credits />} />
             <Route path="*" element={<NotFound />} />
           </Route>
         </Routes>
