@@ -1,0 +1,146 @@
+/**
+ * Состояние чата консультанта и запрос к /api/consult. Живёт в кнопке, а не в окне:
+ * закрытие окна не отменяет запрос. Всё в памяти, после перезагрузки чат пуст.
+ */
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { Lang } from "@/i18n";
+
+export const MAX_QUESTION_LENGTH = 500;
+const TIMEOUT_MS = 35_000;
+
+export interface ConsultCall {
+  name: string;
+  /** Как прислала модель */
+  arguments: unknown;
+  ok: boolean;
+  summary: string;
+  meta?: { count?: number; total?: number; lines?: number; error?: boolean };
+}
+
+export interface ConsultResult {
+  answer: string;
+  calls: ConsultCall[];
+  model: string;
+  ms: number;
+}
+
+export type ConsultError =
+  | { kind: "400" | "403" | "502" | "network" | "timeout" }
+  | { kind: "429"; seconds: number };
+
+export type StubType = "staff" | "claim" | "corporate";
+
+export type ChatEntry = { id: number } & (
+  | { type: "question"; question: string; result?: ConsultResult; error?: ConsultError; cancelled?: true }
+  | { type: "stub"; stub: StubType }
+  | { type: "help" }
+);
+
+type QuestionPatch = Partial<{ result: ConsultResult; error: ConsultError; cancelled: true }>;
+
+function isResult(value: unknown): value is ConsultResult {
+  const data = value as ConsultResult | null;
+  return typeof data?.answer === "string" && Array.isArray(data.calls);
+}
+
+function httpError(response: Response): ConsultError {
+  if (response.status === 429) {
+    const seconds = Number(response.headers.get("Retry-After"));
+    return { kind: "429", seconds: Number.isFinite(seconds) && seconds > 0 ? Math.ceil(seconds) : 60 };
+  }
+  if (response.status === 400 || response.status === 403) return { kind: `${response.status}` };
+  return { kind: "502" };
+}
+
+export function useConsultantChat(isOpen: () => boolean) {
+  const [entries, setEntries] = useState<ChatEntry[]>([]);
+  const [draft, setDraft] = useState("");
+  const [pending, setPending] = useState(false);
+  /** Ответ пришёл при закрытом окне */
+  const [unread, setUnread] = useState(false);
+  const controller = useRef<AbortController | null>(null);
+  const nextId = useRef(1);
+
+  useEffect(() => () => controller.current?.abort(), []);
+
+  const ask = useCallback(
+    async (text: string, lang: Lang) => {
+      const question = text.trim();
+      if (!question || question.length > MAX_QUESTION_LENGTH || controller.current) return;
+
+      const abort = new AbortController();
+      controller.current = abort;
+      let timedOut = false;
+      const timer = window.setTimeout(() => {
+        timedOut = true;
+        abort.abort();
+      }, TIMEOUT_MS);
+
+      const id = nextId.current++;
+      setEntries((list) => [...list, { id, type: "question", question }]);
+      setPending(true);
+
+      let patch: QuestionPatch;
+      try {
+        const response = await fetch("/api/consult", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ question, lang }),
+          signal: abort.signal,
+        });
+        if (response.ok) {
+          // Оборванное или не-JSON тело при 200 — ошибка сервиса, а не сети
+          const data: unknown = await response.json().catch((error: unknown) => {
+            if (abort.signal.aborted) throw error;
+            return null;
+          });
+          patch = isResult(data) ? { result: data } : { error: { kind: "502" } };
+        } else {
+          patch = { error: httpError(response) };
+        }
+      } catch {
+        if (timedOut) patch = { error: { kind: "timeout" } };
+        else if (abort.signal.aborted) patch = { cancelled: true };
+        else patch = { error: { kind: "network" } };
+      } finally {
+        window.clearTimeout(timer);
+      }
+
+      // «Очистить» во время запроса: этот ответ уже никому не нужен
+      if (controller.current !== abort) return;
+      controller.current = null;
+      setPending(false);
+      setEntries((list) => list.map((entry) => (entry.id === id ? { ...entry, ...patch } : entry)));
+      // После ошибки и отмены вопрос остаётся в поле ввода
+      if (patch.result) setDraft("");
+      if (!patch.cancelled && !isOpen()) setUnread(true);
+    },
+    [isOpen],
+  );
+
+  const cancel = useCallback(() => controller.current?.abort(), []);
+
+  const clear = useCallback(() => {
+    controller.current?.abort();
+    controller.current = null;
+    setPending(false);
+    setEntries([]);
+    setDraft("");
+  }, []);
+
+  const addStub = useCallback((stub: StubType) => {
+    const id = nextId.current++;
+    setEntries((list) => [...list, { id, type: "stub", stub }]);
+  }, []);
+
+  const addHelp = useCallback(() => {
+    const id = nextId.current++;
+    setEntries((list) => [...list, { id, type: "help" }]);
+  }, []);
+
+  const markRead = useCallback(() => setUnread(false), []);
+
+  return { entries, draft, setDraft, pending, unread, markRead, ask, cancel, clear, addStub, addHelp };
+}
+
+export type ConsultantChat = ReturnType<typeof useConsultantChat>;

@@ -17,6 +17,7 @@ import { useI18n } from "@/i18n";
 import { useCart } from "@/lib/cart";
 import { cn } from "@/lib/utils";
 import { DesktopSidebar, SidebarBody } from "./AppSidebar";
+import { Consultant } from "./Consultant";
 import { LangSwitcher } from "./LangSwitcher";
 import { Logo } from "./Logo";
 
@@ -151,7 +152,7 @@ export function Layout() {
 
         <footer className="mt-8 bg-sidebar">
           <Separator />
-          <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-6 gap-y-3 px-4 py-8 text-sm text-muted-foreground sm:px-6">
+          <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-6 gap-y-3 px-4 pt-8 pb-20 text-sm text-muted-foreground sm:px-6">
             <div>
               <p>{t("footer.note")}</p>
               <p>{t("footer.version")}</p>
@@ -184,6 +185,7 @@ export function Layout() {
           </div>
         </footer>
       </div>
+      <Consultant />
     </TooltipProvider>
   );
 }

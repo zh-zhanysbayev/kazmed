@@ -80,8 +80,12 @@ export const toolDefinitions = [
   },
 ];
 
+/** Структурный итог вызова: из него интерфейс строит подпись на своём языке */
+export type CallMeta = { count: number; total: number } | { total: number; lines: number } | { error: true };
+
 export interface ToolOutcome {
   ok: boolean;
+  meta: CallMeta;
   /** Строка для журнала вызовов */
   summary: string;
   /** То, что получает модель */
@@ -89,7 +93,8 @@ export interface ToolOutcome {
 }
 
 function fail(error: string, details?: unknown): ToolOutcome {
-  return { ok: false, summary: error, result: details === undefined ? { error } : { error, details } };
+  const result = details === undefined ? { error } : { error, details };
+  return { ok: false, summary: error, meta: { error: true }, result };
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -150,6 +155,7 @@ function findProducts(args: unknown, lang: Lang): ToolOutcome {
   return {
     ok: true,
     summary: `найдено ${found.length}`,
+    meta: { count: Math.min(found.length, MAX_RESULTS), total: found.length },
     result: {
       total_found: found.length,
       products: found.slice(0, MAX_RESULTS).map((product) => ({
@@ -211,6 +217,7 @@ function calculateTotal(args: unknown, lang: Lang): ToolOutcome {
   return {
     ok: true,
     summary: `итого ${formatPrice(total)}`,
+    meta: { total, lines: lines.length },
     result: {
       lines: lines.map(({ categoryId: _categoryId, ...line }) => line),
       adjustments,

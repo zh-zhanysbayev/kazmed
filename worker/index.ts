@@ -3,7 +3,7 @@
  */
 
 import type { Lang } from "../src/i18n/lang";
-import { runTool, toolDefinitions } from "./tools";
+import { runTool, toolDefinitions, type CallMeta } from "./tools";
 
 const MODEL = "@cf/google/gemma-4-26b-a4b-it";
 const MAX_MODEL_CALLS = 3;
@@ -39,6 +39,7 @@ interface CallLogEntry {
   arguments: unknown;
   ok: boolean;
   summary: string;
+  meta: CallMeta;
 }
 
 function json(body: unknown, status = 200, headers: Record<string, string> = {}): Response {
@@ -170,15 +171,16 @@ async function consult(env: Env, question: string, lang: Lang, calls: CallLogEnt
     for (const toolCall of toolCalls) {
       const { name } = toolCall.function;
       const args = parseArguments(toolCall.function.arguments);
+      const reject = (error: string) => ({ ok: false, summary: error, meta: { error: true as const }, result: { error } });
       let outcome;
       if (calls.length >= MAX_TOOL_CALLS) {
-        outcome = { ok: false, summary: "слишком много вызовов", result: { error: "слишком много вызовов" } };
+        outcome = reject("слишком много вызовов");
       } else if (!args.valid) {
-        outcome = { ok: false, summary: "аргументы не являются JSON", result: { error: "аргументы не являются JSON" } };
+        outcome = reject("аргументы не являются JSON");
       } else {
         outcome = runTool(name, args.value, lang);
       }
-      calls.push({ name, arguments: args.value, ok: outcome.ok, summary: outcome.summary });
+      calls.push({ name, arguments: args.value, ok: outcome.ok, summary: outcome.summary, meta: outcome.meta });
       messages.push({ role: "tool", tool_call_id: toolCall.id, content: JSON.stringify(outcome.result) });
     }
   }

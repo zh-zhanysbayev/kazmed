@@ -1,0 +1,314 @@
+import { useEffect, useRef, type FormEvent, type KeyboardEvent } from "react";
+import { Check, ChevronDown, CircleAlert, LoaderCircle } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { useI18n, type MessageKey } from "@/i18n";
+import {
+  MAX_QUESTION_LENGTH,
+  type ChatEntry,
+  type ConsultantChat,
+  type ConsultCall,
+  type ConsultError,
+  type ConsultResult,
+  type StubType,
+} from "@/lib/consultant";
+import { formatPrice } from "@/lib/format";
+import { cn } from "@/lib/utils";
+
+const examples: MessageKey[] = ["consult.example1", "consult.example2", "consult.example3"];
+
+const stubs: { id: StubType; label: MessageKey }[] = [
+  { id: "staff", label: "consult.staff" },
+  { id: "claim", label: "consult.claim" },
+  { id: "corporate", label: "consult.corporate" },
+];
+
+/** Кнопки с длинными подписями переносят текст, а не обрезают его */
+const wrapping = "h-auto min-h-8 max-w-full py-1.5 text-left whitespace-normal";
+
+type Translate = ReturnType<typeof useI18n>["t"];
+
+function errorText(t: Translate, error: ConsultError): string {
+  if (error.kind === "429") return t("consult.error429", { seconds: error.seconds });
+  return t(`consult.error.${error.kind}`);
+}
+
+/** Итог вызова на языке сайта из meta; summary сервера (по-русски) — только запасной вариант */
+function summaryText(t: Translate, call: ConsultCall): string {
+  const meta = call.meta;
+  if (meta?.error) return t("consult.rejected");
+  if (meta?.total !== undefined && meta.count !== undefined) {
+    return t("consult.found", { total: meta.total, count: meta.count });
+  }
+  if (meta?.total !== undefined && meta.lines !== undefined) {
+    return t("consult.totalSummary", { total: formatPrice(meta.total), lines: meta.lines });
+  }
+  return call.summary;
+}
+
+/** Подсказка и примеры: при пустом чате и по кнопке «Помощь» */
+function Intro({ onExample, disabled }: { onExample: (text: string) => void; disabled: boolean }) {
+  const { t } = useI18n();
+  return (
+    <div className="space-y-3">
+      <p className="text-muted-foreground">{t("consult.hint")}</p>
+      <h3 className="font-medium">{t("consult.examples")}</h3>
+      <div className="flex flex-col items-start gap-2">
+        {examples.map((key) => (
+          <Button
+            key={key}
+            type="button"
+            variant="outline"
+            size="sm"
+            className={wrapping}
+            disabled={disabled}
+            onClick={() => onExample(t(key))}
+          >
+            {t(key)}
+          </Button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function CallLog({ result }: { result: ConsultResult }) {
+  const { t } = useI18n();
+  return (
+    <details open data-call-log="" className="group rounded-lg border">
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-3 py-2 font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/50 [&::-webkit-details-marker]:hidden">
+        {t("consult.log")}
+        <ChevronDown className="size-5 shrink-0 group-open:rotate-180" aria-hidden="true" />
+      </summary>
+      <div className="space-y-3 border-t px-3 py-3">
+        {result.calls.length === 0 ? (
+          <p>{t("consult.noCalls")}</p>
+        ) : (
+          <ol className="space-y-3">
+            {result.calls.map((call, index) => (
+              <li key={index} className="space-y-1">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                  <span className="font-mono font-semibold break-all">
+                    {index + 1}. {call.name}
+                  </span>
+                  <span
+                    className={cn("inline-flex items-center gap-1", call.ok ? "text-primary" : "text-destructive")}
+                  >
+                    {call.ok ? (
+                      <Check className="size-4" aria-hidden="true" />
+                    ) : (
+                      <CircleAlert className="size-4" aria-hidden="true" />
+                    )}
+                    {t(call.ok ? "consult.ok" : "consult.failed")}
+                  </span>
+                </div>
+                <p className="text-xs text-muted-foreground">{t("consult.args")}</p>
+                <pre className="rounded-lg bg-muted px-2 py-1.5 font-mono text-xs break-all whitespace-pre-wrap">
+                  {typeof call.arguments === "string" ? call.arguments : JSON.stringify(call.arguments)}
+                </pre>
+                <p>{summaryText(t, call)}</p>
+              </li>
+            ))}
+          </ol>
+        )}
+        <p className="text-xs break-all text-muted-foreground">
+          {t("consult.time", { ms: result.ms })} · {t("consult.model", { model: result.model })}
+        </p>
+      </div>
+    </details>
+  );
+}
+
+function Entry({
+  entry,
+  onExample,
+  disabled,
+}: {
+  entry: ChatEntry;
+  onExample: (text: string) => void;
+  disabled: boolean;
+}) {
+  const { t } = useI18n();
+
+  if (entry.type === "help") return <Intro onExample={onExample} disabled={disabled} />;
+  if (entry.type === "stub") {
+    const label = stubs.find((stub) => stub.id === entry.stub)!.label;
+    return (
+      <div data-stub="" className="rounded-lg border bg-muted px-3 py-2">
+        <p className="font-medium">{t(label)}</p>
+        <p>{t("consult.stub")}</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-2">
+      <p className="ml-auto w-fit max-w-[85%] rounded-lg bg-accent px-3 py-2 break-words whitespace-pre-wrap">
+        <span className="sr-only">{t("consult.input")}: </span>
+        {entry.question}
+      </p>
+      {entry.result && (
+        <>
+          <p data-answer="" className="break-words whitespace-pre-wrap">
+            <span className="sr-only">{t("consult.answer")}: </span>
+            {entry.result.answer}
+          </p>
+          <CallLog result={entry.result} />
+        </>
+      )}
+      {entry.error && (
+        <p data-error="" className="flex gap-2 rounded-lg border border-destructive px-3 py-2">
+          <CircleAlert className="mt-0.5 size-4 shrink-0 text-destructive" aria-hidden="true" />
+          <span>{errorText(t, entry.error)}</span>
+        </p>
+      )}
+      {entry.cancelled && <p className="text-muted-foreground">{t("consult.cancelled")}</p>}
+    </div>
+  );
+}
+
+/** Что озвучить экранному читалке о последней записи (сам журнал целиком не читается) */
+function announcement(t: Translate, entry: ChatEntry | undefined): string {
+  if (!entry) return "";
+  if (entry.type === "stub") return t("consult.stub");
+  if (entry.type === "help") return t("consult.hint");
+  if (entry.result) return entry.result.answer;
+  if (entry.error) return errorText(t, entry.error);
+  return entry.cancelled ? t("consult.cancelled") : "";
+}
+
+export function ConsultantWindow({ chat }: { chat: ConsultantChat }) {
+  const { t, lang } = useI18n();
+  const { entries, draft, setDraft, pending, ask, cancel, clear, addStub, addHelp } = chat;
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+  const last = entries.at(-1);
+  const canSend = !pending && draft.trim() !== "" && draft.length <= MAX_QUESTION_LENGTH;
+
+  // Новая запись и пришедший ответ: показать начало последней записи, дальше прокрутит сам читающий
+  const answered = last?.type === "question" && Boolean(last.result || last.error || last.cancelled);
+  useEffect(() => {
+    const box = scrollRef.current;
+    const element = box?.querySelector<HTMLElement>("[data-entry]:last-of-type");
+    if (!box || !element) return;
+    box.scrollTop += element.getBoundingClientRect().top - box.getBoundingClientRect().top - 12;
+  }, [last?.id, answered]);
+
+  function send(event?: FormEvent) {
+    event?.preventDefault();
+    if (!canSend) return;
+    // Кнопка «Спросить» сейчас заблокируется: фокус не должен пропасть из окна
+    inputRef.current?.focus();
+    void ask(draft, lang);
+  }
+
+  function onKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
+    if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
+    event.preventDefault();
+    send();
+  }
+
+  function fill(text: string) {
+    setDraft(text);
+    inputRef.current?.focus();
+  }
+
+  return (
+    <>
+      <SheetHeader className="border-b pr-14">
+        <SheetTitle className="text-lg">{t("consult.title")}</SheetTitle>
+        <SheetDescription className="sr-only">{t("consult.hint")}</SheetDescription>
+      </SheetHeader>
+
+      <div ref={scrollRef} data-chat="" className="min-h-0 flex-1 space-y-5 overflow-x-hidden overflow-y-auto p-4">
+        {entries.length === 0 && <Intro onExample={fill} disabled={pending} />}
+        {entries.map((entry) => (
+          <div key={entry.id} data-entry="">
+            <Entry entry={entry} onExample={fill} disabled={pending} />
+          </div>
+        ))}
+        <div aria-live="polite">
+          {pending && (
+            <p data-pending="" className="flex items-center gap-2 text-muted-foreground">
+              <LoaderCircle className="size-5 shrink-0 text-primary motion-safe:animate-spin" aria-hidden="true" />
+              {t("consult.pending")}
+            </p>
+          )}
+        </div>
+        <p role="status" aria-live="polite" className="sr-only">
+          {announcement(t, last)}
+        </p>
+      </div>
+
+      <div className="space-y-3 border-t p-4">
+        <div role="group" aria-label={t("consult.quick")} className="flex flex-wrap gap-2">
+          {stubs.map((stub) => (
+            <Button
+              key={stub.id}
+              type="button"
+              variant="secondary"
+              size="sm"
+              className={wrapping}
+              onClick={() => addStub(stub.id)}
+            >
+              {t(stub.label)}
+            </Button>
+          ))}
+          <Button type="button" variant="secondary" size="sm" className={wrapping} onClick={addHelp}>
+            {t("consult.help")}
+          </Button>
+        </div>
+
+        <form onSubmit={send} className="space-y-2">
+          <textarea
+            ref={inputRef}
+            value={draft}
+            onChange={(event) => setDraft(event.target.value)}
+            onKeyDown={onKeyDown}
+            rows={3}
+            maxLength={MAX_QUESTION_LENGTH}
+            // readOnly, а не disabled: фокус остаётся в окне
+            readOnly={pending}
+            aria-disabled={pending}
+            aria-label={t("consult.input")}
+            aria-describedby="consultant-counter"
+            placeholder={t("consult.placeholder")}
+            className="block w-full resize-none rounded-lg border border-input bg-transparent px-2.5 py-2 text-base shadow-xs outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-disabled:opacity-50 md:text-sm dark:bg-input/30"
+          />
+          <div className="flex flex-wrap items-center gap-2">
+            <span id="consultant-counter" className="mr-auto text-xs text-muted-foreground tabular-nums">
+              {draft.length} / {MAX_QUESTION_LENGTH}
+            </span>
+            {entries.length > 0 && (
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={() => {
+                  clear();
+                  inputRef.current?.focus();
+                }}
+              >
+                {t("consult.clear")}
+              </Button>
+            )}
+            {pending && (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  cancel();
+                  inputRef.current?.focus();
+                }}
+              >
+                {t("consult.cancel")}
+              </Button>
+            )}
+            <Button type="submit" disabled={!canSend}>
+              {t("consult.ask")}
+            </Button>
+          </div>
+        </form>
+      </div>
+    </>
+  );
+}
