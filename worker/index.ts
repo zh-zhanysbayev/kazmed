@@ -305,7 +305,7 @@ async function consult(
           "аргументы не распознаны: повтори вызов с корректными аргументами или ответь без функции",
         );
       } else {
-        outcome = await runTool(name, args.value, lang, tz, currency);
+        outcome = await runTool(name, args.value, lang, tz, currency, env);
       }
       calls.push({ name, arguments: args.value, ok: outcome.ok, summary: outcome.summary, meta: outcome.meta });
       argsKinds.push(args.kind);

@@ -18,9 +18,31 @@ export interface Contact {
 /**
  * ОБРАЗЦЫ контактов персонала, не настоящие: example.com зарезервирован (RFC 2606), номер из «X» не набирается.
  * Показываются только в консультанте, всегда с пометкой «образец, не настоящие контакты», без ссылок mailto: и tel:.
- * Заменить настоящими каналами.
+ * Настоящие значения в репозиторий не пишутся: они приходят в Worker из секретов (staffContacts).
  */
 export const staffPlaceholderContacts = { email: "example@example.com", whatsapp: "+7 (XXX) XXX-XX-XX" };
+
+/** Переменные с настоящими контактами: секреты Worker, локально .dev.vars */
+export interface StaffContactsEnv {
+  STAFF_EMAIL?: string;
+  STAFF_PHONE?: string;
+  STAFF_WHATSAPP?: string;
+}
+
+/**
+ * Контакты персонала: значение из секрета, а если его нет или оно пустое — образец (sample: true).
+ * Отдельного канала «телефон» нет: STAFF_PHONE показывается как WhatsApp, когда не задан STAFF_WHATSAPP.
+ */
+export function staffContacts(env: StaffContactsEnv = {}) {
+  const pick = (real: string | undefined, placeholder: string) => {
+    const value = real?.trim();
+    return value ? { value, sample: false } : { value: placeholder, sample: true };
+  };
+  return {
+    email: pick(env.STAFF_EMAIL, staffPlaceholderContacts.email),
+    whatsapp: pick(env.STAFF_WHATSAPP?.trim() || env.STAFF_PHONE, staffPlaceholderContacts.whatsapp),
+  };
+}
 
 export const contacts: Contact[] = [
   { id: "github", label: "GitHub", url: "https://github.com/zh-zhanysbayev/kazmed" },

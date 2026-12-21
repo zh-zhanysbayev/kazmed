@@ -3,7 +3,7 @@
  * деньги и числа считает код.
  */
 
-import { staffPlaceholderContacts } from "../src/data/contacts";
+import { staffContacts, type StaffContactsEnv } from "../src/data/contacts";
 import { categories, getProduct, products, type CategoryId } from "../src/data/products";
 import { formatForeign, formatPrice } from "../src/lib/format";
 import type { Lang } from "../src/i18n/lang";
@@ -348,7 +348,31 @@ async function calculateTotal(args: unknown, lang: Lang, siteCurrency?: Currency
   };
 }
 
-function workingHours(args: unknown, clientTz: string | undefined): ToolOutcome {
+/** Что получает модель о связи с персоналом: настоящие контакты из секретов или образцы с пометкой */
+function staffChannels(env: StaffContactsEnv | undefined, channels: string, note: string) {
+  const { email, whatsapp } = staffContacts(env);
+  const ask = "Если покупатель хочет связаться с персоналом или оставить вопрос, передай staff_channels";
+  if (email.sample && whatsapp.sample) {
+    return {
+      // Контакты даёт только код: модель не должна называть свои
+      staff_channels:
+        `${channels}. Образец, не настоящие контакты: ` +
+        `почта ${email.value}, WhatsApp ${whatsapp.value}; писать на них не нужно`,
+      note: `${note} ${ask} вместе с пометкой «образец, не настоящие контакты»; других контактов не называй.`,
+    };
+  }
+  const listed = [["почта", email], ["WhatsApp", whatsapp]] as const;
+  const mixed = email.sample || whatsapp.sample;
+  return {
+    contact_channels_available: true,
+    staff_channels: listed
+      .map(([label, { value, sample }]) => `${label} ${value}${sample ? " (образец, не настоящий; писать не нужно)" : ""}`)
+      .join(", "),
+    note: `${note} ${ask}${mixed ? " вместе с пометкой у образца" : ""}; других контактов не называй.`,
+  };
+}
+
+function workingHours(args: unknown, clientTz: string | undefined, env: StaffContactsEnv | undefined): ToolOutcome {
   if (!isRecord(args)) return fail("аргументы должны быть объектом");
   const extra = extraKeys(args, ["at", "tz"]);
   if (extra.length > 0) return fail(`лишние аргументы: ${extra.join(", ")}`);
@@ -365,16 +389,7 @@ function workingHours(args: unknown, clientTz: string | undefined): ToolOutcome 
     ok: true,
     summary: { date: "график на дату", open: "персонал работает", closed: "персонал не работает" }[state],
     meta: { hours: state },
-    result: {
-      ...result,
-      // Контакты даёт только код: модель не должна называть свои
-      staff_channels:
-        `${result.staff_channels}. Образец, не настоящие контакты: ` +
-        `почта ${staffPlaceholderContacts.email}, WhatsApp ${staffPlaceholderContacts.whatsapp}; писать на них не нужно`,
-      note:
-        `${result.note} Если покупатель хочет связаться с персоналом или оставить вопрос, ` +
-        "передай staff_channels вместе с пометкой «образец, не настоящие контакты»; других контактов не называй.",
-    },
+    result: { ...result, ...staffChannels(env, result.staff_channels, result.note) },
   };
 }
 
@@ -386,9 +401,11 @@ export async function runTool(
   clientTz?: string,
   /** Валюта, выбранная посетителем на сайте */
   siteCurrency?: Currency,
+  /** Секреты с контактами персонала */
+  contactsEnv?: StaffContactsEnv,
 ): Promise<ToolOutcome> {
   if (name === "find_products") return findProducts(args, lang);
   if (name === "calculate_total") return calculateTotal(args, lang, siteCurrency);
-  if (name === "get_working_hours") return workingHours(args, clientTz);
+  if (name === "get_working_hours") return workingHours(args, clientTz, contactsEnv);
   return fail("такой функции нет");
 }
