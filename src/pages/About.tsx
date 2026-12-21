@@ -4,6 +4,7 @@ import { Card } from "@/components/ui/card";
 import { GithubIcon, TelegramIcon, WhatsappIcon } from "@/components/BrandIcons";
 import { Reveal } from "@/components/Reveal";
 import { contacts, type Contact, type ContactId } from "@/data/contacts";
+import { useI18n, type MessageKey } from "@/i18n";
 import { cn } from "@/lib/utils";
 
 type IconType = ComponentType<SVGProps<SVGSVGElement>> | LucideIcon;
@@ -15,10 +16,10 @@ const contactIcons: Record<ContactId, IconType> = {
   email: Mail,
 };
 
-const features: { icon: LucideIcon; title: string; text: string }[] = [
-  { icon: Boxes, title: "Каталог", text: "Товары по категориям с карточками и ценами в тенге." },
-  { icon: Search, title: "Поиск", text: "Поиск по названию и описанию, фильтр по категории." },
-  { icon: ShoppingCart, title: "Корзина", text: "Количество и итог считаются кодом; корзина хранится в браузере." },
+const features: { icon: LucideIcon; title: MessageKey; text: MessageKey }[] = [
+  { icon: Boxes, title: "nav.catalog", text: "about.featureCatalog" },
+  { icon: Search, title: "catalog.search", text: "about.featureSearch" },
+  { icon: ShoppingCart, title: "nav.cart", text: "about.featureCart" },
 ];
 
 const pillBase =
@@ -27,6 +28,7 @@ const pillBase =
 /** «Пилюля» контакта: с url — ссылка, без url — неактивна с пометкой «скоро». */
 function ContactPill({ contact }: { contact: Contact }) {
   const Icon = contactIcons[contact.id];
+  const { t } = useI18n();
   if (contact.url) {
     return (
       <a
@@ -51,25 +53,25 @@ function ContactPill({ contact }: { contact: Contact }) {
     >
       <Icon className="size-5 shrink-0" aria-hidden="true" />
       {contact.label}
-      <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-semibold text-muted-foreground">скоро</span>
+      <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-semibold text-muted-foreground">{t("about.soon")}</span>
     </span>
   );
 }
 
 export function About() {
+  const { t } = useI18n();
   return (
     <div className="space-y-12">
       <section className="max-w-3xl space-y-5">
-        <h1 className="text-3xl sm:text-4xl">О нас</h1>
+        <h1 className="text-3xl sm:text-4xl">{t("nav.about")}</h1>
         <p className="text-lg text-foreground/80">
-          KazMed — учебный демо-проект каталога медицинских товаров и оборудования для Казахстана. Это не
-          магазин: товары, описания и цены демонстрационные, купить здесь ничего нельзя.
+          {t("about.intro")}
         </p>
       </section>
 
       <section className="space-y-5" aria-labelledby="about-features">
         <h2 id="about-features" className="text-2xl">
-          Что делает сайт
+          {t("about.featuresTitle")}
         </h2>
         <div className="grid gap-5 sm:grid-cols-3">
           {features.map(({ icon: Icon, title, text }, i) => (
@@ -78,8 +80,8 @@ export function About() {
                 <span className="chip flex size-10 items-center justify-center rounded-lg bg-cat-blue/15 text-cat-blue">
                   <Icon className="size-5" aria-hidden="true" />
                 </span>
-                <h3 className="text-base font-semibold">{title}</h3>
-                <p className="text-sm text-muted-foreground">{text}</p>
+                <h3 className="text-base font-semibold">{t(title)}</h3>
+                <p className="text-sm text-muted-foreground">{t(text)}</p>
               </Card>
             </Reveal>
           ))}
@@ -88,22 +90,21 @@ export function About() {
 
       <section className="space-y-5" aria-labelledby="about-deploy">
         <h2 id="about-deploy" className="text-2xl">
-          Как это выкладывается
+          {t("about.deployTitle")}
         </h2>
         <Card className="flex-row items-start gap-3 p-5">
           <span className="chip flex size-10 shrink-0 items-center justify-center rounded-lg bg-cat-violet/15 text-cat-violet">
             <Rocket className="size-5" aria-hidden="true" />
           </span>
           <p className="text-sm text-muted-foreground sm:text-base">
-            Код лежит на GitHub; каждый push в ветку main собирается и выкладывается на Cloudflare
-            автоматически.
+            {t("about.deployText")}
           </p>
         </Card>
       </section>
 
       <section className="space-y-5" aria-labelledby="about-contacts">
         <h2 id="about-contacts" className="text-2xl">
-          Контакты
+          {t("about.contactsTitle")}
         </h2>
         <ul className="flex flex-wrap gap-3">
           {contacts.map((c) => (
@@ -113,7 +114,7 @@ export function About() {
           ))}
         </ul>
         <p className="text-sm text-muted-foreground">
-          Пока доступен только GitHub; остальные каналы появятся позже.
+          {t("about.contactsNote")}
         </p>
       </section>
     </div>

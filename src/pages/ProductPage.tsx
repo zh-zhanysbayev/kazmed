@@ -2,6 +2,7 @@ import { Link, useParams } from "react-router";
 import { ArrowLeft, ShoppingCart } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { useI18n } from "@/i18n";
 import { getCategory, getProduct } from "@/data/products";
 import { getCategoryStyle } from "@/lib/category-style";
 import { formatPrice } from "@/lib/format";
@@ -12,16 +13,17 @@ import { ProductImage } from "@/components/ProductImage";
 export function ProductPage() {
   const { id } = useParams();
   const { add } = useCart();
+  const { t, l } = useI18n();
   const product = id ? getProduct(id) : undefined;
 
   if (!product) {
     return (
       <div className="space-y-4">
-        <h1 className="text-3xl">Товар не найден</h1>
+        <h1 className="text-3xl">{t("product.notFound")}</h1>
         <Button asChild variant="outline">
           <Link to="/catalog">
             <ArrowLeft />
-            Вернуться в каталог
+            {t("product.returnToCatalog")}
           </Link>
         </Button>
       </div>
@@ -37,7 +39,7 @@ export function ProductPage() {
       <Button asChild variant="ghost" size="sm" className="-ml-2">
         <Link to="/catalog">
           <ArrowLeft />
-          Назад в каталог
+          {t("product.back")}
         </Link>
       </Button>
       <div className="grid gap-8 md:grid-cols-2">
@@ -48,14 +50,15 @@ export function ProductPage() {
           {category && (
             <span className={cn("inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-sm font-medium", style.chip)}>
               <Icon className="size-5" aria-hidden="true" />
-              {category.name}
+              {l(category.name)}
             </span>
           )}
-          <h1 className="text-3xl">{product.name}</h1>
-          <p className="text-base text-muted-foreground">{product.description}</p>
+          <h1 className="text-3xl">{l(product.name)}</h1>
+          <p className="text-base text-muted-foreground">{l(product.description)}</p>
           <p className="text-3xl font-bold">{formatPrice(product.price)}</p>
           <Button type="button" size="lg" onClick={() => add(product.id)}>
-            <ShoppingCart />В корзину
+            <ShoppingCart />
+            {t("product.addToCart")}
           </Button>
         </div>
       </div>

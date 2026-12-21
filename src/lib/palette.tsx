@@ -10,11 +10,12 @@ import {
 
 export type PaletteId = "clinic" | "ocean" | "lilac" | "sunset";
 
-export const palettes: { id: PaletteId; label: string; swatch: string }[] = [
-  { id: "clinic", label: "Клиника", swatch: "#0f766e" },
-  { id: "ocean", label: "Океан", swatch: "#1d4ed8" },
-  { id: "lilac", label: "Сирень", swatch: "#6d28d9" },
-  { id: "sunset", label: "Закат", swatch: "#c2410c" },
+/** Названия схем — в словарях src/i18n (ключи palette.<id>). */
+export const palettes: { id: PaletteId; swatch: string }[] = [
+  { id: "clinic", swatch: "#0f766e" },
+  { id: "ocean", swatch: "#1d4ed8" },
+  { id: "lilac", swatch: "#6d28d9" },
+  { id: "sunset", swatch: "#c2410c" },
 ];
 
 const STORAGE_KEY = "kazmed-palette";

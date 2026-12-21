@@ -17,6 +17,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
+import { useI18n } from "@/i18n";
 import { categories, products } from "@/data/products";
 import { ProductCard } from "@/components/ProductCard";
 import { Reveal } from "@/components/Reveal";
@@ -32,16 +33,17 @@ interface FiltersProps {
 }
 
 function Filters({ idPrefix, query, category, onChange, onReset }: FiltersProps) {
+  const { t, l } = useI18n();
   return (
     <div className="flex flex-col gap-5">
       <div className="space-y-2">
         <label htmlFor={`${idPrefix}-q`} className="text-sm font-medium">
-          Поиск
+          {t("catalog.search")}
         </label>
         <Input
           id={`${idPrefix}-q`}
           type="search"
-          placeholder="Поиск по названию"
+          placeholder={t("catalog.searchPlaceholder")}
           value={query}
           onChange={(e) => onChange("q", e.target.value)}
           className="h-10"
@@ -49,7 +51,7 @@ function Filters({ idPrefix, query, category, onChange, onReset }: FiltersProps)
       </div>
       <div className="space-y-2">
         <label htmlFor={`${idPrefix}-category`} className="text-sm font-medium">
-          Категория
+          {t("catalog.category")}
         </label>
         <Select
           value={category === "" ? ALL : category}
@@ -59,23 +61,24 @@ function Filters({ idPrefix, query, category, onChange, onReset }: FiltersProps)
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value={ALL}>Все категории</SelectItem>
+            <SelectItem value={ALL}>{t("catalog.all")}</SelectItem>
             {categories.map((c) => (
               <SelectItem key={c.id} value={c.id}>
-                {c.name}
+                {l(c.name)}
               </SelectItem>
             ))}
           </SelectContent>
         </Select>
       </div>
       <Button type="button" variant="outline" onClick={onReset}>
-        Сбросить
+        {t("catalog.reset")}
       </Button>
     </div>
   );
 }
 
 export function Catalog() {
+  const { lang, t, l } = useI18n();
   const [params, setParams] = useSearchParams();
   const category = params.get("category") ?? "";
   const query = params.get("q") ?? "";
@@ -92,29 +95,31 @@ export function Catalog() {
   }
 
   const needle = query.trim().toLowerCase();
-  const filtered = products.filter(
-    (p) =>
-      (category === "" || p.categoryId === category) &&
-      (needle === "" ||
-        p.name.toLowerCase().includes(needle) ||
-        p.description.toLowerCase().includes(needle)),
-  );
+  // Поиск идёт по названиям и описаниям на всех трёх языках, порядок — по названию на текущем
+  const filtered = products
+    .filter(
+      (p) =>
+        (category === "" || p.categoryId === category) &&
+        (needle === "" ||
+          [...Object.values(p.name), ...Object.values(p.description)].some((s) => s.toLowerCase().includes(needle))),
+    )
+    .sort((a, b) => l(a.name).localeCompare(l(b.name), lang));
 
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between gap-4">
-        <h1 className="text-3xl">Каталог</h1>
+        <h1 className="text-3xl">{t("nav.catalog")}</h1>
         <Sheet>
           <SheetTrigger asChild>
             <Button variant="outline" className="lg:hidden">
               <SlidersHorizontal />
-              Фильтры
+              {t("catalog.filters")}
             </Button>
           </SheetTrigger>
           <SheetContent side="left">
             <SheetHeader>
-              <SheetTitle>Фильтры</SheetTitle>
-              <SheetDescription>Поиск по названию и категория.</SheetDescription>
+              <SheetTitle>{t("catalog.filters")}</SheetTitle>
+              <SheetDescription>{t("catalog.filtersDescription")}</SheetDescription>
             </SheetHeader>
             <div className="px-4">
               <Filters
@@ -144,7 +149,7 @@ export function Catalog() {
 
         <div>
           {filtered.length === 0 ? (
-            <p className="text-muted-foreground">Ничего не найдено.</p>
+            <p className="text-muted-foreground">{t("catalog.empty")}</p>
           ) : (
             <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
               {filtered.map((p, i) => (

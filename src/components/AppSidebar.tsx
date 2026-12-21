@@ -1,6 +1,7 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { Link, useLocation, useMatch, useSearchParams } from "react-router";
 import { Home, Info, LayoutGrid, Menu, Pin, ShoppingCart, type LucideIcon } from "lucide-react";
+import { useI18n, type MessageKey } from "@/i18n";
 import { categories } from "@/data/products";
 import { categoryStyles } from "@/lib/category-style";
 import { useSidebar } from "@/lib/sidebar";
@@ -9,11 +10,11 @@ import { Button } from "@/components/ui/button";
 import { NavTip } from "./NavTip";
 import { SettingsPopover } from "./SettingsPopover";
 
-const navItems: { to: string; label: string; icon: LucideIcon; end: boolean }[] = [
-  { to: "/", label: "Главная", icon: Home, end: true },
-  { to: "/catalog", label: "Каталог", icon: LayoutGrid, end: false },
-  { to: "/cart", label: "Корзина", icon: ShoppingCart, end: false },
-  { to: "/about", label: "О нас", icon: Info, end: false },
+const navItems: { to: string; label: MessageKey; icon: LucideIcon; end: boolean }[] = [
+  { to: "/", label: "nav.home", icon: Home, end: true },
+  { to: "/catalog", label: "nav.catalog", icon: LayoutGrid, end: false },
+  { to: "/cart", label: "nav.cart", icon: ShoppingCart, end: false },
+  { to: "/about", label: "nav.about", icon: Info, end: false },
 ];
 
 /** Один вид пункта для всей панели: высота 40, скругление lg, иконка 20 px */
@@ -77,34 +78,35 @@ interface BodyProps {
 
 /** Содержимое панели: навигация, категории, кнопка настроек. Общее для полосы и Sheet. */
 export function SidebarBody({ expanded, onNavigate, settingsSide }: BodyProps) {
+  const { t, l } = useI18n();
   const location = useLocation();
   const [params] = useSearchParams();
   const activeCategory = location.pathname === "/catalog" ? params.get("category") : null;
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4 [scrollbar-width:thin] overflow-x-hidden overflow-y-auto px-3 pb-4">
-      <nav aria-label="Основная навигация" className="flex flex-col gap-1">
+      <nav aria-label={t("nav.main")} className="flex flex-col gap-1">
         {navItems.map((item) => (
-          <NavItem key={item.to} {...item} expanded={expanded} onNavigate={onNavigate} />
+          <NavItem key={item.to} {...item} label={t(item.label)} expanded={expanded} onNavigate={onNavigate} />
         ))}
       </nav>
 
       <div className="flex flex-col gap-1">
         {expanded ? (
-          <h2 className="px-2.5 text-xs font-semibold tracking-wide text-muted-foreground uppercase">Категории</h2>
+          <h2 className="px-2.5 text-xs font-semibold tracking-wide text-muted-foreground uppercase">{t("nav.categories")}</h2>
         ) : (
           <div className="mx-2.5 border-t" aria-hidden="true" />
         )}
-        <nav aria-label="Категории" className="flex flex-col gap-1">
+        <nav aria-label={t("nav.categories")} className="flex flex-col gap-1">
           {categories.map((c) => {
             const style = categoryStyles[c.id];
             const Icon = style.icon;
             const active = activeCategory === c.id;
             return (
-              <NavTip key={c.id} label={c.name} show={!expanded}>
+              <NavTip key={c.id} label={l(c.name)} show={!expanded}>
                 <Link
                   to={`/catalog?category=${c.id}`}
-                  aria-label={c.name}
+                  aria-label={l(c.name)}
                   aria-current={active ? "true" : undefined}
                   onClick={onNavigate}
                   className={cn(itemBase, "gap-2.5 px-0 pr-3", active ? "bg-muted" : "text-foreground")}
@@ -120,7 +122,7 @@ export function SidebarBody({ expanded, onNavigate, settingsSide }: BodyProps) {
                   >
                     <Icon className="size-5" />
                   </span>
-                  <ItemLabel expanded={expanded}>{c.name}</ItemLabel>
+                  <ItemLabel expanded={expanded}>{l(c.name)}</ItemLabel>
                 </Link>
               </NavTip>
             );
@@ -138,6 +140,7 @@ export function SidebarBody({ expanded, onNavigate, settingsSide }: BodyProps) {
 
 /** Узкая панель слева (от 1024 px): выезжает по кнопке, закрепляется. */
 export function DesktopSidebar() {
+  const { t } = useI18n();
   const { pinned, setPinned, open, setOpen } = useSidebar();
   const asideRef = useRef<HTMLElement>(null);
   const toggleRef = useRef<HTMLButtonElement>(null);
@@ -168,7 +171,7 @@ export function DesktopSidebar() {
   return (
     <aside
       ref={asideRef}
-      aria-label="Боковая панель"
+      aria-label={t("sidebar.label")}
       data-open={open}
       className="app-sidebar fixed inset-y-0 left-0 z-50 hidden flex-col border-r bg-sidebar data-[open=true]:shadow-soft-lg lg:flex"
     >
@@ -178,7 +181,7 @@ export function DesktopSidebar() {
           type="button"
           variant="ghost"
           size="icon"
-          aria-label={expanded ? "Свернуть панель" : "Открыть панель"}
+          aria-label={t(expanded ? "sidebar.collapse" : "sidebar.open")}
           aria-expanded={expanded}
           onClick={() => (pinned ? setPinned(false) : setOpen(!open))}
         >
@@ -186,14 +189,14 @@ export function DesktopSidebar() {
         </Button>
         {expanded && (
           <>
-            <span className="flex-1 truncate text-sm font-semibold">Меню</span>
+            <span className="flex-1 truncate text-sm font-semibold">{t("sidebar.menu")}</span>
             <Button
               type="button"
               variant="ghost"
               size="icon-sm"
-              aria-label="Закрепить панель"
+              aria-label={t("sidebar.pin")}
               aria-pressed={pinned}
-              title={pinned ? "Открепить панель" : "Закрепить панель"}
+              title={t(pinned ? "sidebar.unpin" : "sidebar.pin")}
               onClick={() => setPinned(!pinned)}
               className={cn(pinned && "bg-accent text-primary")}
             >

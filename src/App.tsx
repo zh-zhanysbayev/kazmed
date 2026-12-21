@@ -10,9 +10,12 @@ import { Catalog } from "./pages/Catalog";
 import { ProductPage } from "./pages/ProductPage";
 import { Cart } from "./pages/Cart";
 import { About } from "./pages/About";
+import { NotFound } from "./pages/NotFound";
+import { I18nProvider } from "./i18n";
 
 export default function App() {
   return (
+    <I18nProvider>
     <ThemeProvider>
     <PaletteProvider>
     <MouseProvider>
@@ -26,7 +29,7 @@ export default function App() {
             <Route path="product/:id" element={<ProductPage />} />
             <Route path="cart" element={<Cart />} />
             <Route path="about" element={<About />} />
-            <Route path="*" element={<p className="text-muted-foreground">Страница не найдена.</p>} />
+            <Route path="*" element={<NotFound />} />
           </Route>
         </Routes>
       </BrowserRouter>
@@ -35,5 +38,6 @@ export default function App() {
     </MouseProvider>
     </PaletteProvider>
     </ThemeProvider>
+    </I18nProvider>
   );
 }

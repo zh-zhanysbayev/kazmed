@@ -1,15 +1,17 @@
+import { useI18n } from "@/i18n";
 import type { Product } from "@/data/products";
 import { getCategoryStyle } from "@/lib/category-style";
 import { cn } from "@/lib/utils";
 
 export function ProductImage({ product, className }: { product: Product; className?: string }) {
+  const { t, l } = useI18n();
   if (product.image === null) {
     const style = getCategoryStyle(product.categoryId);
     const Icon = style.icon;
     return (
       <div
         role="img"
-        aria-label="Фото готовится"
+        aria-label={t("product.photoSoon")}
         style={{ backgroundColor: "var(--card)" }}
         className={cn(
           "inv-keep relative flex aspect-[4/3] w-full flex-col items-center justify-center gap-2 overflow-hidden bg-muted text-sm font-medium text-foreground",
@@ -20,14 +22,14 @@ export function ProductImage({ product, className }: { product: Product; classNa
         <span className={cn("flex size-14 items-center justify-center rounded-lg", style.chip)}>
           <Icon className="size-6" aria-hidden="true" />
         </span>
-        Фото готовится
+        {t("product.photoSoon")}
       </div>
     );
   }
   return (
     <img
       src={product.image}
-      alt={product.name}
+      alt={l(product.name)}
       className={cn("aspect-[4/3] w-full object-cover", className)}
     />
   );

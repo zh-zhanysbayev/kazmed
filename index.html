@@ -5,10 +5,24 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="color-scheme" content="light dark" />
     <title>KazMed — медицинские товары и оборудование</title>
+    <meta
+      name="description"
+      content="KazMed — учебный демо-каталог медицинских товаров и оборудования для Казахстана. Цены в тенге."
+    />
     <script>
       (function () {
+        var root = document.documentElement;
+        // Язык: дубль readLang() из src/i18n/lang.ts — держать в синхроне
+        var lang = null;
         try {
-          var root = document.documentElement;
+          lang = localStorage.getItem("kazmed-lang");
+        } catch (e) {}
+        if (lang !== "kk" && lang !== "ru" && lang !== "en") {
+          var prefix = String(navigator.language || "").toLowerCase().slice(0, 2);
+          lang = prefix === "kk" || prefix === "ru" || prefix === "en" ? prefix : "ru";
+        }
+        root.lang = lang;
+        try {
           var stored = localStorage.getItem("kazmed-theme");
           // Сохраняются только явные выбор light / contrast / dark.
           // Значение system и отсутствие значения: один раз по prefers-color-scheme, без сохранения.

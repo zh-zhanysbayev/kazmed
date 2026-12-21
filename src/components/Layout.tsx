@@ -13,14 +13,17 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { useI18n } from "@/i18n";
 import { useCart } from "@/lib/cart";
 import { cn } from "@/lib/utils";
 import { DesktopSidebar, SidebarBody } from "./AppSidebar";
+import { LangSwitcher } from "./LangSwitcher";
 import { Logo } from "./Logo";
 
 const REPO_URL = "https://github.com/zh-zhanysbayev/kazmed";
 
 function HeaderSearch({ className }: { className?: string }) {
+  const { t } = useI18n();
   const navigate = useNavigate();
   const location = useLocation();
   const [params] = useSearchParams();
@@ -42,8 +45,8 @@ function HeaderSearch({ className }: { className?: string }) {
         type="search"
         value={value}
         onChange={(e) => setValue(e.target.value)}
-        placeholder="Поиск по каталогу"
-        aria-label="Поиск по каталогу"
+        placeholder={t("header.search")}
+        aria-label={t("header.search")}
         className="h-10 rounded-lg pl-10"
       />
     </form>
@@ -52,6 +55,7 @@ function HeaderSearch({ className }: { className?: string }) {
 
 /** На телефоне и планшете (< 1024 px) панель открывается как Sheet слева; закрепления там нет. */
 function MobileNav() {
+  const { t } = useI18n();
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
@@ -64,7 +68,7 @@ function MobileNav() {
   return (
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger asChild>
-        <Button variant="ghost" size="icon" className="lg:hidden" aria-label="Открыть меню и настройки">
+        <Button variant="ghost" size="icon" className="lg:hidden" aria-label={t("header.menu")}>
           <Menu className="size-5" />
         </Button>
       </SheetTrigger>
@@ -74,7 +78,7 @@ function MobileNav() {
             <Logo className="size-7" />
             KazMed
           </SheetTitle>
-          <SheetDescription className="sr-only">Навигация, категории и настройки сайта</SheetDescription>
+          <SheetDescription className="sr-only">{t("header.menuDescription")}</SheetDescription>
         </SheetHeader>
         <SidebarBody expanded onNavigate={() => setOpen(false)} settingsSide="top" />
       </SheetContent>
@@ -109,6 +113,7 @@ function CartBadge({ count }: { count: number }) {
 export function Layout() {
   const { count } = useCart();
   const location = useLocation();
+  const { t } = useI18n();
 
   return (
     <TooltipProvider>
@@ -118,16 +123,16 @@ export function Layout() {
           <div className="mx-auto flex h-16 max-w-7xl items-center gap-3 px-4 sm:px-6">
             <MobileNav />
 
-            <Link to="/" className="group flex items-center gap-2 rounded-lg" aria-label="KazMed — на главную">
+            <Link to="/" className="group flex items-center gap-2 rounded-lg" aria-label={t("header.home")}>
               <Logo className="size-8 motion-safe:transition-transform motion-safe:duration-200 motion-safe:group-hover:-translate-y-0.5" />
               <span className="text-xl font-bold tracking-tight">KazMed</span>
             </Link>
 
             <HeaderSearch className="ml-auto hidden w-full max-w-sm md:block" />
 
-            {/* Здесь будет переключатель языка (задача 0.4); пока место пустое */}
             <div className="ml-auto flex items-center gap-1 md:ml-0">
-              <Button asChild variant="ghost" size="icon" className="relative" aria-label={`Корзина, товаров: ${count}`}>
+              <LangSwitcher />
+              <Button asChild variant="ghost" size="icon" className="relative" aria-label={t("header.cart", { count })}>
                 <Link to="/cart">
                   <ShoppingCart className="size-5" />
                   <CartBadge count={count} />
@@ -148,15 +153,16 @@ export function Layout() {
           <Separator />
           <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-6 gap-y-3 px-4 py-8 text-sm text-muted-foreground sm:px-6">
             <div>
-              <p>KazMed — учебный проект. Товары и цены демонстрационные.</p>
-              <p>Демо-каталог. Версия 0.3.1 (бета)</p>
+              <p>{t("footer.note")}</p>
+              <p>{t("footer.version")}</p>
             </div>
             <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
               <Link
                 to="/about"
                 className="inline-flex items-center gap-1.5 rounded-lg font-medium text-primary underline-offset-4 hover:underline"
               >
-                <Info className="size-5" aria-hidden="true" />О нас
+                <Info className="size-5" aria-hidden="true" />
+                {t("nav.about")}
               </Link>
               <a
                 href={REPO_URL}
@@ -164,7 +170,7 @@ export function Layout() {
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1.5 rounded-lg font-medium text-primary underline-offset-4 hover:underline"
               >
-                Репозиторий на GitHub
+                {t("footer.repo")}
                 <ExternalLink className="size-5" aria-hidden="true" />
               </a>
             </div>

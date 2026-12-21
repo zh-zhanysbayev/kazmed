@@ -2,6 +2,7 @@ import { Link } from "react-router";
 import { ArrowRight, Boxes, LayoutGrid, TrendingDown, TrendingUp, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { useI18n, type MessageKey } from "@/i18n";
 import { categories, products } from "@/data/products";
 import { categoryStyles } from "@/lib/category-style";
 import { formatPrice } from "@/lib/format";
@@ -12,7 +13,7 @@ import { ProductCard } from "@/components/ProductCard";
 import { Reveal } from "@/components/Reveal";
 
 interface Stat {
-  label: string;
+  label: MessageKey;
   /** Число из данных каталога; по окончании счёта показывается ровно format(value) */
   value: number;
   format: (n: number) => string;
@@ -24,33 +25,35 @@ interface Stat {
 function getStats(): Stat[] {
   const prices = products.map((p) => p.price);
   return [
-    { label: "Товаров в каталоге", value: products.length, format: String, icon: Boxes, chip: categoryStyles.diagnostics.chip },
-    { label: "Категорий", value: categories.length, format: String, icon: LayoutGrid, chip: categoryStyles.laboratory.chip },
-    { label: "Минимальная цена", value: Math.min(...prices), format: formatPrice, icon: TrendingDown, chip: categoryStyles.rehab.chip },
-    { label: "Максимальная цена", value: Math.max(...prices), format: formatPrice, icon: TrendingUp, chip: categoryStyles.consumables.chip },
+    { label: "home.statProducts", value: products.length, format: String, icon: Boxes, chip: categoryStyles.diagnostics.chip },
+    { label: "home.statCategories", value: categories.length, format: String, icon: LayoutGrid, chip: categoryStyles.laboratory.chip },
+    { label: "home.statMin", value: Math.min(...prices), format: formatPrice, icon: TrendingDown, chip: categoryStyles.rehab.chip },
+    { label: "home.statMax", value: Math.max(...prices), format: formatPrice, icon: TrendingUp, chip: categoryStyles.consumables.chip },
   ];
 }
 
 /** Плитка с числом: счёт от 0 до значения один раз при первом показе */
 function StatTile({ stat }: { stat: Stat }) {
   const { label, value, format, icon: Icon, chip } = stat;
+  const { t } = useI18n();
   const [ref, seen] = useInView<HTMLDivElement>();
   const shown = useCountUp(value, seen);
   return (
-    <Card ref={ref} className="gap-3 p-5">
+    <Card ref={ref} className="@container gap-3 p-5">
       <span className={cn("flex size-10 items-center justify-center rounded-lg", chip)}>
         <Icon className="size-5" aria-hidden="true" />
       </span>
-      <p className="text-lg leading-none font-bold whitespace-nowrap tabular-nums sm:text-2xl">
+      <p className="text-[length:clamp(0.875rem,13cqi,1.5rem)] leading-none font-bold whitespace-nowrap tabular-nums">
         <span className="sr-only">{format(value)}</span>
         <span aria-hidden="true">{format(shown)}</span>
       </p>
-      <p className="text-sm text-muted-foreground">{label}</p>
+      <p className="text-sm text-muted-foreground">{t(label)}</p>
     </Card>
   );
 }
 
 export function Home() {
+  const { t, l } = useI18n();
   const stats = getStats();
 
   return (
@@ -59,14 +62,14 @@ export function Home() {
         <div className="grid items-center gap-8 md:grid-cols-[1.15fr_1fr]">
           <div className="relative space-y-5">
             <h1 className="text-4xl leading-tight sm:text-5xl">
-              Медицинские товары и оборудование для Казахстана
+              {t("home.title")}
             </h1>
             <p className="text-lg text-foreground/80">
-              От шприцов и тонометров до КТ и МРТ — всё для клиник и частной практики.
+              {t("home.subtitle")}
             </p>
             <Button asChild size="lg">
               <Link to="/catalog">
-                Перейти в каталог
+                {t("home.toCatalog")}
                 <ArrowRight />
               </Link>
             </Button>
@@ -75,14 +78,14 @@ export function Home() {
         </div>
       </section>
 
-      <section aria-label="Каталог в цифрах" className="grid grid-cols-2 gap-5 lg:grid-cols-4">
+      <section aria-label={t("home.statsLabel")} className="grid grid-cols-2 gap-5 lg:grid-cols-4">
         {stats.map((stat) => (
           <StatTile key={stat.label} stat={stat} />
         ))}
       </section>
 
       <section className="space-y-5">
-        <h2 className="text-2xl">Категории</h2>
+        <h2 className="text-2xl">{t("nav.categories")}</h2>
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
           {categories.map((c, i) => {
             const style = categoryStyles[c.id];
@@ -90,7 +93,7 @@ export function Home() {
             return (
               <Reveal key={c.id} index={i} className="h-full">
                 <Link to={`/catalog?category=${c.id}`} className="group block h-full rounded-2xl">
-                  <Card className={cn("inv h-full gap-3 p-5", style.hover)}>
+                  <Card className={cn("inv h-full gap-3 p-5 xl:px-4", style.hover)}>
                     <span
                       className={cn(
                         "flex size-12 items-center justify-center rounded-lg motion-safe:transition-transform motion-safe:duration-200 motion-safe:group-hover:-translate-y-0.5",
@@ -99,8 +102,8 @@ export function Home() {
                     >
                       <Icon className="size-6" aria-hidden="true" />
                     </span>
-                    <h3 className="text-base font-semibold">{c.name}</h3>
-                    <p className="text-sm text-muted-foreground">{c.description}</p>
+                    <h3 className="text-base font-semibold">{l(c.name)}</h3>
+                    <p className="text-sm text-muted-foreground">{l(c.description)}</p>
                   </Card>
                 </Link>
               </Reveal>
@@ -110,7 +113,7 @@ export function Home() {
       </section>
 
       <section className="space-y-5">
-        <h2 className="text-2xl">Популярное</h2>
+        <h2 className="text-2xl">{t("home.popular")}</h2>
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {products.slice(0, 4).map((p, i) => (
             <Reveal key={p.id} index={i} className="h-full">

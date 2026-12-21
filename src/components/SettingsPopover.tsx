@@ -1,4 +1,5 @@
 import { useId } from "react";
+import { useI18n } from "@/i18n";
 import { Check, Contrast, Moon, Settings, Sun, type LucideIcon } from "lucide-react";
 import { palettes, usePalette } from "@/lib/palette";
 import { useMouseSettings } from "@/lib/mouse";
@@ -8,10 +9,10 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Switch } from "@/components/ui/switch";
 import { NavTip } from "./NavTip";
 
-const themeOptions: { value: ThemeChoice; label: string; icon: LucideIcon }[] = [
-  { value: "light", label: "Светлая", icon: Sun },
-  { value: "contrast", label: "Контрастная", icon: Contrast },
-  { value: "dark", label: "Тёмная", icon: Moon },
+const themeOptions: { value: ThemeChoice; label: `theme.${ThemeChoice}`; icon: LucideIcon }[] = [
+  { value: "light", label: "theme.light", icon: Sun },
+  { value: "contrast", label: "theme.contrast", icon: Contrast },
+  { value: "dark", label: "theme.dark", icon: Moon },
 ];
 
 const optionBase =
@@ -21,6 +22,7 @@ const headingClass = "text-xs font-semibold tracking-wide text-muted-foreground 
 
 function SettingsBody() {
   const uid = useId();
+  const { t } = useI18n();
   const { choice, setChoice } = useTheme();
   const { palette, setPalette } = usePalette();
   const { coloredCursor, setColoredCursor, hoverInvert, setHoverInvert } = useMouseSettings();
@@ -29,7 +31,7 @@ function SettingsBody() {
     <div className="space-y-5">
       <div className="space-y-2">
         <h3 id={`${uid}-theme`} className={headingClass}>
-          Тема
+          {t("settings.theme")}
         </h3>
         <div role="radiogroup" aria-labelledby={`${uid}-theme`} className="grid gap-2">
           {themeOptions.map(({ value, label, icon: Icon }) => {
@@ -40,12 +42,12 @@ function SettingsBody() {
                 type="button"
                 role="radio"
                 aria-checked={active}
-                aria-label={`Тема: ${label}`}
+                aria-label={t("settings.themeOption", { name: t(label) })}
                 onClick={() => setChoice(value)}
                 className={cn(optionBase, active ? "border-primary bg-accent text-foreground" : "border-border")}
               >
                 <Icon className={cn("size-5", active && "text-primary")} aria-hidden="true" />
-                <span className="flex-1 text-left">{label}</span>
+                <span className="flex-1 text-left">{t(label)}</span>
                 {active && <Check className="size-5 text-primary" aria-hidden="true" />}
               </button>
             );
@@ -55,7 +57,7 @@ function SettingsBody() {
 
       <div className="space-y-2">
         <h3 id={`${uid}-palette`} className={headingClass}>
-          Цветовая схема
+          {t("settings.palette")}
         </h3>
         <div role="radiogroup" aria-labelledby={`${uid}-palette`} className="grid grid-cols-2 gap-2">
           {palettes.map((p) => {
@@ -66,7 +68,7 @@ function SettingsBody() {
                 type="button"
                 role="radio"
                 aria-checked={active}
-                aria-label={`Цветовая схема: ${p.label}`}
+                aria-label={t("settings.paletteOption", { name: t(`palette.${p.id}`) })}
                 onClick={() => setPalette(p.id)}
                 className={cn(optionBase, active ? "border-primary bg-accent text-foreground" : "border-border")}
               >
@@ -75,7 +77,7 @@ function SettingsBody() {
                   style={{ backgroundColor: p.swatch }}
                   aria-hidden="true"
                 />
-                <span className="flex-1 truncate text-left">{p.label}</span>
+                <span className="flex-1 truncate text-left">{t(`palette.${p.id}`)}</span>
               </button>
             );
           })}
@@ -83,28 +85,28 @@ function SettingsBody() {
       </div>
 
       <div className="space-y-2">
-        <h3 className={headingClass}>Мышь</h3>
+        <h3 className={headingClass}>{t("settings.mouse")}</h3>
         <div className="space-y-3">
           <div className="flex items-center justify-between gap-3">
             <label htmlFor={`${uid}-cursor`} className="text-sm font-medium">
-              Цветной курсор
+              {t("settings.cursor")}
             </label>
             <Switch
               id={`${uid}-cursor`}
               checked={coloredCursor}
               onCheckedChange={setColoredCursor}
-              aria-label="Цветной курсор"
+              aria-label={t("settings.cursor")}
             />
           </div>
           <div className="flex items-center justify-between gap-3">
             <label htmlFor={`${uid}-invert`} className="text-sm font-medium">
-              Инверсия при наведении
+              {t("settings.invert")}
             </label>
             <Switch
               id={`${uid}-invert`}
               checked={hoverInvert}
               onCheckedChange={setHoverInvert}
-              aria-label="Инверсия при наведении"
+              aria-label={t("settings.invert")}
             />
           </div>
         </div>
@@ -119,13 +121,14 @@ function SettingsBody() {
  * сама закрывается по Esc и возвращает фокус на кнопку; внутри панели Sheet на телефоне это тоже работает.
  */
 export function SettingsPopover({ expanded, side }: { expanded: boolean; side: "right" | "top" }) {
+  const { t } = useI18n();
   return (
     <Popover>
-      <NavTip label="Настройки" show={!expanded}>
+      <NavTip label={t("settings.button")} show={!expanded}>
         <PopoverTrigger asChild>
           <button
           type="button"
-          aria-label="Настройки"
+          aria-label={t("settings.button")}
           className="nav-item inv group/item flex h-10 w-full items-center gap-5 rounded-lg px-2.5 text-sm font-medium whitespace-nowrap text-foreground transition-colors outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 aria-expanded:bg-muted"
         >
           <Settings
@@ -133,12 +136,12 @@ export function SettingsPopover({ expanded, side }: { expanded: boolean; side: "
             aria-hidden="true"
           />
           <span className="nav-label truncate" data-expanded={expanded} aria-hidden="true">
-            Настройки
+            {t("settings.button")}
           </span>
           </button>
         </PopoverTrigger>
       </NavTip>
-      <PopoverContent side={side} sideOffset={side === "right" ? 16 : 8} align="end" aria-label="Настройки сайта">
+      <PopoverContent side={side} sideOffset={side === "right" ? 16 : 8} align="end" aria-label={t("settings.title")}>
         <SettingsBody />
       </PopoverContent>
     </Popover>

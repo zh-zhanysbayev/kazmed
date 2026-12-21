@@ -2,6 +2,7 @@ import { Link } from "react-router";
 import { ShoppingCart } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter } from "@/components/ui/card";
+import { useI18n } from "@/i18n";
 import { getCategory, type Product } from "@/data/products";
 import { getCategoryStyle } from "@/lib/category-style";
 import { formatPrice } from "@/lib/format";
@@ -11,6 +12,7 @@ import { ProductImage } from "./ProductImage";
 
 export function ProductCard({ product }: { product: Product }) {
   const { add } = useCart();
+  const { t, l } = useI18n();
   const category = getCategory(product.categoryId);
   const style = getCategoryStyle(product.categoryId);
   const Icon = style.icon;
@@ -24,19 +26,20 @@ export function ProductCard({ product }: { product: Product }) {
         {category && (
           <span className={cn("inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-sm font-medium", style.chip)}>
             <Icon className="size-5" aria-hidden="true" />
-            {category.name}
+            {l(category.name)}
           </span>
         )}
         <h3 className="text-base leading-snug font-semibold">
           <Link to={`/product/${product.id}`} className="hover:text-primary">
-            {product.name}
+            {l(product.name)}
           </Link>
         </h3>
         <p className="mt-auto pt-1 text-lg font-bold">{formatPrice(product.price)}</p>
       </CardContent>
       <CardFooter className="border-0 bg-transparent p-5 pt-0">
         <Button type="button" className="w-full" onClick={() => add(product.id)}>
-          <ShoppingCart />В корзину
+          <ShoppingCart />
+          {t("product.addToCart")}
         </Button>
       </CardFooter>
     </Card>

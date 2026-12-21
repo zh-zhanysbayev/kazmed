@@ -1,0 +1,106 @@
+import type { Dictionary } from "./ru";
+
+export const en: Dictionary = {
+  "meta.title": "KazMed — medical supplies and equipment",
+  "meta.description":
+    "KazMed is an educational demo catalog of medical supplies and equipment for Kazakhstan. Prices in tenge.",
+  "lang.label": "Site language",
+
+  "nav.home": "Home",
+  "nav.catalog": "Catalog",
+  "nav.cart": "Cart",
+  "nav.about": "About us",
+  "nav.main": "Main navigation",
+  "nav.categories": "Categories",
+
+  "sidebar.label": "Sidebar",
+  "sidebar.collapse": "Collapse panel",
+  "sidebar.open": "Open panel",
+  "sidebar.menu": "Menu",
+  "sidebar.pin": "Pin panel",
+  "sidebar.unpin": "Unpin panel",
+
+  "settings.button": "Settings",
+  "settings.title": "Site settings",
+  "settings.theme": "Theme",
+  "settings.themeOption": "Theme: {name}",
+  "settings.palette": "Color scheme",
+  "settings.paletteOption": "Color scheme: {name}",
+  "settings.mouse": "Mouse",
+  "settings.cursor": "Colored cursor",
+  "settings.invert": "Invert on hover",
+  "theme.light": "Light",
+  "theme.contrast": "High contrast",
+  "theme.dark": "Dark",
+  "palette.clinic": "Clinic",
+  "palette.ocean": "Ocean",
+  "palette.lilac": "Lilac",
+  "palette.sunset": "Sunset",
+
+  "header.home": "KazMed — go to the home page",
+  "header.search": "Search the catalog",
+  "header.cart": {
+    one: "Cart: {count} item",
+    other: "Cart: {count} items",
+  },
+  "header.menu": "Open menu and settings",
+  "header.menuDescription": "Navigation, categories and site settings",
+  "common.close": "Close",
+
+  "footer.note": "KazMed is a study project. Products and prices are for demonstration only.",
+  "footer.version": "Demo catalog. Version 0.4 (beta)",
+  "footer.repo": "GitHub repository",
+
+  "home.title": "Medical supplies and equipment for Kazakhstan",
+  "home.subtitle":
+    "From syringes and blood pressure monitors to CT and MRI — everything for clinics and private practice.",
+  "home.toCatalog": "Go to catalog",
+  "home.statsLabel": "Catalog in numbers",
+  "home.statProducts": "Products in catalog",
+  "home.statCategories": "Categories",
+  "home.statMin": "Lowest price",
+  "home.statMax": "Highest price",
+  "home.popular": "Popular",
+
+  "product.addToCart": "Add to cart",
+  "product.photoSoon": "Photo coming soon",
+  "product.notFound": "Product not found",
+  "product.returnToCatalog": "Return to catalog",
+  "product.back": "Back to catalog",
+
+  "catalog.filters": "Filters",
+  "catalog.filtersDescription": "Search by name and category.",
+  "catalog.search": "Search",
+  "catalog.searchPlaceholder": "Search by name",
+  "catalog.category": "Category",
+  "catalog.all": "All categories",
+  "catalog.reset": "Reset",
+  "catalog.empty": "Nothing found.",
+
+  "cart.empty": "Your cart is empty.",
+  "cart.toCatalog": "To catalog",
+  "cart.product": "Product",
+  "cart.price": "Price",
+  "cart.quantity": "Qty",
+  "cart.sum": "Subtotal",
+  "cart.quantityFor": "Quantity: {name}",
+  "cart.remove": "Remove",
+  "cart.removeFor": "Remove: {name}",
+  "cart.clear": "Clear cart",
+  "cart.total": "Total: {total}",
+
+  "notFound.text": "Page not found.",
+
+  "about.intro":
+    "KazMed is an educational demo catalog of medical supplies and equipment for Kazakhstan. It is not a store: products, descriptions and prices are for demonstration, and nothing can be bought here.",
+  "about.featuresTitle": "What the site does",
+  "about.featureCatalog": "Products by category, with cards and prices in tenge.",
+  "about.featureSearch": "Search by name and description, filter by category.",
+  "about.featureCart": "Quantities and totals are calculated by code; the cart is stored in your browser.",
+  "about.deployTitle": "How it is deployed",
+  "about.deployText":
+    "The code is on GitHub; every push to the main branch is built and deployed to Cloudflare automatically.",
+  "about.contactsTitle": "Contacts",
+  "about.contactsNote": "Only GitHub is available for now; other channels will be added later.",
+  "about.soon": "soon",
+};
