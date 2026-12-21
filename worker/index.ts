@@ -1,8 +1,11 @@
 /**
- * Воркер KazMed: POST /api/consult (консультант с тремя функциями). Остальные адреса отдаёт статика.
+ * Воркер KazMed: POST /api/consult (консультант с тремя функциями), GET /api/rates (курсы НБ РК для сайта).
+ * Остальные адреса отдаёт статика.
  */
 
+import { isCurrency, type Currency } from "../src/data/currency";
 import type { Lang } from "../src/i18n/lang";
+import { getSiteRates } from "./currency";
 import {
   parseArguments,
   parseMarkupCalls,
@@ -31,6 +34,8 @@ const MAX_QUESTION_LENGTH = 500;
 const MAX_BODY_BYTES = 8_192;
 const RATE_LIMIT = 6;
 const RATE_PERIOD_SECONDS = 60;
+/** Сколько браузер держит ответ /api/rates: курс меняется раз в сутки, после полуночи устаревает не дольше 10 минут */
+const RATES_MAX_AGE_SECONDS = 600;
 
 const SYSTEM_PROMPT = [
   "Ты представляешься консультантом витрины KazMed — интернет-витрины медицинских товаров с доставкой под заказ, где товары размещают производители и посредники, а покупатель договаривается с продавцом напрямую.",
@@ -122,6 +127,8 @@ interface ConsultInput {
   lang: Lang;
   /** Пояс браузера; проверяется в функции графика, неверный не считается ошибкой запроса */
   tz?: string;
+  /** Валюта, выбранная на сайте; неверная игнорируется, как отсутствующая */
+  currency?: Currency;
 }
 
 async function readInput(request: Request): Promise<ConsultInput | { error: string }> {
@@ -140,14 +147,19 @@ async function readInput(request: Request): Promise<ConsultInput | { error: stri
   if (typeof body !== "object" || body === null || Array.isArray(body)) {
     return { error: "Ожидается объект { question, lang }" };
   }
-  const { question, lang, tz, ...rest } = body as Record<string, unknown>;
-  if (Object.keys(rest).length > 0) return { error: "Лишние поля: допустимы только question, lang и tz" };
+  const { question, lang, tz, currency, ...rest } = body as Record<string, unknown>;
+  if (Object.keys(rest).length > 0) return { error: "Лишние поля: допустимы только question, lang, tz и currency" };
   if (lang !== "ru" && lang !== "kk" && lang !== "en") return { error: "lang должен быть ru, kk или en" };
   if (typeof question !== "string" || question.trim() === "") return { error: "question должен быть непустой строкой" };
   if (question.length > MAX_QUESTION_LENGTH) {
     return { error: `Вопрос длиннее ${MAX_QUESTION_LENGTH} символов` };
   }
-  return { question: question.trim(), lang, ...(typeof tz === "string" ? { tz } : {}) };
+  return {
+    question: question.trim(),
+    lang,
+    ...(typeof tz === "string" ? { tz } : {}),
+    ...(isCurrency(currency) ? { currency } : {}),
+  };
 }
 
 type ErrorCode = "model_timeout" | "invalid_tool_args" | "quota" | "model_bad_output" | "upstream_error";
@@ -235,6 +247,7 @@ async function consult(
   argsKinds: ArgsKind[],
   trace: { retry?: "empty" | "markup" },
   tz: string | undefined,
+  currency: Currency | undefined,
 ): Promise<string> {
   const messages: unknown[] = [
     { role: "system", content: SYSTEM_PROMPT },
@@ -292,7 +305,7 @@ async function consult(
           "аргументы не распознаны: повтори вызов с корректными аргументами или ответь без функции",
         );
       } else {
-        outcome = await runTool(name, args.value, lang, tz);
+        outcome = await runTool(name, args.value, lang, tz, currency);
       }
       calls.push({ name, arguments: args.value, ok: outcome.ok, summary: outcome.summary, meta: outcome.meta });
       argsKinds.push(args.kind);
@@ -317,7 +330,7 @@ async function handleConsult(request: Request, env: Env, url: URL): Promise<Resp
     });
   }
 
-  const { question, lang, tz } = input;
+  const { question, lang, tz, currency } = input;
   const model = pickModel(url);
   const started = Date.now();
   const calls: CallLogEntry[] = [];
@@ -340,7 +353,7 @@ async function handleConsult(request: Request, env: Env, url: URL): Promise<Resp
     );
 
   try {
-    const answer = await consult(env, model, question, lang, calls, argsKinds, trace, tz);
+    const answer = await consult(env, model, question, lang, calls, argsKinds, trace, tz, currency);
     log(200);
     return json({ answer, calls, model, ms: Date.now() - started });
   } catch (error) {
@@ -363,10 +376,22 @@ async function handleConsult(request: Request, env: Env, url: URL): Promise<Resp
   }
 }
 
+/**
+ * Курсы для показа цен. Модель не вызывается, нейроны не расходуются. Сбой — 503 и { ok: false }
+ * (а не 200): его не кэшируют ни браузер, ни прокси, и он виден в статистике Worker.
+ */
+async function handleRates(request: Request): Promise<Response> {
+  if (request.method !== "GET") return json({ error: "Только GET" }, 405, { Allow: "GET" });
+  const rates = await getSiteRates(new Date());
+  if (!rates) return json({ ok: false }, 503);
+  return json(rates, 200, { "Cache-Control": `public, max-age=${RATES_MAX_AGE_SECONDS}` });
+}
+
 export default {
   async fetch(request, env): Promise<Response> {
     const url = new URL(request.url);
     if (url.pathname === "/api/consult") return handleConsult(request, env, url);
+    if (url.pathname === "/api/rates") return handleRates(request);
     if (url.pathname.startsWith("/api/")) return json({ error: "Не найдено" }, 404);
     // Всё остальное — статика; для неизвестных адресов отдаётся index.html (SPA)
     return env.ASSETS.fetch(request);

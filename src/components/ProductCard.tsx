@@ -5,7 +5,7 @@ import { Card, CardContent, CardFooter } from "@/components/ui/card";
 import { useI18n } from "@/i18n";
 import { getCategory, type Product } from "@/data/products";
 import { getCategoryStyle } from "@/lib/category-style";
-import { formatPrice } from "@/lib/format";
+import { useCurrency } from "@/lib/currency";
 import { useCart } from "@/lib/cart";
 import { cn } from "@/lib/utils";
 import { ProductImage } from "./ProductImage";
@@ -14,6 +14,7 @@ import { DemoBadge, DisabledCartButton } from "./DemoOnly";
 export function ProductCard({ product }: { product: Product }) {
   const { add } = useCart();
   const { t, l } = useI18n();
+  const { price } = useCurrency();
   const category = getCategory(product.categoryId);
   const style = getCategoryStyle(product.categoryId);
   const Icon = style.icon;
@@ -36,7 +37,7 @@ export function ProductCard({ product }: { product: Product }) {
           </Link>
         </h3>
         {product.demoOnly && <DemoBadge id={`demo-${product.id}`} />}
-        <p className="mt-auto pt-1 text-lg font-bold">{formatPrice(product.price)}</p>
+        <p className="mt-auto pt-1 text-lg font-bold">{price(product.price)}</p>
       </CardContent>
       <CardFooter className="border-0 bg-transparent p-5 pt-0">
         {product.demoOnly ? (

@@ -18,8 +18,10 @@ import { useCart } from "@/lib/cart";
 import { cn } from "@/lib/utils";
 import { DesktopSidebar, SidebarBody } from "./AppSidebar";
 import { Consultant } from "./Consultant";
+import { CurrencySwitcher } from "./CurrencySwitcher";
 import { LangSwitcher } from "./LangSwitcher";
 import { Logo } from "./Logo";
+import { RateNote } from "./RateNote";
 
 const REPO_URL = "https://github.com/zh-zhanysbayev/kazmed";
 
@@ -115,6 +117,7 @@ export function Layout() {
   const { count } = useCart();
   const location = useLocation();
   const { t } = useI18n();
+  const hasPrices = ["/", "/catalog", "/cart"].includes(location.pathname) || location.pathname.startsWith("/product/");
 
   return (
     <TooltipProvider>
@@ -133,6 +136,7 @@ export function Layout() {
 
             <div className="ml-auto flex items-center gap-1 md:ml-0">
               <LangSwitcher />
+              <CurrencySwitcher className="hidden md:flex" />
               <Button asChild variant="ghost" size="icon" className="relative" aria-label={t("header.cart", { count })}>
                 <Link to="/cart">
                   <ShoppingCart className="size-5" />
@@ -141,12 +145,15 @@ export function Layout() {
               </Button>
             </div>
           </div>
-          <div className="px-4 pb-3 md:hidden">
-            <HeaderSearch />
+          {/* На телефоне в верхней строке нет места: валюта стоит рядом с поиском */}
+          <div className="flex items-center gap-2 px-4 pb-3 md:hidden">
+            <HeaderSearch className="min-w-0 flex-1" />
+            <CurrencySwitcher />
           </div>
         </header>
 
         <main key={location.pathname} className="page-fade mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 sm:py-10">
+          {hasPrices && <RateNote />}
           <Outlet />
         </main>
 

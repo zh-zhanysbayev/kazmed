@@ -3,6 +3,7 @@
  * закрытие окна не отменяет запрос. Всё в памяти, после перезагрузки чат пуст.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
+import type { Currency } from "@/data/currency";
 import type { Lang } from "@/i18n";
 
 export const MAX_QUESTION_LENGTH = 500;
@@ -14,7 +15,7 @@ export interface ConsultCall {
   arguments: unknown;
   ok: boolean;
   summary: string;
-  meta?: { count?: number; total?: number; lines?: number; demoRules?: boolean; display?: { currency: string; total: number }; hours?: "open" | "closed" | "date"; error?: boolean };
+  meta?: { count?: number; total?: number; lines?: number; demoRules?: boolean; display?: { currency: Currency; total: number }; hours?: "open" | "closed" | "date"; error?: boolean };
 }
 
 export interface ConsultResult {
@@ -68,7 +69,7 @@ export function useConsultantChat(isOpen: () => boolean) {
   useEffect(() => () => controller.current?.abort(), []);
 
   const ask = useCallback(
-    async (text: string, lang: Lang) => {
+    async (text: string, lang: Lang, currency: Currency) => {
       const question = text.trim();
       if (!question || question.length > MAX_QUESTION_LENGTH || controller.current) return;
 
@@ -89,7 +90,7 @@ export function useConsultantChat(isOpen: () => boolean) {
         const response = await fetch("/api/consult", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ question, lang, tz: Intl.DateTimeFormat().resolvedOptions().timeZone }),
+          body: JSON.stringify({ question, lang, currency, tz: Intl.DateTimeFormat().resolvedOptions().timeZone }),
           signal: abort.signal,
         });
         if (response.ok) {

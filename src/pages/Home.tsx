@@ -5,7 +5,7 @@ import { Card } from "@/components/ui/card";
 import { useI18n, type MessageKey } from "@/i18n";
 import { categories, products } from "@/data/products";
 import { categoryStyles } from "@/lib/category-style";
-import { formatPrice } from "@/lib/format";
+import { useCurrency } from "@/lib/currency";
 import { useCountUp, useInView } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import { HeroArt } from "@/components/HeroArt";
@@ -22,13 +22,13 @@ interface Stat {
 }
 
 /** Числа считаются кодом из данных каталога, вручную не вписываются. */
-function getStats(): Stat[] {
+function getStats(price: (tenge: number) => string): Stat[] {
   const prices = products.map((p) => p.price);
   return [
     { label: "home.statProducts", value: products.length, format: String, icon: Boxes, chip: categoryStyles.diagnostics.chip },
     { label: "home.statCategories", value: categories.length, format: String, icon: LayoutGrid, chip: categoryStyles.laboratory.chip },
-    { label: "home.statMin", value: Math.min(...prices), format: formatPrice, icon: TrendingDown, chip: categoryStyles.rehab.chip },
-    { label: "home.statMax", value: Math.max(...prices), format: formatPrice, icon: TrendingUp, chip: categoryStyles.consumables.chip },
+    { label: "home.statMin", value: Math.min(...prices), format: price, icon: TrendingDown, chip: categoryStyles.rehab.chip },
+    { label: "home.statMax", value: Math.max(...prices), format: price, icon: TrendingUp, chip: categoryStyles.consumables.chip },
   ];
 }
 
@@ -43,7 +43,11 @@ function StatTile({ stat }: { stat: Stat }) {
       <span className={cn("flex size-10 items-center justify-center rounded-lg", chip)}>
         <Icon className="size-5" aria-hidden="true" />
       </span>
-      <p className="text-[length:clamp(0.875rem,13cqi,1.5rem)] leading-none font-bold whitespace-nowrap tabular-nums">
+      {/* Сумма в другой валюте длиннее: кегль уменьшается по длине строки, чтобы она не выходила из плитки */}
+      <p
+        className="leading-none font-bold whitespace-nowrap tabular-nums"
+        style={{ fontSize: `clamp(0.625rem, min(13cqi, ${170 / format(value).length}cqi), 1.5rem)` }}
+      >
         <span className="sr-only">{format(value)}</span>
         <span aria-hidden="true">{format(shown)}</span>
       </p>
@@ -54,7 +58,8 @@ function StatTile({ stat }: { stat: Stat }) {
 
 export function Home() {
   const { t, l } = useI18n();
-  const stats = getStats();
+  const { price } = useCurrency();
+  const stats = getStats(price);
 
   return (
     <div className="space-y-12">

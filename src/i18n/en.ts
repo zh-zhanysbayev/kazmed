@@ -5,6 +5,17 @@ export const en: Dictionary = {
   "meta.description":
     "KazMed is an educational demo catalog of medical supplies and equipment for Kazakhstan. Prices in tenge.",
   "lang.label": "Site language",
+  "currency.label": "Price currency",
+  "currency.button": "Price currency: {code}, {name}",
+  "currency.option": "{code}, {name}",
+  "currency.KZT": "tenge",
+  "currency.RUB": "Russian ruble",
+  "currency.BYN": "Belarusian ruble",
+  "currency.CNY": "yuan",
+  "currency.USD": "US dollar",
+  "currency.TRY": "Turkish lira",
+  "currency.note": "National Bank of Kazakhstan rate for {date}. Conversion is approximate: confirm the final amount and payment currency with the seller.",
+  "currency.unavailable": "The National Bank of Kazakhstan rate is unavailable right now: prices are shown in tenge.",
 
   "nav.home": "Home",
   "nav.catalog": "Catalog",
@@ -48,7 +59,7 @@ export const en: Dictionary = {
   "common.close": "Close",
 
   "footer.note": "KazMed is a study project. Products and prices are for demonstration only.",
-  "footer.version": "Demo catalog. Version 0.9 (beta)",
+  "footer.version": "Demo catalog. Version 0.10 (beta)",
   "footer.repo": "GitHub repository",
 
   "consult.open": "Consultant",

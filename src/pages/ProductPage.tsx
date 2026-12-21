@@ -5,7 +5,7 @@ import { Card } from "@/components/ui/card";
 import { useI18n } from "@/i18n";
 import { getCategory, getProduct } from "@/data/products";
 import { getCategoryStyle } from "@/lib/category-style";
-import { formatPrice } from "@/lib/format";
+import { useCurrency } from "@/lib/currency";
 import { cn } from "@/lib/utils";
 import { useCart } from "@/lib/cart";
 import { ProductImage } from "@/components/ProductImage";
@@ -15,6 +15,7 @@ export function ProductPage() {
   const { id } = useParams();
   const { add } = useCart();
   const { t, l } = useI18n();
+  const { price } = useCurrency();
   const product = id ? getProduct(id) : undefined;
 
   if (!product) {
@@ -56,7 +57,7 @@ export function ProductPage() {
           )}
           <h1 className="text-3xl">{l(product.name)}</h1>
           <p className="text-base text-muted-foreground">{l(product.description)}</p>
-          <p className="text-3xl font-bold">{formatPrice(product.price)}</p>
+          <p className="text-3xl font-bold">{price(product.price)}</p>
           {product.demoOnly ? (
             <>
               <DemoBadge id={`demo-${product.id}`} />

@@ -10,20 +10,14 @@
  * торгам на 15:30 по времени Астаны; на выходной сервис отдаёт действующий курс под запрошенной датой.
  */
 
-export const CURRENCIES = ["KZT", "RUB", "BYN", "CNY", "USD", "TRY"] as const;
-export type Currency = (typeof CURRENCIES)[number];
-export type ForeignCurrency = Exclude<Currency, "KZT">;
+import { convert, CURRENCIES, type ForeignCurrency, type Quote, type SiteRates } from "../src/data/currency";
+
+export { convert, CURRENCIES, type Currency, type ForeignCurrency } from "../src/data/currency";
 
 const RATES_URL = "https://nationalbank.kz/rss/get_rates.cfm?fdate=";
 const RATE_SOURCE = "Национальный банк РК, nationalbank.kz";
 const RATE_TIMEOUT_MS = 3_000;
 const STALE_AFTER_DAYS = 2;
-
-interface Quote {
-  /** Тенге за quant единиц валюты */
-  rate: number;
-  quant: number;
-}
 
 export interface Rate extends Quote {
   /** ДД.ММ.ГГГГ, как в источнике */
@@ -68,8 +62,8 @@ export function parseRates(xml: string): RatesDay | null {
   return quotes.size > 0 ? { date, quotes } : null;
 }
 
-/** null: курс недоступен. Один запрос не дольше 3 с, без повторов; выдуманного или запасного курса нет. */
-export async function getRate(currency: ForeignCurrency, now: Date): Promise<Rate | null> {
+/** null: курсы недоступны. Один запрос не дольше 3 с, без повторов; выдуманного или запасного курса нет. */
+async function loadRates(now: Date): Promise<RatesDay | null> {
   const day = todayInKazakhstan(now);
   let rates = cached?.day === day ? cached.rates : null;
   if (!rates) {
@@ -87,8 +81,29 @@ export async function getRate(currency: ForeignCurrency, now: Date): Promise<Rat
       return null;
     }
   }
-  const quote = rates.quotes.get(currency);
-  return quote ? { ...quote, date: rates.date } : null;
+  return rates;
+}
+
+export async function getRate(currency: ForeignCurrency, now: Date): Promise<Rate | null> {
+  const rates = await loadRates(now);
+  const quote = rates?.quotes.get(currency);
+  return rates && quote ? { ...quote, date: rates.date } : null;
+}
+
+/** Тенге за одну единицу валюты */
+const unitRate = ({ rate, quant }: Quote) => Number((rate / quant).toPrecision(12));
+
+/** Курсы всех валют показа для сайта; валюты без курса в ответ не попадают. null: нет ни одной. */
+export async function getSiteRates(now: Date): Promise<SiteRates | null> {
+  const day = await loadRates(now);
+  if (!day) return null;
+  const rates: SiteRates["rates"] = {};
+  for (const code of CURRENCIES) {
+    if (code === "KZT") continue;
+    const quote = day.quotes.get(code);
+    if (quote) rates[code] = unitRate(quote);
+  }
+  return Object.keys(rates).length > 0 ? { date: day.date, source: RATE_SOURCE, rates } : null;
 }
 
 const dayNumber = (date: string) => {
@@ -99,16 +114,6 @@ const dayNumber = (date: string) => {
 /** Курс старше двух суток относительно сегодняшней даты в Казахстане */
 export function isStaleRate(rateDate: string, now: Date): boolean {
   return dayNumber(todayInKazakhstan(now)) - dayNumber(rateDate) > STALE_AFTER_DAYS;
-}
-
-/**
- * Правило округления: каждая сумма пересчитывается отдельно из тенге (сумма × quant / rate)
- * и округляется один раз, в конце, до 2 знаков; половина — от нуля (скидки симметричны суммам).
- * Тенге остаются целыми. Курс переводится в целые десятитысячные, чтобы половина не терялась.
- */
-export function convert(tenge: number, { rate, quant }: Quote): number {
-  const cents = Math.round((Math.abs(tenge) * quant * 1_000_000) / Math.round(rate * 10_000));
-  return cents === 0 ? 0 : (Math.sign(tenge) * cents) / 100;
 }
 
 interface TengeAmounts {
@@ -125,7 +130,7 @@ export function toDisplay(currency: ForeignCurrency, rate: Rate, amounts: TengeA
     currency,
     total: money(amounts.total),
     /** Тенге за одну единицу валюты */
-    rate: Number((rate.rate / rate.quant).toPrecision(12)),
+    rate: unitRate(rate),
     rate_date: rate.date,
     source: RATE_SOURCE,
     approximate: true as const,

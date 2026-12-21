@@ -1,5 +1,6 @@
 import { BrowserRouter, Route, Routes } from "react-router";
 import { CartProvider } from "./lib/cart";
+import { CurrencyProvider } from "./lib/currency";
 import { MouseProvider } from "./lib/mouse";
 import { PaletteProvider } from "./lib/palette";
 import { SidebarProvider } from "./lib/sidebar";
@@ -22,6 +23,7 @@ export default function App() {
     <MouseProvider>
     <SidebarProvider>
     <CartProvider>
+    <CurrencyProvider>
       <BrowserRouter>
         <Routes>
           <Route element={<Layout />}>
@@ -35,6 +37,7 @@ export default function App() {
           </Route>
         </Routes>
       </BrowserRouter>
+    </CurrencyProvider>
     </CartProvider>
     </SidebarProvider>
     </MouseProvider>

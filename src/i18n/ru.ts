@@ -6,6 +6,17 @@ export const ru = {
   "meta.description":
     "KazMed — учебный демо-каталог медицинских товаров и оборудования для Казахстана. Цены в тенге.",
   "lang.label": "Язык сайта",
+  "currency.label": "Валюта цен",
+  "currency.button": "Валюта цен: {code}, {name}",
+  "currency.option": "{code}, {name}",
+  "currency.KZT": "тенге",
+  "currency.RUB": "российский рубль",
+  "currency.BYN": "белорусский рубль",
+  "currency.CNY": "юань",
+  "currency.USD": "доллар США",
+  "currency.TRY": "турецкая лира",
+  "currency.note": "Курс Нацбанка РК на {date}. Пересчёт ориентировочный: итоговую сумму и валюту оплаты уточняйте у продавца.",
+  "currency.unavailable": "Курс Нацбанка РК сейчас недоступен: цены показаны в тенге.",
 
   "nav.home": "Главная",
   "nav.catalog": "Каталог",
@@ -51,7 +62,7 @@ export const ru = {
   "common.close": "Закрыть",
 
   "footer.note": "KazMed — учебный проект. Товары и цены демонстрационные.",
-  "footer.version": "Демо-каталог. Версия 0.9 (бета)",
+  "footer.version": "Демо-каталог. Версия 0.10 (бета)",
   "footer.repo": "Репозиторий на GitHub",
 
   "consult.open": "Консультант",

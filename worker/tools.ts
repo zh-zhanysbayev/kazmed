@@ -252,11 +252,14 @@ function findProducts(args: unknown, lang: Lang): ToolOutcome {
   };
 }
 
-async function calculateTotal(args: unknown, lang: Lang): Promise<ToolOutcome> {
+async function calculateTotal(args: unknown, lang: Lang, siteCurrency?: Currency): Promise<ToolOutcome> {
   if (!isRecord(args)) return fail("аргументы должны быть объектом");
   const extra = extraKeys(args, ["items", "delivery_zone", "delivery_mode", "currency"]);
   if (extra.length > 0) return fail(`лишние аргументы: ${extra.join(", ")}`);
-  const { items, delivery_zone: zone, delivery_mode: mode, currency = "KZT" } = args;
+  const { items, delivery_zone: zone, delivery_mode: mode } = args;
+  // Названная моделью валюта (покупатель попросил в вопросе) важнее выбранной на сайте
+  const fromSite = args.currency === undefined && siteCurrency !== undefined && siteCurrency !== "KZT";
+  const currency = args.currency === undefined ? (siteCurrency ?? "KZT") : args.currency;
   if (!CURRENCIES.includes(currency as Currency)) {
     return fail(`неизвестная валюта; допустимы: ${CURRENCIES.join(", ")}`);
   }
@@ -322,6 +325,8 @@ async function calculateTotal(args: unknown, lang: Lang): Promise<ToolOutcome> {
       priced.note +=
         ` Пересчёт в ${code} ориентировочный, по официальному курсу НБ РК на дату ${rate.date};` +
         " итоговая сумма и валюта оплаты уточняются у продавца.";
+      // Модель не знает о выборе на сайте: без этой строки суммы из display она может не назвать
+      if (fromSite) priced.note += ` Покупатель выбрал на сайте валюту ${code}: суммы называй из display.`;
     }
   }
 
@@ -379,9 +384,11 @@ export async function runTool(
   args: unknown,
   lang: Lang,
   clientTz?: string,
+  /** Валюта, выбранная посетителем на сайте */
+  siteCurrency?: Currency,
 ): Promise<ToolOutcome> {
   if (name === "find_products") return findProducts(args, lang);
-  if (name === "calculate_total") return calculateTotal(args, lang);
+  if (name === "calculate_total") return calculateTotal(args, lang, siteCurrency);
   if (name === "get_working_hours") return workingHours(args, clientTz);
   return fail("такой функции нет");
 }

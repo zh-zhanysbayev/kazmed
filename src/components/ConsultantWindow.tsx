@@ -2,7 +2,7 @@ import { useEffect, useRef, type FormEvent, type KeyboardEvent } from "react";
 import { Check, ChevronDown, CircleAlert, LoaderCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { useI18n, type MessageKey } from "@/i18n";
+import { useI18n, type Lang, type MessageKey } from "@/i18n";
 import {
   MAX_QUESTION_LENGTH,
   type ChatEntry,
@@ -13,7 +13,8 @@ import {
   type StubType,
 } from "@/lib/consultant";
 import { staffPlaceholderContacts } from "@/data/contacts";
-import { formatForeign, formatPrice } from "@/lib/format";
+import { useCurrency } from "@/lib/currency";
+import { formatMoney } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 const examples: MessageKey[] = ["consult.example1", "consult.example2", "consult.example3"];
@@ -35,7 +36,7 @@ function errorText(t: Translate, error: ConsultError): string {
 }
 
 /** Итог вызова на языке сайта из meta; summary сервера (по-русски) — только запасной вариант */
-function summaryText(t: Translate, call: ConsultCall): string {
+function summaryText(t: Translate, lang: Lang, call: ConsultCall): string {
   const meta = call.meta;
   if (meta?.error) return t("consult.rejected");
   if (meta?.hours) return t(`consult.hours.${meta.hours}`);
@@ -44,10 +45,11 @@ function summaryText(t: Translate, call: ConsultCall): string {
   }
   if (meta?.total !== undefined && meta.lines !== undefined) {
     if (meta.display) {
-      const converted = formatForeign(meta.display.total, meta.display.currency);
-      return t("consult.totalConverted", { total: formatPrice(meta.total), converted, lines: meta.lines });
+      const converted = formatMoney(meta.display.total, meta.display.currency, lang);
+      const total = formatMoney(meta.total, "KZT", lang);
+      return t("consult.totalConverted", { total, converted, lines: meta.lines });
     }
-    return t("consult.totalSummary", { total: formatPrice(meta.total), lines: meta.lines });
+    return t("consult.totalSummary", { total: formatMoney(meta.total, "KZT", lang), lines: meta.lines });
   }
   return call.summary;
 }
@@ -79,7 +81,7 @@ function Intro({ onExample, disabled }: { onExample: (text: string) => void; dis
 }
 
 function CallLog({ result }: { result: ConsultResult }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   return (
     <details open data-call-log="" className="group rounded-lg border">
       <summary className="flex cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-3 py-2 font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/50 [&::-webkit-details-marker]:hidden">
@@ -112,7 +114,7 @@ function CallLog({ result }: { result: ConsultResult }) {
                 <pre className="rounded-lg bg-muted px-2 py-1.5 font-mono text-xs break-all whitespace-pre-wrap">
                   {typeof call.arguments === "string" ? call.arguments : JSON.stringify(call.arguments)}
                 </pre>
-                <p>{summaryText(t, call)}</p>
+                <p>{summaryText(t, lang, call)}</p>
                 {call.meta?.demoRules && <p className="text-xs text-muted-foreground">{t("consult.demoRules")}</p>}
               </li>
             ))}
@@ -186,6 +188,7 @@ function announcement(t: Translate, entry: ChatEntry | undefined): string {
 
 export function ConsultantWindow({ chat }: { chat: ConsultantChat }) {
   const { t, lang } = useI18n();
+  const { currency } = useCurrency();
   const { entries, draft, setDraft, pending, ask, cancel, clear, addStub, addHelp } = chat;
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -206,7 +209,7 @@ export function ConsultantWindow({ chat }: { chat: ConsultantChat }) {
     if (!canSend) return;
     // Кнопка «Спросить» сейчас заблокируется: фокус не должен пропасть из окна
     inputRef.current?.focus();
-    void ask(draft, lang);
+    void ask(draft, lang, currency);
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {

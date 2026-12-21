@@ -5,12 +5,13 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { useI18n } from "@/i18n";
 import { getProduct } from "@/data/products";
-import { formatPrice } from "@/lib/format";
+import { useCurrency } from "@/lib/currency";
 import { calculateCartTotal, useCart } from "@/lib/cart";
 
 export function Cart() {
   const { items, setQuantity, remove, clear } = useCart();
   const { t, l } = useI18n();
+  const { price } = useCurrency();
 
   if (items.length === 0) {
     return (
@@ -66,10 +67,10 @@ export function Cart() {
                     {l(product.name)}
                   </Link>
                 </td>
-                <td className="px-5 py-4">{formatPrice(product.price)}</td>
+                <td className="px-5 py-4">{price(product.price)}</td>
                 <td className="px-5 py-4">{quantityInput(product.id, l(product.name), item.quantity)}</td>
                 <td className="px-5 py-4 font-semibold">
-                  {formatPrice(product.price * item.quantity)}
+                  {price(product.price * item.quantity)}
                 </td>
                 <td className="px-5 py-4 text-right">
                   <Button type="button" variant="ghost" size="sm" onClick={() => remove(product.id)}>
@@ -89,10 +90,10 @@ export function Cart() {
             <Link to={`/product/${product.id}`} className="font-semibold hover:text-primary">
               {l(product.name)}
             </Link>
-            <p className="text-sm text-muted-foreground">{formatPrice(product.price)}</p>
+            <p className="text-sm text-muted-foreground">{price(product.price)}</p>
             <div className="flex items-center justify-between gap-3">
               {quantityInput(product.id, l(product.name), item.quantity)}
-              <span className="font-semibold">{formatPrice(product.price * item.quantity)}</span>
+              <span className="font-semibold">{price(product.price * item.quantity)}</span>
               <Button
                 type="button"
                 variant="ghost"
@@ -111,7 +112,7 @@ export function Cart() {
         <Button type="button" variant="outline" onClick={clear}>
           {t("cart.clear")}
         </Button>
-        <p className="text-2xl font-bold">{t("cart.total", { total: formatPrice(calculateCartTotal(items)) })}</p>
+        <p className="text-2xl font-bold">{t("cart.total", { total: price(calculateCartTotal(items)) })}</p>
       </div>
     </div>
   );

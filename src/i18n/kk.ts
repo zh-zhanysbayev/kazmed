@@ -6,6 +6,17 @@ export const kk: Dictionary = {
   "meta.description":
     "KazMed — Қазақстанға арналған медициналық тауарлар мен жабдықтардың оқу демо-каталогы. Бағалар теңгемен.",
   "lang.label": "Сайт тілі",
+  "currency.label": "Баға валютасы",
+  "currency.button": "Баға валютасы: {code}, {name}",
+  "currency.option": "{code}, {name}",
+  "currency.KZT": "теңге",
+  "currency.RUB": "Ресей рублі",
+  "currency.BYN": "Беларусь рублі",
+  "currency.CNY": "юань",
+  "currency.USD": "АҚШ доллары",
+  "currency.TRY": "түрік лирасы",
+  "currency.note": "ҚР Ұлттық Банкінің {date} күнгі бағамы. Қайта есептеу шамамен алынған: қорытынды соманы және төлем валютасын сатушыдан нақтылаңыз.",
+  "currency.unavailable": "ҚР Ұлттық Банкінің бағамы қазір қолжетімсіз: бағалар теңгемен көрсетілген.",
 
   "nav.home": "Басты бет",
   "nav.catalog": "Каталог",
@@ -49,7 +60,7 @@ export const kk: Dictionary = {
   "common.close": "Жабу",
 
   "footer.note": "KazMed — оқу жобасы. Тауарлар мен бағалар көрсетілім үшін берілген.",
-  "footer.version": "Демо-каталог. Нұсқа 0.9 (бета)",
+  "footer.version": "Демо-каталог. Нұсқа 0.10 (бета)",
   "footer.repo": "GitHub репозиторийі",
 
   "consult.open": "Кеңесші",
