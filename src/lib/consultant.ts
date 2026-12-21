@@ -25,7 +25,7 @@ export interface ConsultResult {
 }
 
 export type ConsultError =
-  | { kind: "400" | "403" | "502" | "network" | "timeout" }
+  | { kind: "400" | "403" | "502" | "quota" | "network" | "timeout" }
   | { kind: "429"; seconds: number };
 
 export type StubType = "staff" | "claim" | "corporate";
@@ -43,12 +43,16 @@ function isResult(value: unknown): value is ConsultResult {
   return typeof data?.answer === "string" && Array.isArray(data.calls);
 }
 
-function httpError(response: Response): ConsultError {
+async function httpError(response: Response): Promise<ConsultError> {
   if (response.status === 429) {
     const seconds = Number(response.headers.get("Retry-After"));
     return { kind: "429", seconds: Number.isFinite(seconds) && seconds > 0 ? Math.ceil(seconds) : 60 };
   }
   if (response.status === 400 || response.status === 403) return { kind: `${response.status}` };
+  if (response.status === 502) {
+    const body = (await response.json().catch(() => null)) as { code?: unknown } | null;
+    if (body?.code === "quota") return { kind: "quota" };
+  }
   return { kind: "502" };
 }
 
@@ -96,7 +100,9 @@ export function useConsultantChat(isOpen: () => boolean) {
           });
           patch = isResult(data) ? { result: data } : { error: { kind: "502" } };
         } else {
-          patch = { error: httpError(response) };
+          patch = { error: await httpError(response) };
+          // Отмена или таймаут во время чтения тела не должны выглядеть как ошибка сервиса
+          abort.signal.throwIfAborted();
         }
       } catch {
         if (timedOut) patch = { error: { kind: "timeout" } };

@@ -81,6 +81,8 @@ export const en: Dictionary = {
   "consult.error.403": "Requests are allowed only from the KazMed site.",
   "consult.error429": "Too many questions. Try again in {seconds} s.",
   "consult.error.502": "The consultant could not answer right now. Try again.",
+  // To be proofread
+  "consult.error.quota": "Today's limit of AI requests has been used up. Please try again tomorrow.",
   "consult.error.network": "No connection to the server. Check your internet and try again.",
   "consult.error.timeout": "The answer did not arrive in time. Try again.",
   "consult.quick": "Quick actions",

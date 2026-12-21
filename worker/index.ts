@@ -8,7 +8,9 @@ import { runTool, toolDefinitions, type CallMeta } from "./tools";
 const MODEL = "@cf/google/gemma-4-26b-a4b-it";
 const MAX_MODEL_CALLS = 3;
 const MAX_TOOL_CALLS = 6;
-const MODEL_TIMEOUT_MS = 10_000;
+const MODEL_TIMEOUT_MS = 20_000;
+/** Общий предел на всю цепочку обращений; меньше клиентского таймаута 35 с */
+const CHAIN_TIMEOUT_MS = 28_000;
 const MAX_TOKENS = 400;
 const MAX_QUESTION_LENGTH = 500;
 const MAX_BODY_BYTES = 8_192;
@@ -117,11 +119,30 @@ async function readInput(request: Request): Promise<{ question: string; lang: La
   return { question: question.trim(), lang };
 }
 
+type ErrorCode = "model_timeout" | "invalid_tool_args" | "quota" | "upstream_error";
+
+/**
+ * Причина отказа по тексту ошибки. Ошибка env.AI.run начинается с внутреннего кода: "8007: {...}".
+ * 3036 (HTTP 429) - исчерпан суточный бесплатный лимит Workers AI:
+ * https://developers.cloudflare.com/workers-ai/platform/errors/ (проверено 2026-12-21).
+ * 8007 в этой таблице нет; получен этим воркером 2026-12-21 с текстом "function.arguments must be valid JSON".
+ * aiCode - только число из начала текста, для лога.
+ */
+function classifyError(reason: string): { code: ErrorCode; aiCode: number | null } {
+  const found = /^(?:[A-Za-z]*Error: )?(\d{4}):/.exec(reason);
+  const aiCode = found ? Number(found[1]) : null;
+  let code: ErrorCode = "upstream_error";
+  if (reason === "model_timeout") code = "model_timeout";
+  else if (aiCode === 3036 || /daily free allocation/i.test(reason)) code = "quota";
+  else if (aiCode === 8007 || /valid JSON/i.test(reason)) code = "invalid_tool_args";
+  return { code, aiCode };
+}
+
 /** Одно обращение к модели с таймаутом, без повторов. */
-async function askModel(env: Env, messages: unknown[], allowTools: boolean): Promise<ModelMessage> {
+async function askModel(env: Env, messages: unknown[], allowTools: boolean, timeoutMs: number): Promise<ModelMessage> {
   let timer: number | null = null;
   const timeout = new Promise<never>((_, reject) => {
-    timer = setTimeout(() => reject(new Error("model_timeout")), MODEL_TIMEOUT_MS);
+    timer = setTimeout(() => reject(new Error("model_timeout")), timeoutMs);
   });
   try {
     const run = env.AI.run(MODEL, {
@@ -171,9 +192,13 @@ async function consult(
     { role: "user", content: question },
   ];
 
+  const deadline = Date.now() + CHAIN_TIMEOUT_MS;
+
   for (let step = 1; step <= MAX_MODEL_CALLS; step++) {
+    const left = deadline - Date.now();
+    if (left <= 0) throw new Error("model_timeout");
     // Последнее обращение только для ответа: функции уже вызывать нельзя
-    const message = await askModel(env, messages, step < MAX_MODEL_CALLS);
+    const message = await askModel(env, messages, step < MAX_MODEL_CALLS, Math.min(MODEL_TIMEOUT_MS, left));
     const toolCalls = step < MAX_MODEL_CALLS ? (message.tool_calls ?? []) : [];
 
     if (toolCalls.length === 0) {
@@ -264,13 +289,18 @@ async function handleConsult(request: Request, env: Env, url: URL): Promise<Resp
     return json({ answer, calls, model: MODEL, ms: Date.now() - started });
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error);
-    log(502, { error: reason.replaceAll(question, "[вопрос]").slice(0, 200) });
+    const { code, aiCode } = classifyError(reason);
+    // Ошибка может повторять тело обращения, поэтому вырезается и вопрос в виде JSON-строки
+    const safe = reason.replaceAll(question, "[вопрос]").replaceAll(JSON.stringify(question).slice(1, -1), "[вопрос]");
+    const errorType = error instanceof Error ? error.name.slice(0, 40) : typeof error;
+    log(502, { code, aiCode, errorType, error: safe.slice(0, 200) });
     return json(
       {
         error:
           reason === "model_timeout"
             ? "Модель не ответила вовремя. Попробуйте ещё раз."
             : "Консультант сейчас недоступен. Попробуйте позже.",
+        code,
       },
       502,
     );
