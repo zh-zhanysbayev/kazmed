@@ -1,139 +1,258 @@
 /**
  * Скидки, бонусы и доставка для calculate_total.
  *
- * Правил пока нет: пользователь продумает их и впишет в `pricingRules` ниже.
- * Правила берутся ТОЛЬКО отсюда. Аргументы модели на них не влияют:
- * модель не может «назначить» скидку.
- *
- * Форма будущих правил (пример, не действующие условия):
- * - порог бесплатной доставки индивидуален для товара: от N штук или от суммы:
- *     delivery: { fee: 2000, byProduct: { "syringe-5ml": { minQuantity: 10 } }, default: { minSum: 50000 } }
- * - скидки и акции поставщиков на категорию:
- *     discounts: [{ id: "cons-5", title: "Акция поставщика", target: { categoryId: "consumables" },
- *                   condition: { minSum: 20000 }, percent: 5 }]
- * - бонусы (подарок, баллы): не меняют сумму, попадают в список с amount = 0:
- *     bonuses: [{ id: "gift", title: "Подарок к заказу", target: {}, condition: { minSum: 100000 } }]
+ * Правила берутся ТОЛЬКО отсюда. Аргументы модели на них не влияют: модель передаёт лишь
+ * товары, количества (в упаковках), зону и способ доставки и не может «назначить» скидку.
+ * Пустая ячейка означает «не задано»: ничего не придумывается, условия уточняет персонал.
+ * Значения с пометкой «демо» заменяются настоящими без переписывания логики.
  */
 
 import type { CategoryId } from "../src/data/products";
 
+/** ДЕМО, связать с календарём акций (D3): подарок за набор из разных товаров (R4). */
+export const DEMO_SET_GIFT = {
+  minDistinctProducts: 3,
+  text: "небольшой подарок от продавца",
+};
+
+export const DELIVERY_ZONES = ["city", "region", "cis_world"] as const;
+export type DeliveryZone = (typeof DELIVERY_ZONES)[number];
+
+export const DELIVERY_MODES = ["auto", "rail", "air"] as const;
+export type DeliveryMode = (typeof DELIVERY_MODES)[number];
+
+/** Покрытие в сутки, км. К calculate_total не подключено: ждёт точки отправки и таблицы городов. */
+export const DELIVERY_KM_PER_DAY: Record<DeliveryMode, number> = { auto: 500, rail: 800, air: 5000 };
+
+/** Срок по расстоянию: округление вверх, не меньше суток. */
+export function deliveryDaysByDistance(km: number, mode: DeliveryMode): number {
+  if (!Number.isFinite(km) || km < 0) throw new RangeError("расстояние должно быть числом не меньше 0");
+  return Math.max(1, Math.ceil(km / DELIVERY_KM_PER_DAY[mode]));
+}
+
+/** Тип категории нужен только для лесенки скидок R1 */
+export type CategoryType = "А" | "Б" | "В" | "Г";
+
+/** Условия товара или категории. Отсутствующее поле: не задано. Количества в упаковках. */
+export interface Conditions {
+  /** Минимальный отпуск. Ниже него предупреждение, а не запрет */
+  minQty?: number;
+  /** Бесплатная доставка начиная с этого количества */
+  freeDeliveryFrom?: number;
+  /** Что входит в бонус-пакет */
+  bonusPackage?: string;
+}
+
+export interface ZoneRule {
+  title: string;
+  /** Минимальная сумма запроса в тенге; начиная с неё доставка бесплатна */
+  minSum: number;
+  leadTime: string;
+}
+
+export interface PricingRules {
+  categoryType: Record<CategoryId, CategoryType>;
+  /** ДЕМО: лесенка скидок по количеству упаковок одного товара */
+  ladder: { type: CategoryType; steps: { from: number; percent: number }[] };
+  /** Условия товара дополняют и перекрывают условия его категории */
+  byCategory: Partial<Record<CategoryId, Conditions>>;
+  byProduct: Record<string, Conditions>;
+  setGift: typeof DEMO_SET_GIFT;
+  zones: Record<DeliveryZone, ZoneRule>;
+}
+
+export const pricingRules: PricingRules = {
+  categoryType: {
+    consumables: "А",
+    solutions: "А",
+    laboratory: "Б",
+    imaging: "Б",
+    diagnostics: "В",
+    rehab: "В",
+    "first-aid": "Г",
+    surgery: "Г",
+  },
+  ladder: {
+    type: "А",
+    steps: [
+      { from: 100, percent: 3 },
+      { from: 500, percent: 5 },
+      { from: 1000, percent: 8 },
+    ],
+  },
+  byCategory: {},
+  byProduct: {
+    "gloves-nitrile": { minQty: 10 },
+    "syringe-5ml": { minQty: 100 },
+    "syringe-insulin-1ml": { minQty: 100 },
+    "tonometer-auto": { minQty: 1 },
+    "ct-scanner-64": {
+      minQty: 1,
+      freeDeliveryFrom: 1,
+      bonusPackage:
+        "бесплатные доставка, установка и обучение персонала; полная гарантия 3 года; сервис сверх гарантии 2 года",
+    },
+    "mri-scanner-15t": {
+      minQty: 1,
+      freeDeliveryFrom: 1,
+      bonusPackage:
+        "бесплатные доставка, установка и обучение персонала; полная гарантия 3 года; сервис сверх гарантии 5 лет",
+    },
+  },
+  setGift: DEMO_SET_GIFT,
+  zones: {
+    city: { title: "по городу", minSum: 10_000, leadTime: "сутки" },
+    region: { title: "регион, область, другой город", minSum: 25_000, leadTime: "1–5 суток" },
+    cis_world: { title: "СНГ и мир", minSum: 100_000, leadTime: "3–21 суток, включая растаможку" },
+  },
+};
+
 /** Строка расчёта: то, что уже посчитал код по каталогу. */
 export interface PriceLine {
   product_id: string;
+  name: string;
   categoryId: CategoryId;
   price: number;
   quantity: number;
   sum: number;
 }
 
-/** Порог срабатывания: достаточно выполнить любое из заданных условий. Пустое условие: всегда. */
-export interface RuleCondition {
-  minQuantity?: number;
-  minSum?: number;
-}
-
-/** К каким строкам относится правило. Пустая цель: ко всем строкам. */
-export interface RuleTarget {
-  productId?: string;
-  categoryId?: CategoryId;
-}
-
-export interface DiscountRule {
-  id: string;
-  title: string;
-  target: RuleTarget;
-  condition?: RuleCondition;
-  /** Процент от суммы подходящих строк, 1–100 */
-  percent: number;
-}
-
-export interface BonusRule {
-  id: string;
-  title: string;
-  target: RuleTarget;
-  condition?: RuleCondition;
-}
-
-export interface DeliveryRule {
-  /** Стоимость доставки в тенге, если ни один порог не достигнут */
-  fee: number;
-  /** Порог бесплатной доставки для конкретного товара */
-  byProduct?: Record<string, RuleCondition>;
-  /** Порог для всего расчёта */
-  default?: RuleCondition;
-}
-
-export interface PricingRules {
-  discounts: DiscountRule[];
-  bonuses: BonusRule[];
-  delivery: DeliveryRule | null;
-}
-
 export interface Adjustment {
-  type: "discount" | "bonus" | "delivery";
+  type: "discount";
   ruleId: string;
   title: string;
-  /** Тенге, целое: скидка отрицательная, доставка положительная, бонус 0 */
+  /** Тенге, целое, отрицательное */
   amount: number;
+  demo?: true;
 }
 
-export const pricingRules: PricingRules = {
-  discounts: [],
-  bonuses: [],
-  delivery: null,
-};
-
-function meets(lines: PriceLine[], condition: RuleCondition | undefined): boolean {
-  if (!condition) return true;
-  const { minQuantity, minSum } = condition;
-  if (minQuantity === undefined && minSum === undefined) return true;
-  const quantity = lines.reduce((acc, line) => acc + line.quantity, 0);
-  const sum = lines.reduce((acc, line) => acc + line.sum, 0);
-  return (
-    (minQuantity !== undefined && quantity >= minQuantity) ||
-    (minSum !== undefined && sum >= minSum)
-  );
+export interface Bonus {
+  ruleId: string;
+  title: string;
+  demo?: true;
 }
 
-function matching(lines: PriceLine[], target: RuleTarget): PriceLine[] {
-  return lines.filter(
-    (line) =>
-      (target.productId === undefined || line.product_id === target.productId) &&
-      (target.categoryId === undefined || line.categoryId === target.categoryId),
-  );
+export interface Delivery {
+  zone: DeliveryZone | null;
+  /** null, пока зона не названа */
+  minimum_ok: boolean | null;
+  lead_time: string | null;
+  free: boolean | null;
 }
 
-/** Чистая функция: по строкам расчёта и правилам возвращает поправки к сумме. */
-export function applyPricingRules(lines: PriceLine[], rules: PricingRules): Adjustment[] {
+export interface PricingResult {
+  subtotal: number;
+  adjustments: Adjustment[];
+  bonuses: Bonus[];
+  delivery: Delivery;
+  warnings: string[];
+  total: number;
+  note: string;
+}
+
+const STAFF = "условия уточняются персоналом";
+
+const tenge = (value: number) => `${new Intl.NumberFormat("ru-RU").format(value)} ₸`;
+
+/** Одна строка на товар: пороги считаются по всему его количеству, даже если он назван дважды. */
+function byProductTotals(lines: PriceLine[]): PriceLine[] {
+  const totals = new Map<string, PriceLine>();
+  for (const line of lines) {
+    const known = totals.get(line.product_id);
+    if (known) {
+      known.quantity += line.quantity;
+      known.sum += line.sum;
+    } else totals.set(line.product_id, { ...line });
+  }
+  return [...totals.values()];
+}
+
+/** Чистая функция: по строкам расчёта и правилам возвращает итог, бонусы, доставку и предупреждения. */
+export function applyPricingRules(
+  lines: PriceLine[],
+  { zone, mode }: { zone?: DeliveryZone; mode?: DeliveryMode } = {},
+  rules: PricingRules = pricingRules,
+): PricingResult {
+  const items = byProductTotals(lines);
   const adjustments: Adjustment[] = [];
+  const bonuses: Bonus[] = [];
+  const warnings: string[] = [];
+  const withoutMinimum: string[] = [];
+  let freeByProduct = false;
 
-  for (const rule of rules.discounts) {
-    const matched = matching(lines, rule.target);
-    if (matched.length === 0 || !meets(matched, rule.condition)) continue;
-    const base = matched.reduce((acc, line) => acc + line.sum, 0);
-    const amount = -Math.round((base * rule.percent) / 100);
-    adjustments.push({ type: "discount", ruleId: rule.id, title: rule.title, amount });
-  }
+  for (const item of items) {
+    const conditions = { ...rules.byCategory[item.categoryId], ...rules.byProduct[item.product_id] };
 
-  for (const rule of rules.bonuses) {
-    const matched = matching(lines, rule.target);
-    if (matched.length === 0 || !meets(matched, rule.condition)) continue;
-    adjustments.push({ type: "bonus", ruleId: rule.id, title: rule.title, amount: 0 });
-  }
+    if (conditions.minQty === undefined) withoutMinimum.push(`«${item.name}»`);
+    else if (item.quantity < conditions.minQty) {
+      warnings.push(
+        `«${item.name}»: минимальный отпуск ${conditions.minQty} уп., в запросе ${item.quantity}; ${STAFF}.`,
+      );
+    }
 
-  const delivery = rules.delivery;
-  if (delivery && lines.length > 0) {
-    // Достигнутый порог любого товара или всего расчёта делает доставку бесплатной
-    const free =
-      (delivery.default !== undefined && meets(lines, delivery.default)) ||
-      Object.entries(delivery.byProduct ?? {}).some(([productId, condition]) => {
-        const matched = matching(lines, { productId });
-        return matched.length > 0 && meets(matched, condition);
+    if (rules.categoryType[item.categoryId] === rules.ladder.type) {
+      const [step] = rules.ladder.steps
+        .filter((candidate) => item.quantity >= candidate.from)
+        .sort((a, b) => b.from - a.from);
+      if (step) {
+        adjustments.push({
+          type: "discount",
+          ruleId: `ladder-${step.from}:${item.product_id}`,
+          title: `Скидка за объём ${step.percent} % (демо): «${item.name}», от ${step.from} уп.`,
+          amount: -Math.round((item.sum * step.percent) / 100),
+          demo: true,
+        });
+      }
+    }
+
+    if (conditions.bonusPackage !== undefined) {
+      bonuses.push({
+        ruleId: `package:${item.product_id}`,
+        title: `Бонус-пакет «${item.name}»: ${conditions.bonusPackage}`,
       });
-    if (!free) {
-      adjustments.push({ type: "delivery", ruleId: "delivery", title: "Доставка", amount: delivery.fee });
+    }
+
+    if (conditions.freeDeliveryFrom !== undefined && item.quantity >= conditions.freeDeliveryFrom) {
+      freeByProduct = true;
     }
   }
 
-  return adjustments;
+  if (withoutMinimum.length > 0) {
+    warnings.push(`Минимальный отпуск не задан (${withoutMinimum.join(", ")}): ${STAFF}.`);
+  }
+
+  if (items.length >= rules.setGift.minDistinctProducts) {
+    bonuses.push({
+      ruleId: "set-gift",
+      title: `Подарок за набор из ${rules.setGift.minDistinctProducts} и более разных товаров (демо): ${rules.setGift.text}`,
+      demo: true,
+    });
+  }
+
+  const subtotal = items.reduce((acc, item) => acc + item.sum, 0);
+  const total = adjustments.reduce((acc, adjustment) => acc + adjustment.amount, subtotal);
+
+  const delivery: Delivery = { zone: zone ?? null, minimum_ok: null, lead_time: null, free: freeByProduct || null };
+  if (zone !== undefined) {
+    const rule = rules.zones[zone];
+    // Минимум зоны сравнивается с суммой после скидок
+    delivery.minimum_ok = total >= rule.minSum;
+    delivery.lead_time = rule.leadTime;
+    delivery.free = freeByProduct || delivery.minimum_ok;
+    if (!delivery.minimum_ok) {
+      warnings.push(
+        `Сумма запроса меньше минимума зоны «${rule.title}» (от ${tenge(rule.minSum)}): условия доставки уточняются персоналом.`,
+      );
+    }
+  }
+
+  const note = ["Это ориентир витрины: поставка под заказ, условия и итог согласуются с продавцом."];
+  if ([...adjustments, ...bonuses].some((entry) => entry.demo)) {
+    note.push("Правила с пометкой «демо» демонстрационные, это не действующие условия.");
+  }
+  if (zone === undefined) note.push("Зона доставки не указана: срок и условия доставки уточняются персоналом.");
+  if (mode !== undefined) note.push("Влияние способа доставки на срок и условия уточняется персоналом.");
+  note.push("Акции, подарки и услуги, которых нет в этом результате, не обещаются.");
+
+  return { subtotal, adjustments, bonuses, delivery, warnings, total, note: note.join(" ") };
 }

@@ -14,7 +14,7 @@ export interface ConsultCall {
   arguments: unknown;
   ok: boolean;
   summary: string;
-  meta?: { count?: number; total?: number; lines?: number; error?: boolean };
+  meta?: { count?: number; total?: number; lines?: number; demoRules?: boolean; error?: boolean };
 }
 
 export interface ConsultResult {

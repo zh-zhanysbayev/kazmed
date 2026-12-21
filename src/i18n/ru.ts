@@ -78,6 +78,7 @@ export const ru = {
   "consult.found": "Найдено: {total}, передано консультанту: {count}",
   "consult.totalSummary": "Итого: {total}, позиций: {lines}",
   "consult.rejected": "Вызов отклонён проверкой",
+  "consult.demoRules": "Учтены демонстрационные правила (скидка за объём, подарок за набор): это не действующие условия.",
   "consult.time": "Время запроса: {ms} мс",
   "consult.model": "Модель: {model}",
   "consult.error.400": "Вопрос не принят. Проверьте текст и попробуйте ещё раз.",

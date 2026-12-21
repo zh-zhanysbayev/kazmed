@@ -107,6 +107,7 @@ function CallLog({ result }: { result: ConsultResult }) {
                   {typeof call.arguments === "string" ? call.arguments : JSON.stringify(call.arguments)}
                 </pre>
                 <p>{summaryText(t, call)}</p>
+                {call.meta?.demoRules && <p className="text-xs text-muted-foreground">{t("consult.demoRules")}</p>}
               </li>
             ))}
           </ol>

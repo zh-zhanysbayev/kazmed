@@ -75,6 +75,8 @@ export const en: Dictionary = {
   "consult.found": "Found: {total}, passed to the consultant: {count}",
   "consult.totalSummary": "Total: {total}, lines: {lines}",
   "consult.rejected": "The call was rejected by validation",
+  // На вычитку
+  "consult.demoRules": "Demonstration rules applied (volume discount, set gift): these are not real offers.",
   "consult.time": "Request time: {ms} ms",
   "consult.model": "Model: {model}",
   "consult.error.400": "The question was not accepted. Check the text and try again.",
