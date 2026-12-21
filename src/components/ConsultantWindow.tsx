@@ -37,6 +37,7 @@ function errorText(t: Translate, error: ConsultError): string {
 function summaryText(t: Translate, call: ConsultCall): string {
   const meta = call.meta;
   if (meta?.error) return t("consult.rejected");
+  if (meta?.hours) return t(`consult.hours.${meta.hours}`);
   if (meta?.total !== undefined && meta.count !== undefined) {
     return t("consult.found", { total: meta.total, count: meta.count });
   }

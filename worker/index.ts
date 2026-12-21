@@ -1,5 +1,5 @@
 /**
- * Воркер KazMed: POST /api/consult (консультант с двумя функциями). Остальные адреса отдаёт статика.
+ * Воркер KazMed: POST /api/consult (консультант с тремя функциями). Остальные адреса отдаёт статика.
  */
 
 import type { Lang } from "../src/i18n/lang";
@@ -109,7 +109,14 @@ async function withinRateLimit(request: Request, env: Env): Promise<boolean> {
   return memoryLimit(key);
 }
 
-async function readInput(request: Request): Promise<{ question: string; lang: Lang } | { error: string }> {
+interface ConsultInput {
+  question: string;
+  lang: Lang;
+  /** Пояс браузера; проверяется в функции графика, неверный не считается ошибкой запроса */
+  tz?: string;
+}
+
+async function readInput(request: Request): Promise<ConsultInput | { error: string }> {
   const declared = Number(request.headers.get("Content-Length") ?? 0);
   if (declared > MAX_BODY_BYTES) return { error: "Слишком большое тело запроса" };
 
@@ -125,14 +132,14 @@ async function readInput(request: Request): Promise<{ question: string; lang: La
   if (typeof body !== "object" || body === null || Array.isArray(body)) {
     return { error: "Ожидается объект { question, lang }" };
   }
-  const { question, lang, ...rest } = body as Record<string, unknown>;
-  if (Object.keys(rest).length > 0) return { error: "Лишние поля: допустимы только question и lang" };
+  const { question, lang, tz, ...rest } = body as Record<string, unknown>;
+  if (Object.keys(rest).length > 0) return { error: "Лишние поля: допустимы только question, lang и tz" };
   if (lang !== "ru" && lang !== "kk" && lang !== "en") return { error: "lang должен быть ru, kk или en" };
   if (typeof question !== "string" || question.trim() === "") return { error: "question должен быть непустой строкой" };
   if (question.length > MAX_QUESTION_LENGTH) {
     return { error: `Вопрос длиннее ${MAX_QUESTION_LENGTH} символов` };
   }
-  return { question: question.trim(), lang };
+  return { question: question.trim(), lang, ...(typeof tz === "string" ? { tz } : {}) };
 }
 
 type ErrorCode = "model_timeout" | "invalid_tool_args" | "quota" | "model_bad_output" | "upstream_error";
@@ -219,6 +226,7 @@ async function consult(
   calls: CallLogEntry[],
   argsKinds: ArgsKind[],
   trace: { retry?: "empty" | "markup" },
+  tz: string | undefined,
 ): Promise<string> {
   const messages: unknown[] = [
     { role: "system", content: SYSTEM_PROMPT },
@@ -276,7 +284,7 @@ async function consult(
           "аргументы не распознаны: повтори вызов с корректными аргументами или ответь без функции",
         );
       } else {
-        outcome = runTool(name, args.value, lang);
+        outcome = runTool(name, args.value, lang, tz);
       }
       calls.push({ name, arguments: args.value, ok: outcome.ok, summary: outcome.summary, meta: outcome.meta });
       argsKinds.push(args.kind);
@@ -301,7 +309,7 @@ async function handleConsult(request: Request, env: Env, url: URL): Promise<Resp
     });
   }
 
-  const { question, lang } = input;
+  const { question, lang, tz } = input;
   const model = pickModel(url);
   const started = Date.now();
   const calls: CallLogEntry[] = [];
@@ -324,7 +332,7 @@ async function handleConsult(request: Request, env: Env, url: URL): Promise<Resp
     );
 
   try {
-    const answer = await consult(env, model, question, lang, calls, argsKinds, trace);
+    const answer = await consult(env, model, question, lang, calls, argsKinds, trace, tz);
     log(200);
     return json({ answer, calls, model, ms: Date.now() - started });
   } catch (error) {

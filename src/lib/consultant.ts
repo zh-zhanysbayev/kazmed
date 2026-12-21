@@ -14,7 +14,7 @@ export interface ConsultCall {
   arguments: unknown;
   ok: boolean;
   summary: string;
-  meta?: { count?: number; total?: number; lines?: number; demoRules?: boolean; error?: boolean };
+  meta?: { count?: number; total?: number; lines?: number; demoRules?: boolean; hours?: "open" | "closed" | "date"; error?: boolean };
 }
 
 export interface ConsultResult {
@@ -89,7 +89,7 @@ export function useConsultantChat(isOpen: () => boolean) {
         const response = await fetch("/api/consult", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ question, lang }),
+          body: JSON.stringify({ question, lang, tz: Intl.DateTimeFormat().resolvedOptions().timeZone }),
           signal: abort.signal,
         });
         if (response.ok) {

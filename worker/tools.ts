@@ -14,6 +14,7 @@ import {
   type DeliveryZone,
   type PriceLine,
 } from "./pricing-rules";
+import { getWorkingHours, isTimeZone } from "./working-hours";
 
 const MAX_RESULTS = 8;
 const MAX_QUERY_LENGTH = 80;
@@ -37,6 +38,22 @@ const CALCULATE_TOTAL_DESCRIPTION = [
   "Когда её НЕ вызывать:",
   "если спрашивает про цену только одного товара, «что у вас есть не вхожего в медицинскую тематику».",
   "график работы, погода, просьба оформить заказ, вопрос не про деньги - тоже помогает",
+].join("\n");
+
+// Текст автора проекта (function3_description.md), дословно; строки-метки — названия заголовков, не слова автора
+const WORKING_HOURS_DESCRIPTION = [
+  "Что делает функция:",
+  "По идее персонал, это курирующий слой, первый слой это бот и его возмодности, второй уже люди - от продуманного и готового к реализации предложения/претензии, торговых условий, споры/разговор на интеграцию в качестве поставщика и тд, возможности залействуются персоналрм, если первый/бот слой не или частично справился",
+  "",
+  "Когда её вызывать:",
+  "покупатель хочет поговорить именно с человеком/менеджером",
+  "претензия или спор",
+  "хочет стать поставщиком; просит особые торговые условия",
+  "спрашивает «вы сегодня работаете», «до скольки», «работаете в субботу, в праздники», «когда мне ответят»",
+  "",
+  "Когда её НЕ вызывать:",
+  "товары, цены, суммы, скидки, доставка и сроки - отвечает",
+  "если спращивает о погоде, курсе биткоина, сколько метров в килограме, почем лифчик, какое колесо сдуется, елли аптека лежит не в бардачке, а в багажнике - ну это я думаю, такие вопросы очевидны",
 ].join("\n");
 
 export const toolDefinitions = [
@@ -106,12 +123,36 @@ export const toolDefinitions = [
       },
     },
   },
+  {
+    type: "function",
+    function: {
+      name: "get_working_hours",
+      description: WORKING_HOURS_DESCRIPTION,
+      parameters: {
+        type: "object",
+        properties: {
+          at: {
+            type: "string",
+            description:
+              "Только если покупатель назвал точную дату: ISO 8601, 2027-01-02 или 2027-01-02T10:00 (без смещения это время Астаны). Для «сейчас» и «сегодня» не передавай",
+          },
+          tz: {
+            type: "string",
+            description:
+              "Пояс посетителя IANA, например Europe/Moscow, только если покупатель сам назвал свой город или пояс; иначе не передавай: сайт передаёт его сам",
+          },
+        },
+        additionalProperties: false,
+      },
+    },
+  },
 ];
 
 /** Структурный итог вызова: из него интерфейс строит подпись на своём языке */
 export type CallMeta =
   | { count: number; total: number }
   | { total: number; lines: number; demoRules?: true }
+  | { hours: "open" | "closed" | "date" }
   | { error: true };
 
 export interface ToolOutcome {
@@ -263,9 +304,31 @@ function calculateTotal(args: unknown, lang: Lang): ToolOutcome {
   };
 }
 
+function workingHours(args: unknown, clientTz: string | undefined): ToolOutcome {
+  if (!isRecord(args)) return fail("аргументы должны быть объектом");
+  const extra = extraKeys(args, ["at", "tz"]);
+  if (extra.length > 0) return fail(`лишние аргументы: ${extra.join(", ")}`);
+  const { at, tz } = args;
+  const badAt = "at должен быть датой ISO 8601: 2027-01-02 или 2027-01-02T10:00";
+  if (at !== undefined && at !== null && typeof at !== "string") return fail(badAt);
+
+  // Пояс, названный моделью, важнее пояса браузера; неверный не учитывается
+  const result = getWorkingHours({ at: at || undefined, tz: isTimeZone(tz) ? tz : clientTz }, new Date());
+  if (!result) return fail(badAt);
+
+  const state = result.staff_open_now === undefined ? "date" : result.staff_open_now ? "open" : "closed";
+  return {
+    ok: true,
+    summary: { date: "график на дату", open: "персонал работает", closed: "персонал не работает" }[state],
+    meta: { hours: state },
+    result,
+  };
+}
+
 /** Выполняет вызов модели. Любая ошибка возвращается модели, а не роняет запрос. */
-export function runTool(name: string, args: unknown, lang: Lang): ToolOutcome {
+export function runTool(name: string, args: unknown, lang: Lang, clientTz?: string): ToolOutcome {
   if (name === "find_products") return findProducts(args, lang);
   if (name === "calculate_total") return calculateTotal(args, lang);
+  if (name === "get_working_hours") return workingHours(args, clientTz);
   return fail("такой функции нет");
 }

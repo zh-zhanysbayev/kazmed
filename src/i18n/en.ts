@@ -77,6 +77,10 @@ export const en: Dictionary = {
   "consult.rejected": "The call was rejected by validation",
   // На вычитку
   "consult.demoRules": "Demonstration rules applied (volume discount, set gift): these are not real offers.",
+  // На вычитку
+  "consult.hours.open": "Staff are working at that time",
+  "consult.hours.closed": "Staff are not working at that time",
+  "consult.hours.date": "Staff schedule for the requested date",
   "consult.time": "Request time: {ms} ms",
   "consult.model": "Model: {model}",
   "consult.error.400": "The question was not accepted. Check the text and try again.",
