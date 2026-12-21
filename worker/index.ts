@@ -163,21 +163,58 @@ async function askModel(env: Env, messages: unknown[], allowTools: boolean, time
   }
 }
 
-type ArgsKind = "object" | "json-string" | "invalid";
+type ArgsKind = "object" | "json-string" | "json-split" | "invalid";
 
-/** Аргументы вызова должны быть JSON-объектом: готовым или в виде строки. Для invalid value — то, что прислала модель. */
-function parseArguments(raw: unknown): { value: unknown; kind: ArgsKind } {
+/** Служебная разметка вызова функции, которую модель иногда присылает вместо ответа */
+const TOOL_MARKUP = /<\|tool_call|<tool_call\|>|<\|"\|>/;
+
+/** "{...}{...}" -> несколько объектов; null, если это не цепочка из двух и более целых объектов */
+function splitObjects(text: string): unknown[] | null {
+  const objects: unknown[] = [];
+  let depth = 0;
+  let start = 0;
+  let inString = false;
+  for (let i = 0; i < text.length; i++) {
+    const char = text[i]!;
+    if (inString) {
+      if (char === "\\") i++;
+      else if (char === '"') inString = false;
+    } else if (depth === 0) {
+      if (char === "{") {
+        start = i;
+        depth = 1;
+      } else if (char.trim() !== "") return null;
+    } else if (char === '"') inString = true;
+    else if (char === "{") depth++;
+    else if (char === "}" && --depth === 0) {
+      try {
+        objects.push(JSON.parse(text.slice(start, i + 1)));
+      } catch {
+        return null;
+      }
+    }
+  }
+  return depth === 0 && objects.length > 1 ? objects : null;
+}
+
+/**
+ * Аргументы вызова должны быть JSON-объектом: готовым или в виде строки. Модель склеивает в одну строку
+ * аргументы нескольких вызовов: такая строка даёт несколько результатов. Для invalid value — то, что прислала модель.
+ */
+function parseArguments(raw: unknown): { value: unknown; kind: ArgsKind }[] {
   const isObject = (value: unknown) => typeof value === "object" && value !== null && !Array.isArray(value);
-  if (isObject(raw)) return { value: raw, kind: "object" };
+  if (isObject(raw)) return [{ value: raw, kind: "object" }];
   if (typeof raw === "string") {
     try {
       const value: unknown = JSON.parse(raw);
-      if (isObject(value)) return { value, kind: "json-string" };
+      if (isObject(value)) return [{ value, kind: "json-string" }];
     } catch {
-      // оборванный или пустой JSON
+      const objects = splitObjects(raw);
+      if (objects) return objects.map((value) => ({ value, kind: "json-split" }));
+      // иначе это оборванный или пустой JSON
     }
   }
-  return { value: raw ?? null, kind: "invalid" };
+  return [{ value: raw ?? null, kind: "invalid" }];
 }
 
 async function consult(
@@ -204,26 +241,32 @@ async function consult(
     if (toolCalls.length === 0) {
       const answer = message.content?.trim();
       if (!answer) throw new Error("model_empty_answer");
+      if (TOOL_MARKUP.test(answer)) throw new Error("model_tool_markup");
       return answer;
     }
 
-    const parsed = toolCalls.map((toolCall) => ({ toolCall, args: parseArguments(toolCall.function.arguments) }));
+    const parsed = toolCalls.flatMap((toolCall) =>
+      parseArguments(toolCall.function.arguments).map((args, index) => ({
+        id: index === 0 ? toolCall.id : `${toolCall.id}_${index + 1}`,
+        name: toolCall.function.name,
+        args,
+      })),
+    );
     // Модели возвращается не её сообщение как есть, а собранное заново:
     // Workers AI отклоняет обращение, если arguments не JSON-строка
     messages.push({
       role: "assistant",
       content: message.content ?? "",
-      tool_calls: parsed.map(({ toolCall, args }) => ({
-        id: toolCall.id,
+      tool_calls: parsed.map(({ id, name, args }) => ({
+        id,
         type: "function",
         function: {
-          name: toolCall.function.name,
+          name,
           arguments: args.kind === "invalid" ? "{}" : JSON.stringify(args.value),
         },
       })),
     });
-    for (const { toolCall, args } of parsed) {
-      const { name } = toolCall.function;
+    for (const { id, name, args } of parsed) {
       const reject = (summary: string, error = summary) => ({
         ok: false,
         summary,
@@ -243,7 +286,7 @@ async function consult(
       }
       calls.push({ name, arguments: args.value, ok: outcome.ok, summary: outcome.summary, meta: outcome.meta });
       argsKinds.push(args.kind);
-      messages.push({ role: "tool", tool_call_id: toolCall.id, content: JSON.stringify(outcome.result) });
+      messages.push({ role: "tool", tool_call_id: id, content: JSON.stringify(outcome.result) });
     }
   }
 
