@@ -8,7 +8,10 @@ export type CategoryId =
   | "diagnostics"
   | "laboratory"
   | "imaging"
-  | "rehab";
+  | "rehab"
+  | "first-aid"
+  | "surgery"
+  | "solutions";
 
 export interface Category {
   id: CategoryId;
@@ -25,6 +28,8 @@ export interface Product {
   description: Localized;
   /** Путь к фото или null, пока настоящего фото нет */
   image: string | null;
+  /** Демо-карточка: товар не продаётся, в корзину не добавляется */
+  demoOnly?: boolean;
 }
 
 export const categories: Category[] = [
@@ -91,6 +96,45 @@ export const categories: Category[] = [
       ru: "Кресла-коляски, кушетки, медицинская мебель.",
       kk: "Кресло-арбалар, кушеткалар, медициналық жиһаз.",
       en: "Wheelchairs, examination couches, medical furniture.",
+    },
+  },
+  {
+    id: "first-aid",
+    name: {
+      ru: "Первая помощь",
+      kk: "Алғашқы көмек",
+      en: "First aid",
+    },
+    description: {
+      ru: "Аптечки, жгуты, перевязочные средства и шины.",
+      kk: "Дәрі қобдишалары, жгуттар, таңу құралдары және шиналар.",
+      en: "First aid kits, tourniquets, dressings and splints.",
+    },
+  },
+  {
+    id: "surgery",
+    name: {
+      ru: "Хирургия",
+      kk: "Хирургия",
+      en: "Surgery",
+    },
+    description: {
+      ru: "Наборы инструментов, скальпели и оснащение операционной.",
+      kk: "Аспаптар жиынтықтары, скальпельдер және операция бөлмесінің жабдығы.",
+      en: "Instrument sets, scalpels and operating room equipment.",
+    },
+  },
+  {
+    id: "solutions",
+    name: {
+      ru: "Растворы и препараты",
+      kk: "Ерітінділер мен препараттар",
+      en: "Solutions and preparations",
+    },
+    description: {
+      ru: "Растворы, таблетки и наборы.",
+      kk: "Ерітінділер, таблеткалар және жиынтықтар.",
+      en: "Solutions, tablets and sets.",
     },
   },
 ];
@@ -287,6 +331,808 @@ export const products: Product[] = [
       en: "Examination couch with an adjustable headrest and moisture-resistant covering.",
     },
     image: null,
+  },
+  {
+    id: "mask-3layer",
+    name: {
+      ru: "Маска медицинская 3-слойная (50 шт.)",
+      kk: "Үш қабатты медициналық маска (50 дана)",
+      en: "3-ply medical mask (50 pcs)",
+    },
+    categoryId: "consumables",
+    price: 1200,
+    description: {
+      ru: "Одноразовые медицинские маски на резинках, в упаковке.",
+      kk: "Резеңке баулы бір реттік медициналық маскалар, қаптамада.",
+      en: "Disposable medical masks with ear loops, supplied in a pack.",
+    },
+    image: null,
+  },
+  {
+    id: "bandage-sterile",
+    name: {
+      ru: "Бинт стерильный",
+      kk: "Стерильді бинт",
+      en: "Sterile bandage",
+    },
+    categoryId: "consumables",
+    price: 350,
+    description: {
+      ru: "Марлевый бинт в стерильной упаковке.",
+      kk: "Стерильді қаптамадағы дәке бинт.",
+      en: "Gauze bandage in sterile packaging.",
+    },
+    image: null,
+  },
+  {
+    id: "bandage-elastic",
+    name: {
+      ru: "Бинт эластичный",
+      kk: "Эластикалық бинт",
+      en: "Elastic bandage",
+    },
+    categoryId: "consumables",
+    price: 900,
+    description: {
+      ru: "Растяжимый бинт для фиксации повязок.",
+      kk: "Таңғышты бекітуге арналған созылмалы бинт.",
+      en: "Stretch bandage for holding dressings in place.",
+    },
+    image: null,
+  },
+  {
+    id: "wipes-alcohol",
+    name: {
+      ru: "Салфетки спиртовые (100 шт.)",
+      kk: "Спиртті майлықтар (100 дана)",
+      en: "Alcohol wipes (100 pcs)",
+    },
+    categoryId: "consumables",
+    price: 1100,
+    description: {
+      ru: "Одноразовые салфетки в индивидуальной упаковке.",
+      kk: "Жеке қапталған бір реттік майлықтар.",
+      en: "Single-use wipes, individually wrapped.",
+    },
+    image: null,
+  },
+  {
+    id: "syringe-insulin-1ml",
+    name: {
+      ru: "Шприц инсулиновый 1 мл (100 шт.)",
+      kk: "Инсулин шприці 1 мл (100 дана)",
+      en: "Insulin syringe 1 ml (100 pcs)",
+    },
+    categoryId: "consumables",
+    price: 6800,
+    description: {
+      ru: "Одноразовые шприцы малого объёма, в упаковке.",
+      kk: "Шағын көлемді бір реттік шприцтер, қаптамада.",
+      en: "Small-volume single-use syringes, supplied in a pack.",
+    },
+    image: null,
+  },
+  {
+    id: "stethoscope",
+    name: {
+      ru: "Стетоскоп",
+      kk: "Стетоскоп",
+      en: "Stethoscope",
+    },
+    categoryId: "diagnostics",
+    price: 8500,
+    description: {
+      ru: "Инструмент для выслушивания сердца и дыхания.",
+      kk: "Жүрек пен тыныс дыбыстарын тыңдауға арналған аспап.",
+      en: "Instrument for listening to heart and breathing sounds.",
+    },
+    image: null,
+  },
+  {
+    id: "glucometer",
+    name: {
+      ru: "Глюкометр",
+      kk: "Глюкометр",
+      en: "Blood glucose meter",
+    },
+    categoryId: "diagnostics",
+    price: 11500,
+    description: {
+      ru: "Компактный прибор для измерения уровня глюкозы в крови.",
+      kk: "Қандағы глюкоза деңгейін өлшеуге арналған ықшам құрал.",
+      en: "Compact device for measuring blood glucose level.",
+    },
+    image: null,
+  },
+  {
+    id: "ecg-portable",
+    name: {
+      ru: "ЭКГ портативный",
+      kk: "Портативті ЭКГ аппараты",
+      en: "Portable ECG device",
+    },
+    categoryId: "diagnostics",
+    price: 345000,
+    description: {
+      ru: "Переносной прибор для записи электрокардиограммы.",
+      kk: "Электрокардиограмма жазуға арналған тасымалданатын құрал.",
+      en: "Portable device for recording an electrocardiogram.",
+    },
+    image: null,
+  },
+  {
+    id: "nebulizer",
+    name: {
+      ru: "Небулайзер",
+      kk: "Небулайзер",
+      en: "Nebulizer",
+    },
+    categoryId: "diagnostics",
+    price: 21500,
+    description: {
+      ru: "Прибор для ингаляций в виде аэрозоля.",
+      kk: "Аэрозоль түріндегі ингаляцияға арналған құрал.",
+      en: "Device for inhalation in aerosol form.",
+    },
+    image: null,
+  },
+  {
+    id: "scale-height-medical",
+    name: {
+      ru: "Весы медицинские с ростомером",
+      kk: "Бой өлшегіші бар медициналық таразы",
+      en: "Medical scale with height rod",
+    },
+    categoryId: "diagnostics",
+    price: 78000,
+    description: {
+      ru: "Напольные весы со стойкой для измерения роста.",
+      kk: "Бой өлшеуге арналған тіреуі бар еден таразысы.",
+      en: "Floor scale with a column for measuring height.",
+    },
+    image: null,
+  },
+  {
+    id: "ophthalmoscope",
+    name: {
+      ru: "Офтальмоскоп",
+      kk: "Офтальмоскоп",
+      en: "Ophthalmoscope",
+    },
+    categoryId: "diagnostics",
+    price: 96000,
+    description: {
+      ru: "Инструмент для осмотра глазного дна.",
+      kk: "Көз түбін қарауға арналған аспап.",
+      en: "Instrument for examining the back of the eye.",
+    },
+    image: null,
+  },
+  {
+    id: "skin-transilluminator-ledx",
+    name: {
+      ru: "Светодиодный трансилюминатор кожи LEDX",
+      kk: "LEDX жарықдиодты тері трансиллюминаторы",
+      en: "LEDX LED skin transilluminator",
+    },
+    categoryId: "diagnostics",
+    price: 134000,
+    description: {
+      ru: "Трансиллюминатор кожи; позиция демонстрационного каталога.",
+      kk: "Тері трансиллюминаторы; демонстрациялық каталогтағы позиция.",
+      en: "Skin transilluminator; a demo catalog item.",
+    },
+    image: null,
+  },
+  {
+    id: "autoclave-benchtop",
+    name: {
+      ru: "Автоклав настольный",
+      kk: "Үстел үсті автоклавы",
+      en: "Benchtop autoclave",
+    },
+    categoryId: "laboratory",
+    price: 1250000,
+    description: {
+      ru: "Настольный паровой стерилизатор для инструментов.",
+      kk: "Аспаптарға арналған үстел үсті бу стерилизаторы.",
+      en: "Benchtop steam sterilizer for instruments.",
+    },
+    image: null,
+  },
+  {
+    id: "hematology-analyzer",
+    name: {
+      ru: "Гематологический анализатор",
+      kk: "Гематологиялық анализатор",
+      en: "Hematology analyzer",
+    },
+    categoryId: "laboratory",
+    price: 3900000,
+    description: {
+      ru: "Лабораторный прибор для анализа клеток крови.",
+      kk: "Қан жасушаларын талдауға арналған зертханалық құрал.",
+      en: "Laboratory instrument for analyzing blood cells.",
+    },
+    image: null,
+  },
+  {
+    id: "biochem-analyzer-aceso-xpress",
+    name: {
+      ru: "Полуавтоматический биохимический анализатор Aceso Xpress",
+      kk: "Aceso Xpress жартылай автоматты биохимиялық анализаторы",
+      en: "Aceso Xpress semi-automatic biochemistry analyzer",
+    },
+    categoryId: "laboratory",
+    price: 2650000,
+    description: {
+      ru: "Биохимический анализатор; позиция демонстрационного каталога.",
+      kk: "Биохимиялық анализатор; демонстрациялық каталогтағы позиция.",
+      en: "Biochemistry analyzer; a demo catalog item.",
+    },
+    image: null,
+  },
+  {
+    id: "lab-refrigerator",
+    name: {
+      ru: "Лабораторный холодильник",
+      kk: "Зертханалық тоңазытқыш",
+      en: "Laboratory refrigerator",
+    },
+    categoryId: "laboratory",
+    price: 640000,
+    description: {
+      ru: "Холодильный шкаф для хранения лабораторных материалов.",
+      kk: "Зертханалық материалдарды сақтауға арналған тоңазытқыш шкаф.",
+      en: "Refrigerated cabinet for storing laboratory materials.",
+    },
+    image: null,
+  },
+  {
+    id: "pipette-variable",
+    name: {
+      ru: "Дозатор переменного объёма",
+      kk: "Көлемі өзгермелі дозатор",
+      en: "Variable-volume pipette",
+    },
+    categoryId: "laboratory",
+    price: 58000,
+    description: {
+      ru: "Ручная пипетка с настраиваемым объёмом набора.",
+      kk: "Алынатын көлемі реттелетін қол пипеткасы.",
+      en: "Handheld pipette with an adjustable volume setting.",
+    },
+    image: null,
+  },
+  {
+    id: "xray-digital",
+    name: {
+      ru: "Рентген-аппарат цифровой",
+      kk: "Сандық рентген аппараты",
+      en: "Digital X-ray system",
+    },
+    categoryId: "imaging",
+    price: 38500000,
+    description: {
+      ru: "Рентгеновский аппарат с цифровым получением снимков.",
+      kk: "Суреттерді сандық түрде алатын рентген аппараты.",
+      en: "X-ray system that produces digital images.",
+    },
+    image: null,
+  },
+  {
+    id: "ultrasound-stationary",
+    name: {
+      ru: "УЗИ стационарный",
+      kk: "Стационарлық УДЗ аппараты",
+      en: "Stationary ultrasound scanner",
+    },
+    categoryId: "imaging",
+    price: 14200000,
+    description: {
+      ru: "Ультразвуковой сканер для кабинета диагностики.",
+      kk: "Диагностика кабинетіне арналған ультрадыбыстық сканер.",
+      en: "Ultrasound scanner for a diagnostic room.",
+    },
+    image: null,
+  },
+  {
+    id: "xray-dental",
+    name: {
+      ru: "Дентальный рентген",
+      kk: "Дентальды рентген аппараты",
+      en: "Dental X-ray unit",
+    },
+    categoryId: "imaging",
+    price: 2900000,
+    description: {
+      ru: "Рентгеновский аппарат для стоматологического кабинета.",
+      kk: "Стоматология кабинетіне арналған рентген аппараты.",
+      en: "X-ray unit for a dental office.",
+    },
+    image: null,
+  },
+  {
+    id: "crutches",
+    name: {
+      ru: "Костыли (пара)",
+      kk: "Балдақтар (жұп)",
+      en: "Crutches (pair)",
+    },
+    categoryId: "rehab",
+    price: 9800,
+    description: {
+      ru: "Пара костылей с регулировкой по высоте.",
+      kk: "Биіктігі реттелетін қос балдақ.",
+      en: "A pair of height-adjustable crutches.",
+    },
+    image: null,
+  },
+  {
+    id: "walker",
+    name: {
+      ru: "Ходунки",
+      kk: "Жүргіш тірек",
+      en: "Walking frame",
+    },
+    categoryId: "rehab",
+    price: 21000,
+    description: {
+      ru: "Опорная рама для передвижения.",
+      kk: "Жүріп-тұруға арналған тірек жақтау.",
+      en: "Support frame for moving around.",
+    },
+    image: null,
+  },
+  {
+    id: "mattress-antidecubitus",
+    name: {
+      ru: "Противопролежневый матрас",
+      kk: "Ойылуға қарсы матрас",
+      en: "Anti-decubitus mattress",
+    },
+    categoryId: "rehab",
+    price: 38000,
+    description: {
+      ru: "Матрас для ухода за лежачими пациентами.",
+      kk: "Төсек тартып жатқан науқастарды күтуге арналған матрас.",
+      en: "Mattress for the care of bedridden patients.",
+    },
+    image: null,
+  },
+  {
+    id: "bed-functional",
+    name: {
+      ru: "Кровать функциональная",
+      kk: "Функционалдық төсек",
+      en: "Adjustable hospital bed",
+    },
+    categoryId: "rehab",
+    price: 285000,
+    description: {
+      ru: "Медицинская кровать с регулируемыми секциями.",
+      kk: "Бөліктері реттелетін медициналық төсек.",
+      en: "Hospital bed with adjustable sections.",
+    },
+    image: null,
+  },
+  {
+    id: "screen-medical",
+    name: {
+      ru: "Ширма медицинская",
+      kk: "Медициналық қалқа (ширма)",
+      en: "Medical privacy screen",
+    },
+    categoryId: "rehab",
+    price: 54000,
+    description: {
+      ru: "Переносная перегородка для кабинета или палаты.",
+      kk: "Кабинетке немесе палатаға арналған жылжымалы қалқа.",
+      en: "Movable partition for an exam room or ward.",
+    },
+    image: null,
+  },
+  {
+    id: "kit-ai2",
+    name: {
+      ru: "Аптечка индивидуальная АИ-2",
+      kk: "АИ-2 жеке дәрі қобдишасы",
+      en: "AI-2 individual first aid kit",
+    },
+    categoryId: "first-aid",
+    price: 1800,
+    description: {
+      ru: "Индивидуальная аптечка; позиция демонстрационного каталога.",
+      kk: "Жеке дәрі қобдишасы; демонстрациялық каталогтағы позиция.",
+      en: "Individual first aid kit; a demo catalog item.",
+    },
+    image: null,
+  },
+  {
+    id: "kit-salewa-first-aid",
+    name: {
+      ru: "Аптечка Salewa First Aid Kit",
+      kk: "Salewa First Aid Kit дәрі қобдишасы",
+      en: "Salewa First Aid Kit",
+    },
+    categoryId: "first-aid",
+    price: 14500,
+    description: {
+      ru: "Набор первой помощи; позиция демонстрационного каталога.",
+      kk: "Алғашқы көмек жиынтығы; демонстрациялық каталогтағы позиция.",
+      en: "First aid set; a demo catalog item.",
+    },
+    image: null,
+  },
+  {
+    id: "kit-grizzly",
+    name: {
+      ru: "Аптечка Grizzly",
+      kk: "Grizzly дәрі қобдишасы",
+      en: "Grizzly first aid kit",
+    },
+    categoryId: "first-aid",
+    price: 9800,
+    description: {
+      ru: "Набор первой помощи; позиция демонстрационного каталога.",
+      kk: "Алғашқы көмек жиынтығы; демонстрациялық каталогтағы позиция.",
+      en: "First aid set; a demo catalog item.",
+    },
+    image: null,
+  },
+  {
+    id: "kit-car",
+    name: {
+      ru: "Аптечка автомобильная",
+      kk: "Автомобиль дәрі қобдишасы",
+      en: "Car first aid kit",
+    },
+    categoryId: "first-aid",
+    price: 3200,
+    description: {
+      ru: "Набор первой помощи для автомобиля.",
+      kk: "Автомобильге арналған алғашқы көмек жиынтығы.",
+      en: "First aid set for a car.",
+    },
+    image: null,
+  },
+  {
+    id: "kit-ifak",
+    name: {
+      ru: "Аптечка тактическая индивидуальная IFAK",
+      kk: "IFAK жеке тактикалық дәрі қобдишасы",
+      en: "IFAK individual tactical first aid kit",
+    },
+    categoryId: "first-aid",
+    price: 22500,
+    description: {
+      ru: "Индивидуальный набор первой помощи в подсумке.",
+      kk: "Қалташаға салынған жеке алғашқы көмек жиынтығы.",
+      en: "Individual first aid set in a pouch.",
+    },
+    image: null,
+  },
+  {
+    id: "tourniquet-esmarch",
+    name: {
+      ru: "Жгут Эсмарха",
+      kk: "Эсмарх жгуты",
+      en: "Esmarch tourniquet",
+    },
+    categoryId: "first-aid",
+    price: 700,
+    description: {
+      ru: "Эластичный кровоостанавливающий жгут.",
+      kk: "Қан тоқтатуға арналған эластикалық жгут.",
+      en: "Elastic tourniquet for stopping bleeding.",
+    },
+    image: null,
+  },
+  {
+    id: "tourniquet-tactical",
+    name: {
+      ru: "Турникет тактический",
+      kk: "Тактикалық турникет",
+      en: "Tactical tourniquet",
+    },
+    categoryId: "first-aid",
+    price: 7800,
+    description: {
+      ru: "Кровоостанавливающий турникет с затяжным воротком.",
+      kk: "Бұрап тартатын тетігі бар қан тоқтатқыш турникет.",
+      en: "Tourniquet with a windlass for tightening.",
+    },
+    image: null,
+  },
+  {
+    id: "hemostat-calok-b",
+    name: {
+      ru: "Гемостатик CALOK-B",
+      kk: "CALOK-B гемостатигі",
+      en: "CALOK-B hemostatic agent",
+    },
+    categoryId: "first-aid",
+    price: 6500,
+    description: {
+      ru: "Гемостатическое средство; позиция демонстрационного каталога.",
+      kk: "Гемостатикалық құрал; демонстрациялық каталогтағы позиция.",
+      en: "Hemostatic agent; a demo catalog item.",
+    },
+    image: null,
+  },
+  {
+    id: "dressing-individual",
+    name: {
+      ru: "Перевязочный пакет индивидуальный",
+      kk: "Жеке таңу пакеті",
+      en: "Individual dressing pack",
+    },
+    categoryId: "first-aid",
+    price: 450,
+    description: {
+      ru: "Упакованный перевязочный материал для одного применения.",
+      kk: "Бір рет қолдануға арналған қапталған таңу материалы.",
+      en: "Packaged dressing for single use.",
+    },
+    image: null,
+  },
+  {
+    id: "splint-wire",
+    name: {
+      ru: "Шина проволочная",
+      kk: "Сым шина",
+      en: "Wire splint",
+    },
+    categoryId: "first-aid",
+    price: 2400,
+    description: {
+      ru: "Гибкая проволочная шина для фиксации конечности.",
+      kk: "Аяқ-қолды бекітуге арналған иілгіш сым шина.",
+      en: "Bendable wire splint for immobilizing a limb.",
+    },
+    image: null,
+  },
+  {
+    id: "splint-tigzresq",
+    name: {
+      ru: "Шина Tigzresq",
+      kk: "Tigzresq шинасы",
+      en: "Tigzresq splint",
+    },
+    categoryId: "first-aid",
+    price: 8900,
+    description: {
+      ru: "Шина; позиция демонстрационного каталога.",
+      kk: "Шина; демонстрациялық каталогтағы позиция.",
+      en: "Splint; a demo catalog item.",
+    },
+    image: null,
+  },
+  {
+    id: "blanket-rescue",
+    name: {
+      ru: "Термоодеяло спасательное",
+      kk: "Құтқару термокөрпесі",
+      en: "Rescue thermal blanket",
+    },
+    categoryId: "first-aid",
+    price: 600,
+    description: {
+      ru: "Тонкое складное покрывало для сохранения тепла.",
+      kk: "Жылуды сақтауға арналған жұқа жиналмалы жамылғы.",
+      en: "Thin folding blanket for keeping warm.",
+    },
+    image: null,
+  },
+  {
+    id: "defibrillator-portable",
+    name: {
+      ru: "Дефибриллятор портативный",
+      kk: "Портативті дефибриллятор",
+      en: "Portable defibrillator",
+    },
+    categoryId: "first-aid",
+    price: 1450000,
+    description: {
+      ru: "Переносной дефибриллятор для оснащения помещений и бригад.",
+      kk: "Үй-жайлар мен бригадаларды жабдықтауға арналған тасымалданатын дефибриллятор.",
+      en: "Portable defibrillator for equipping premises and response teams.",
+    },
+    image: null,
+  },
+  {
+    id: "surgical-set-cms",
+    name: {
+      ru: "Хирургический набор CMS",
+      kk: "CMS хирургиялық жиынтығы",
+      en: "CMS surgical set",
+    },
+    categoryId: "surgery",
+    price: 68000,
+    description: {
+      ru: "Набор хирургических инструментов; позиция демонстрационного каталога.",
+      kk: "Хирургиялық аспаптар жиынтығы; демонстрациялық каталогтағы позиция.",
+      en: "Set of surgical instruments; a demo catalog item.",
+    },
+    image: null,
+  },
+  {
+    id: "surgical-set-field-surv12",
+    name: {
+      ru: "Полевой хирургический набор Surv12",
+      kk: "Surv12 далалық хирургиялық жиынтығы",
+      en: "Surv12 field surgical set",
+    },
+    categoryId: "surgery",
+    price: 54000,
+    description: {
+      ru: "Набор хирургических инструментов; позиция демонстрационного каталога.",
+      kk: "Хирургиялық аспаптар жиынтығы; демонстрациялық каталогтағы позиция.",
+      en: "Set of surgical instruments; a demo catalog item.",
+    },
+    image: null,
+  },
+  {
+    id: "instrument-set-general",
+    name: {
+      ru: "Набор медицинских инструментов (общий)",
+      kk: "Медициналық аспаптар жиынтығы (жалпы)",
+      en: "General medical instrument set",
+    },
+    categoryId: "surgery",
+    price: 32000,
+    description: {
+      ru: "Базовые инструменты для медицинского кабинета.",
+      kk: "Медициналық кабинетке арналған негізгі аспаптар.",
+      en: "Basic instruments for a medical office.",
+    },
+    image: null,
+  },
+  {
+    id: "scalpel-disposable",
+    name: {
+      ru: "Скальпели одноразовые стерильные (10 шт.)",
+      kk: "Бір реттік стерильді скальпельдер (10 дана)",
+      en: "Disposable sterile scalpels (10 pcs)",
+    },
+    categoryId: "surgery",
+    price: 4200,
+    description: {
+      ru: "Скальпели в индивидуальной стерильной упаковке.",
+      kk: "Жеке стерильді қаптамадағы скальпельдер.",
+      en: "Scalpels in individual sterile packaging.",
+    },
+    image: null,
+  },
+  {
+    id: "lamp-surgical",
+    name: {
+      ru: "Лампа операционная",
+      kk: "Операциялық шам",
+      en: "Surgical lamp",
+    },
+    categoryId: "surgery",
+    price: 385000,
+    description: {
+      ru: "Светильник для освещения операционного поля.",
+      kk: "Операция алаңын жарықтандыруға арналған шырақ.",
+      en: "Light for illuminating the operating field.",
+    },
+    image: null,
+  },
+  {
+    id: "transfusion-set",
+    name: {
+      ru: "Набор для переливания крови",
+      kk: "Қан құюға арналған жиынтық",
+      en: "Blood transfusion set",
+    },
+    categoryId: "surgery",
+    price: 1900,
+    description: {
+      ru: "Комплект расходных изделий для медицинского персонала.",
+      kk: "Медицина қызметкерлеріне арналған шығын бұйымдарының жиынтығы.",
+      en: "Set of consumable items for medical personnel.",
+    },
+    image: null,
+  },
+  {
+    id: "peroxide-3",
+    name: {
+      ru: "Перекись водорода 3% (раствор)",
+      kk: "Сутегі асқын тотығы 3% (ерітінді)",
+      en: "Hydrogen peroxide 3% (solution)",
+    },
+    categoryId: "solutions",
+    price: 450,
+    description: {
+      ru: "Раствор перекиси водорода во флаконе.",
+      kk: "Құтыдағы сутегі асқын тотығының ерітіндісі.",
+      en: "Hydrogen peroxide solution in a bottle.",
+    },
+    image: null,
+  },
+  {
+    id: "peroxide-concentrate",
+    name: {
+      ru: "Перекись водорода (концентрат для разведения)",
+      kk: "Сутегі асқын тотығы (сұйылтуға арналған концентрат)",
+      en: "Hydrogen peroxide (concentrate for dilution)",
+    },
+    categoryId: "solutions",
+    price: 1200,
+    description: {
+      ru: "Концентрированная перекись водорода в закрытой таре.",
+      kk: "Жабық ыдыстағы концентрацияланған сутегі асқын тотығы.",
+      en: "Concentrated hydrogen peroxide in a sealed container.",
+    },
+    image: null,
+  },
+  {
+    id: "medication-kit",
+    name: {
+      ru: "Набор медикаментов",
+      kk: "Дәрі-дәрмектер жиынтығы",
+      en: "Medication set",
+    },
+    categoryId: "solutions",
+    price: 8500,
+    description: {
+      ru: "Набор лекарственных средств; позиция демонстрационного каталога.",
+      kk: "Дәрілік заттар жиынтығы; демонстрациялық каталогтағы позиция.",
+      en: "Set of medicines; a demo catalog item.",
+    },
+    image: null,
+  },
+  {
+    id: "water-tablets-aquapeps",
+    name: {
+      ru: "Таблетки для очистки воды «Аквапепс»",
+      kk: "«Аквапепс» суды тазартуға арналған таблеткалар",
+      en: "Aquapeps water purification tablets",
+    },
+    categoryId: "solutions",
+    price: 1500,
+    description: {
+      ru: "Таблетки для очистки воды; позиция демонстрационного каталога.",
+      kk: "Суды тазартуға арналған таблеткалар; демонстрациялық каталогтағы позиция.",
+      en: "Water purification tablets; a demo catalog item.",
+    },
+    image: null,
+  },
+  {
+    id: "saline-bottle",
+    name: {
+      ru: "Физраствор (бутылка)",
+      kk: "Физиологиялық ерітінді (бөтелке)",
+      en: "Saline solution (bottle)",
+    },
+    categoryId: "solutions",
+    price: 600,
+    description: {
+      ru: "Бутылка с физиологическим раствором.",
+      kk: "Физиологиялық ерітінді құйылған бөтелке.",
+      en: "Bottle of saline solution.",
+    },
+    image: null,
+    demoOnly: true,
+  },
+  {
+    id: "vitamins-ololo",
+    name: {
+      ru: "Витамины OLOLO (банка)",
+      kk: "OLOLO дәрумендері (банка)",
+      en: "OLOLO vitamins (jar)",
+    },
+    categoryId: "solutions",
+    price: 2200,
+    description: {
+      ru: "Банка витаминов с названием OLOLO.",
+      kk: "OLOLO атауы бар дәрумендер банкасы.",
+      en: "Jar of vitamins under the OLOLO name.",
+    },
+    image: null,
+    demoOnly: true,
   },
 ];
 

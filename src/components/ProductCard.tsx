@@ -9,6 +9,7 @@ import { formatPrice } from "@/lib/format";
 import { useCart } from "@/lib/cart";
 import { cn } from "@/lib/utils";
 import { ProductImage } from "./ProductImage";
+import { DemoBadge, DisabledCartButton } from "./DemoOnly";
 
 export function ProductCard({ product }: { product: Product }) {
   const { add } = useCart();
@@ -34,13 +35,18 @@ export function ProductCard({ product }: { product: Product }) {
             {l(product.name)}
           </Link>
         </h3>
+        {product.demoOnly && <DemoBadge id={`demo-${product.id}`} />}
         <p className="mt-auto pt-1 text-lg font-bold">{formatPrice(product.price)}</p>
       </CardContent>
       <CardFooter className="border-0 bg-transparent p-5 pt-0">
-        <Button type="button" className="w-full" onClick={() => add(product.id)}>
-          <ShoppingCart />
-          {t("product.addToCart")}
-        </Button>
+        {product.demoOnly ? (
+          <DisabledCartButton noteId={`demo-${product.id}`} className="w-full" />
+        ) : (
+          <Button type="button" className="w-full" onClick={() => add(product.id)}>
+            <ShoppingCart />
+            {t("product.addToCart")}
+          </Button>
+        )}
       </CardFooter>
     </Card>
   );

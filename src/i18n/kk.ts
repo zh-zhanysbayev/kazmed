@@ -68,6 +68,7 @@ export const kk: Dictionary = {
   "product.notFound": "Тауар табылмады",
   "product.returnToCatalog": "Каталогқа оралу",
   "product.back": "Каталогқа қайту",
+  "product.demoOnly": "Демо-карточка: тауар сатылмайды",
 
   "catalog.filters": "Сүзгілер",
   "catalog.filtersDescription": "Атауы бойынша іздеу және санат.",

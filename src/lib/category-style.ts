@@ -1,7 +1,10 @@
 import {
   Accessibility,
+  BriefcaseMedical,
+  Droplet,
   FlaskConical,
   ScanLine,
+  Scissors,
   Stethoscope,
   Syringe,
   type LucideIcon,
@@ -69,6 +72,30 @@ export const categoryStyles: Record<CategoryId, CategoryStyle> = {
     chip: "chip bg-cat-emerald/15 text-cat-emerald",
     gradient: "bg-gradient-to-br from-cat-emerald/30 via-cat-emerald/10 to-transparent",
     hover: `${lift} hover:border-cat-emerald/70 hover:shadow-[0_14px_32px_-10px_color-mix(in_oklab,var(--cat-emerald)_60%,transparent)] dark:hover:shadow-[0_0_34px_-4px_color-mix(in_oklab,var(--cat-emerald)_55%,transparent)]`,
+  },
+  "first-aid": {
+    accent: "orange",
+    icon: BriefcaseMedical,
+    text: "text-cat-orange",
+    chip: "chip bg-cat-orange/15 text-cat-orange",
+    gradient: "bg-gradient-to-br from-cat-orange/30 via-cat-orange/10 to-transparent",
+    hover: `${lift} hover:border-cat-orange/70 hover:shadow-[0_14px_32px_-10px_color-mix(in_oklab,var(--cat-orange)_60%,transparent)] dark:hover:shadow-[0_0_34px_-4px_color-mix(in_oklab,var(--cat-orange)_55%,transparent)]`,
+  },
+  surgery: {
+    accent: "violet",
+    icon: Scissors,
+    text: "text-cat-violet",
+    chip: "chip bg-cat-violet/15 text-cat-violet",
+    gradient: "bg-gradient-to-br from-cat-violet/30 via-cat-violet/10 to-transparent",
+    hover: `${lift} hover:border-cat-violet/70 hover:shadow-[0_14px_32px_-10px_color-mix(in_oklab,var(--cat-violet)_60%,transparent)] dark:hover:shadow-[0_0_34px_-4px_color-mix(in_oklab,var(--cat-violet)_55%,transparent)]`,
+  },
+  solutions: {
+    accent: "blue",
+    icon: Droplet,
+    text: "text-cat-blue",
+    chip: "chip bg-cat-blue/15 text-cat-blue",
+    gradient: "bg-gradient-to-br from-cat-blue/30 via-cat-blue/10 to-transparent",
+    hover: `${lift} hover:border-cat-blue/70 hover:shadow-[0_14px_32px_-10px_color-mix(in_oklab,var(--cat-blue)_60%,transparent)] dark:hover:shadow-[0_0_34px_-4px_color-mix(in_oklab,var(--cat-blue)_55%,transparent)]`,
   },
 };
 

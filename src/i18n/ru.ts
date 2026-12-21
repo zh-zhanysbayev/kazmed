@@ -69,6 +69,7 @@ export const ru = {
   "product.notFound": "Товар не найден",
   "product.returnToCatalog": "Вернуться в каталог",
   "product.back": "Назад в каталог",
+  "product.demoOnly": "Демо-карточка: товар не продаётся",
 
   "catalog.filters": "Фильтры",
   "catalog.filtersDescription": "Поиск по названию и категория.",

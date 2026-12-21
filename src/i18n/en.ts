@@ -67,6 +67,7 @@ export const en: Dictionary = {
   "product.notFound": "Product not found",
   "product.returnToCatalog": "Return to catalog",
   "product.back": "Back to catalog",
+  "product.demoOnly": "Demo card: this item is not for sale",
 
   "catalog.filters": "Filters",
   "catalog.filtersDescription": "Search by name and category.",
