@@ -96,7 +96,7 @@ export const en: Dictionary = {
   "consult.claim": "Complaint / dispute",
   "consult.corporate": "For corporate clients",
   "consult.help": "Help",
-  "consult.stub": "The channel to our staff is still being set up. Temporary placeholder contacts for your question: email {email}, WhatsApp {whatsapp}. A reply is not guaranteed.",
+  "consult.stub": "The channel to our staff is still being set up. Sample only, not real contacts: email {email}, WhatsApp {whatsapp}. Please do not write to them.",
 
   "home.title": "Medical supplies and equipment for Kazakhstan",
   "home.subtitle":

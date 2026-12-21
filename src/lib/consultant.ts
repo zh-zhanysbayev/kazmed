@@ -139,9 +139,10 @@ export function useConsultantChat(isOpen: () => boolean) {
     setEntries((list) => [...list, { id, type: "stub", stub }]);
   }, []);
 
+  // Подсказка в чате всегда одна: повторная «Помощь» переносит её в конец, а не копирует
   const addHelp = useCallback(() => {
     const id = nextId.current++;
-    setEntries((list) => [...list, { id, type: "help" }]);
+    setEntries((list) => [...list.filter((entry) => entry.type !== "help"), { id, type: "help" }]);
   }, []);
 
   const markRead = useCallback(() => setUnread(false), []);

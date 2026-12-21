@@ -16,10 +16,11 @@ export interface Contact {
 }
 
 /**
- * ВРЕМЕННЫЕ контакты персонала (заглушка): значения назвал автор проекта 2026-12-21, их работа не проверялась.
- * Показываются только в консультанте, всегда с пометкой «заглушка». Заменить настоящими каналами.
+ * ОБРАЗЦЫ контактов персонала, не настоящие: example.com зарезервирован (RFC 2606), номер из «X» не набирается.
+ * Показываются только в консультанте, всегда с пометкой «образец, не настоящие контакты», без ссылок mailto: и tel:.
+ * Заменить настоящими каналами.
  */
-export const staffPlaceholderContacts = { email: "sales@kazmed.kz", whatsapp: "+7 777 111 22 33" };
+export const staffPlaceholderContacts = { email: "example@example.com", whatsapp: "+7 (XXX) XXX-XX-XX" };
 
 export const contacts: Contact[] = [
   { id: "github", label: "GitHub", url: "https://github.com/zh-zhanysbayev/kazmed" },
