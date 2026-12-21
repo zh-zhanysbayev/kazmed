@@ -3,9 +3,17 @@
  */
 
 import type { Lang } from "../src/i18n/lang";
+import { parseArguments, parseMarkupCalls, TOOL_MARKUP, type ArgsKind, type ParsedArgs } from "./model-output";
 import { runTool, toolDefinitions, type CallMeta } from "./tools";
 
 const MODEL = "@cf/google/gemma-4-26b-a4b-it";
+/** Модели для сравнения: выбираются параметром ?model=, только на localhost */
+const LOCAL_MODELS = [MODEL, "@cf/qwen/qwen3.8-27b", "@cf/zai-org/glm-4.7-flash"];
+/** Отличия параметров обращения по моделям */
+const MODEL_PARAMS: Record<string, object> = {
+  // Без «размышлений»: иначе они съедают лимит токенов и время
+  "@cf/google/gemma-4-26b-a4b-it": { chat_template_kwargs: { enable_thinking: false } },
+};
 const MAX_MODEL_CALLS = 3;
 const MAX_TOOL_CALLS = 6;
 const MODEL_TIMEOUT_MS = 20_000;
@@ -51,6 +59,13 @@ function json(body: unknown, status = 200, headers: Record<string, string> = {})
 
 function isLocalHost(hostname: string): boolean {
   return hostname === "localhost" || hostname === "127.0.0.1" || hostname === "[::1]";
+}
+
+/** Подмена модели для локального сравнения. На других хостах параметр не читается. */
+function pickModel(url: URL): string {
+  if (url.hostname !== "localhost" && url.hostname !== "127.0.0.1") return MODEL;
+  const requested = url.searchParams.get("model");
+  return requested !== null && LOCAL_MODELS.includes(requested) ? requested : MODEL;
 }
 
 /**
@@ -119,7 +134,7 @@ async function readInput(request: Request): Promise<{ question: string; lang: La
   return { question: question.trim(), lang };
 }
 
-type ErrorCode = "model_timeout" | "invalid_tool_args" | "quota" | "upstream_error";
+type ErrorCode = "model_timeout" | "invalid_tool_args" | "quota" | "model_bad_output" | "upstream_error";
 
 /**
  * Причина отказа по тексту ошибки. Ошибка env.AI.run начинается с внутреннего кода: "8007: {...}".
@@ -133,26 +148,34 @@ function classifyError(reason: string): { code: ErrorCode; aiCode: number | null
   const aiCode = found ? Number(found[1]) : null;
   let code: ErrorCode = "upstream_error";
   if (reason === "model_timeout") code = "model_timeout";
+  else if (reason === "model_bad_output") code = "model_bad_output";
   else if (aiCode === 3036 || /daily free allocation/i.test(reason)) code = "quota";
   else if (aiCode === 8007 || /valid JSON/i.test(reason)) code = "invalid_tool_args";
   return { code, aiCode };
 }
 
 /** Одно обращение к модели с таймаутом, без повторов. */
-async function askModel(env: Env, messages: unknown[], allowTools: boolean, timeoutMs: number): Promise<ModelMessage> {
+async function askModel(
+  env: Env,
+  model: string,
+  messages: unknown[],
+  allowTools: boolean,
+  timeoutMs: number,
+): Promise<ModelMessage> {
   let timer: number | null = null;
   const timeout = new Promise<never>((_, reject) => {
     timer = setTimeout(() => reject(new Error("model_timeout")), timeoutMs);
   });
   try {
-    const run = env.AI.run(MODEL, {
+    const run = env.AI.run(model as typeof MODEL, {
       messages,
       tools: toolDefinitions,
       tool_choice: allowTools ? "auto" : "none",
+      // parallel_tool_calls не передаётся (по умолчанию true). С false модель всё равно склеивает аргументы,
+      // а когда слушается и вызывает по одному, на calculate_total не остаётся из трёх обращений
       max_completion_tokens: MAX_TOKENS,
       temperature: 0.2,
-      // Без «размышлений»: иначе они съедают лимит токенов и время
-      chat_template_kwargs: { enable_thinking: false },
+      ...MODEL_PARAMS[model],
     } as never);
     const output = (await Promise.race([run, timeout])) as { choices?: { message?: ModelMessage }[] };
     const message = output.choices?.[0]?.message;
@@ -163,66 +186,38 @@ async function askModel(env: Env, messages: unknown[], allowTools: boolean, time
   }
 }
 
-type ArgsKind = "object" | "json-string" | "json-split" | "invalid";
-
-/** Служебная разметка вызова функции, которую модель иногда присылает вместо ответа */
-const TOOL_MARKUP = /<\|tool_call|<tool_call\|>|<\|"\|>/;
-
-/** "{...}{...}" -> несколько объектов; null, если это не цепочка из двух и более целых объектов */
-function splitObjects(text: string): unknown[] | null {
-  const objects: unknown[] = [];
-  let depth = 0;
-  let start = 0;
-  let inString = false;
-  for (let i = 0; i < text.length; i++) {
-    const char = text[i]!;
-    if (inString) {
-      if (char === "\\") i++;
-      else if (char === '"') inString = false;
-    } else if (depth === 0) {
-      if (char === "{") {
-        start = i;
-        depth = 1;
-      } else if (char.trim() !== "") return null;
-    } else if (char === '"') inString = true;
-    else if (char === "{") depth++;
-    else if (char === "}" && --depth === 0) {
-      try {
-        objects.push(JSON.parse(text.slice(start, i + 1)));
-      } catch {
-        return null;
-      }
-    }
-  }
-  return depth === 0 && objects.length > 1 ? objects : null;
+interface RequestedCall {
+  id: string;
+  name: string;
+  args: ParsedArgs;
 }
 
-/**
- * Аргументы вызова должны быть JSON-объектом: готовым или в виде строки. Модель склеивает в одну строку
- * аргументы нескольких вызовов: такая строка даёт несколько результатов. Для invalid value — то, что прислала модель.
- */
-function parseArguments(raw: unknown): { value: unknown; kind: ArgsKind }[] {
-  const isObject = (value: unknown) => typeof value === "object" && value !== null && !Array.isArray(value);
-  if (isObject(raw)) return [{ value: raw, kind: "object" }];
-  if (typeof raw === "string") {
-    try {
-      const value: unknown = JSON.parse(raw);
-      if (isObject(value)) return [{ value, kind: "json-string" }];
-    } catch {
-      const objects = splitObjects(raw);
-      if (objects) return objects.map((value) => ({ value, kind: "json-split" }));
-      // иначе это оборванный или пустой JSON
-    }
-  }
-  return [{ value: raw ?? null, kind: "invalid" }];
+/** Вызовы из ответа модели: обычные или, если их нет, разобранные из разметки в тексте */
+function requestedCalls(message: ModelMessage, step: number): RequestedCall[] {
+  const structured = (message.tool_calls ?? []).flatMap((toolCall) => {
+    const parsed = parseArguments(toolCall.function.arguments);
+    return parsed.map((args, index) => ({
+      id: parsed.length > 1 ? `${toolCall.id}_${index + 1}` : toolCall.id,
+      name: toolCall.function.name,
+      args,
+    }));
+  });
+  if (structured.length > 0) return structured;
+  return (parseMarkupCalls(message.content ?? "") ?? []).map(({ name, value }, index) => ({
+    id: `markup_${step}_${index + 1}`,
+    name,
+    args: { value, kind: "markup" as const },
+  }));
 }
 
 async function consult(
   env: Env,
+  model: string,
   question: string,
   lang: Lang,
   calls: CallLogEntry[],
   argsKinds: ArgsKind[],
+  trace: { retry?: "empty" | "markup" },
 ): Promise<string> {
   const messages: unknown[] = [
     { role: "system", content: SYSTEM_PROMPT },
@@ -235,28 +230,26 @@ async function consult(
     const left = deadline - Date.now();
     if (left <= 0) throw new Error("model_timeout");
     // Последнее обращение только для ответа: функции уже вызывать нельзя
-    const message = await askModel(env, messages, step < MAX_MODEL_CALLS, Math.min(MODEL_TIMEOUT_MS, left));
-    const toolCalls = step < MAX_MODEL_CALLS ? (message.tool_calls ?? []) : [];
+    const allowTools = step < MAX_MODEL_CALLS;
+    const message = await askModel(env, model, messages, allowTools, Math.min(MODEL_TIMEOUT_MS, left));
+    const content = message.content ?? "";
+    const markup = TOOL_MARKUP.test(content);
+    const parsed = allowTools ? requestedCalls(message, step) : [];
 
-    if (toolCalls.length === 0) {
-      const answer = message.content?.trim();
-      if (!answer) throw new Error("model_empty_answer");
-      if (TOOL_MARKUP.test(answer)) throw new Error("model_tool_markup");
-      return answer;
+    if (parsed.length === 0) {
+      const answer = content.trim();
+      if (answer && !markup) return answer;
+      // Пустой ответ или неразобранная разметка: один повтор в рамках тех же 3 обращений и 28 с
+      if (trace.retry || !allowTools) throw new Error("model_bad_output");
+      trace.retry = markup ? "markup" : "empty";
+      continue;
     }
 
-    const parsed = toolCalls.flatMap((toolCall) =>
-      parseArguments(toolCall.function.arguments).map((args, index) => ({
-        id: index === 0 ? toolCall.id : `${toolCall.id}_${index + 1}`,
-        name: toolCall.function.name,
-        args,
-      })),
-    );
     // Модели возвращается не её сообщение как есть, а собранное заново:
     // Workers AI отклоняет обращение, если arguments не JSON-строка
     messages.push({
       role: "assistant",
-      content: message.content ?? "",
+      content: markup ? "" : content,
       tool_calls: parsed.map(({ id, name, args }) => ({
         id,
         type: "function",
@@ -290,7 +283,7 @@ async function consult(
     }
   }
 
-  throw new Error("model_empty_answer");
+  throw new Error("model_bad_output");
 }
 
 async function handleConsult(request: Request, env: Env, url: URL): Promise<Response> {
@@ -308,9 +301,11 @@ async function handleConsult(request: Request, env: Env, url: URL): Promise<Resp
   }
 
   const { question, lang } = input;
+  const model = pickModel(url);
   const started = Date.now();
   const calls: CallLogEntry[] = [];
   const argsKinds: ArgsKind[] = [];
+  const trace: { retry?: "empty" | "markup" } = {};
   // Текст вопроса в журнал не пишется: только длина, язык, имена функций, вид аргументов и время
   const log = (status: number, extra: Record<string, unknown> = {}) =>
     console.log(
@@ -322,14 +317,15 @@ async function handleConsult(request: Request, env: Env, url: URL): Promise<Resp
         calls: calls.map((call) => call.name),
         argsKind: argsKinds,
         ms: Date.now() - started,
+        ...trace,
         ...extra,
       }),
     );
 
   try {
-    const answer = await consult(env, question, lang, calls, argsKinds);
+    const answer = await consult(env, model, question, lang, calls, argsKinds, trace);
     log(200);
-    return json({ answer, calls, model: MODEL, ms: Date.now() - started });
+    return json({ answer, calls, model, ms: Date.now() - started });
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error);
     const { code, aiCode } = classifyError(reason);
