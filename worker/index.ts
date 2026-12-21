@@ -1,0 +1,247 @@
+/**
+ * Воркер KazMed: POST /api/consult (консультант с двумя функциями). Остальные адреса отдаёт статика.
+ */
+
+import type { Lang } from "../src/i18n/lang";
+import { runTool, toolDefinitions } from "./tools";
+
+const MODEL = "@cf/google/gemma-4-26b-a4b-it";
+const MAX_MODEL_CALLS = 3;
+const MAX_TOOL_CALLS = 6;
+const MODEL_TIMEOUT_MS = 10_000;
+const MAX_TOKENS = 400;
+const MAX_QUESTION_LENGTH = 500;
+const MAX_BODY_BYTES = 8_192;
+const RATE_LIMIT = 6;
+const RATE_PERIOD_SECONDS = 60;
+
+const SYSTEM_PROMPT = [
+  "Ты представляешься консультантом витрины KazMed — интернет-витрины медицинских товаров с доставкой под заказ, где товары размещают производители и посредники, а покупатель договаривается с продавцом напрямую.",
+  "Отвечай на языке вопроса, коротко: не больше 4–5 предложений, обычным текстом.",
+  "Цены называй только ориентировочными и не обещай наличие, сроки, скидки и доставку: таких данных нет.",
+  "Товары, цены и суммы бери только из функций и сам не считай; если подходящего товара нет, так и скажи.",
+  "Заказ на сайте не оформляется, поэтому не предлагай «оформить заказ».",
+].join(" ");
+
+interface ToolCall {
+  id: string;
+  type: "function";
+  function: { name: string; arguments: string };
+}
+
+interface ModelMessage {
+  content?: string | null;
+  tool_calls?: ToolCall[] | null;
+}
+
+interface CallLogEntry {
+  name: string;
+  arguments: unknown;
+  ok: boolean;
+  summary: string;
+}
+
+function json(body: unknown, status = 200, headers: Record<string, string> = {}): Response {
+  return Response.json(body, { status, headers: { "Cache-Control": "no-store", ...headers } });
+}
+
+function isLocalHost(hostname: string): boolean {
+  return hostname === "localhost" || hostname === "127.0.0.1" || hostname === "[::1]";
+}
+
+/**
+ * Запросы только со своего сайта. Защищает от чужих страниц в браузере;
+ * скрипт может подделать заголовки, для него есть лимит частоты.
+ */
+function isOwnSite(request: Request, url: URL): boolean {
+  const origin = request.headers.get("Origin");
+  const local = isLocalHost(url.hostname);
+  if (origin !== null) {
+    if (origin === url.origin) return true;
+    // В локальной разработке разрешён любой порт localhost
+    return local && URL.canParse(origin) && isLocalHost(new URL(origin).hostname);
+  }
+  const fetchSite = request.headers.get("Sec-Fetch-Site");
+  if (fetchSite !== null) return fetchSite === "same-origin";
+  return local;
+}
+
+/** Запасной счётчик, если биндинга нет. Слабый: живёт в памяти одного экземпляра воркера. */
+const memoryHits = new Map<string, number[]>();
+
+function memoryLimit(key: string): boolean {
+  const now = Date.now();
+  const recent = (memoryHits.get(key) ?? []).filter((time) => now - time < RATE_PERIOD_SECONDS * 1000);
+  if (memoryHits.size > 1000) memoryHits.clear();
+  const allowed = recent.length < RATE_LIMIT;
+  if (allowed) recent.push(now);
+  memoryHits.set(key, recent);
+  return allowed;
+}
+
+async function withinRateLimit(request: Request, env: Env): Promise<boolean> {
+  const key = request.headers.get("CF-Connecting-IP") ?? "unknown";
+  try {
+    if (env.CONSULT_LIMITER) return (await env.CONSULT_LIMITER.limit({ key })).success;
+  } catch (error) {
+    console.error(JSON.stringify({ event: "rate_limit_binding_failed", error: String(error) }));
+  }
+  return memoryLimit(key);
+}
+
+async function readInput(request: Request): Promise<{ question: string; lang: Lang } | { error: string }> {
+  const declared = Number(request.headers.get("Content-Length") ?? 0);
+  if (declared > MAX_BODY_BYTES) return { error: "Слишком большое тело запроса" };
+
+  let body: unknown;
+  try {
+    const text = await request.text();
+    if (text.length > MAX_BODY_BYTES) return { error: "Слишком большое тело запроса" };
+    body = JSON.parse(text);
+  } catch {
+    return { error: "Тело запроса должно быть JSON" };
+  }
+
+  if (typeof body !== "object" || body === null || Array.isArray(body)) {
+    return { error: "Ожидается объект { question, lang }" };
+  }
+  const { question, lang, ...rest } = body as Record<string, unknown>;
+  if (Object.keys(rest).length > 0) return { error: "Лишние поля: допустимы только question и lang" };
+  if (lang !== "ru" && lang !== "kk" && lang !== "en") return { error: "lang должен быть ru, kk или en" };
+  if (typeof question !== "string" || question.trim() === "") return { error: "question должен быть непустой строкой" };
+  if (question.length > MAX_QUESTION_LENGTH) {
+    return { error: `Вопрос длиннее ${MAX_QUESTION_LENGTH} символов` };
+  }
+  return { question: question.trim(), lang };
+}
+
+/** Одно обращение к модели с таймаутом, без повторов. */
+async function askModel(env: Env, messages: unknown[], allowTools: boolean): Promise<ModelMessage> {
+  let timer: number | null = null;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error("model_timeout")), MODEL_TIMEOUT_MS);
+  });
+  try {
+    const run = env.AI.run(MODEL, {
+      messages,
+      tools: toolDefinitions,
+      tool_choice: allowTools ? "auto" : "none",
+      max_completion_tokens: MAX_TOKENS,
+      temperature: 0.2,
+      // Без «размышлений»: иначе они съедают лимит токенов и время
+      chat_template_kwargs: { enable_thinking: false },
+    } as never);
+    const output = (await Promise.race([run, timeout])) as { choices?: { message?: ModelMessage }[] };
+    const message = output.choices?.[0]?.message;
+    if (!message) throw new Error("model_bad_response");
+    return message;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function parseArguments(raw: unknown): { value: unknown; valid: boolean } {
+  if (typeof raw !== "string") return { value: raw, valid: true };
+  try {
+    return { value: JSON.parse(raw), valid: true };
+  } catch {
+    return { value: raw, valid: false };
+  }
+}
+
+async function consult(env: Env, question: string, lang: Lang, calls: CallLogEntry[]): Promise<string> {
+  const messages: unknown[] = [
+    { role: "system", content: SYSTEM_PROMPT },
+    { role: "user", content: question },
+  ];
+
+  for (let step = 1; step <= MAX_MODEL_CALLS; step++) {
+    // Последнее обращение только для ответа: функции уже вызывать нельзя
+    const message = await askModel(env, messages, step < MAX_MODEL_CALLS);
+    const toolCalls = step < MAX_MODEL_CALLS ? (message.tool_calls ?? []) : [];
+
+    if (toolCalls.length === 0) {
+      const answer = message.content?.trim();
+      if (!answer) throw new Error("model_empty_answer");
+      return answer;
+    }
+
+    messages.push({ role: "assistant", content: message.content ?? "", tool_calls: toolCalls });
+    for (const toolCall of toolCalls) {
+      const { name } = toolCall.function;
+      const args = parseArguments(toolCall.function.arguments);
+      let outcome;
+      if (calls.length >= MAX_TOOL_CALLS) {
+        outcome = { ok: false, summary: "слишком много вызовов", result: { error: "слишком много вызовов" } };
+      } else if (!args.valid) {
+        outcome = { ok: false, summary: "аргументы не являются JSON", result: { error: "аргументы не являются JSON" } };
+      } else {
+        outcome = runTool(name, args.value, lang);
+      }
+      calls.push({ name, arguments: args.value, ok: outcome.ok, summary: outcome.summary });
+      messages.push({ role: "tool", tool_call_id: toolCall.id, content: JSON.stringify(outcome.result) });
+    }
+  }
+
+  throw new Error("model_empty_answer");
+}
+
+async function handleConsult(request: Request, env: Env, url: URL): Promise<Response> {
+  if (request.method !== "POST") return json({ error: "Только POST" }, 405, { Allow: "POST" });
+  if (!isOwnSite(request, url)) return json({ error: "Запрос разрешён только с сайта KazMed" }, 403);
+
+  const input = await readInput(request);
+  if ("error" in input) return json({ error: input.error }, 400);
+
+  // Считаются только запросы, которые дошли бы до модели и тратили бы квоту
+  if (!(await withinRateLimit(request, env))) {
+    return json({ error: "Слишком много вопросов. Повторите через минуту." }, 429, {
+      "Retry-After": String(RATE_PERIOD_SECONDS),
+    });
+  }
+
+  const { question, lang } = input;
+  const started = Date.now();
+  const calls: CallLogEntry[] = [];
+  // Текст вопроса в журнал не пишется: только длина, язык, имена функций и время
+  const log = (status: number, extra: Record<string, unknown> = {}) =>
+    console.log(
+      JSON.stringify({
+        event: "consult",
+        status,
+        lang,
+        length: question.length,
+        calls: calls.map((call) => call.name),
+        ms: Date.now() - started,
+        ...extra,
+      }),
+    );
+
+  try {
+    const answer = await consult(env, question, lang, calls);
+    log(200);
+    return json({ answer, calls, model: MODEL, ms: Date.now() - started });
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    log(502, { error: reason.replaceAll(question, "[вопрос]").slice(0, 200) });
+    return json(
+      {
+        error:
+          reason === "model_timeout"
+            ? "Модель не ответила вовремя. Попробуйте ещё раз."
+            : "Консультант сейчас недоступен. Попробуйте позже.",
+      },
+      502,
+    );
+  }
+}
+
+export default {
+  async fetch(request, env): Promise<Response> {
+    const url = new URL(request.url);
+    if (url.pathname === "/api/consult") return handleConsult(request, env, url);
+    if (url.pathname.startsWith("/api/")) return json({ error: "Не найдено" }, 404);
+    // Всё остальное — статика; для неизвестных адресов отдаётся index.html (SPA)
+    return env.ASSETS.fetch(request);
+  },
+} satisfies ExportedHandler<Env>;

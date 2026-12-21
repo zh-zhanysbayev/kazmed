@@ -1,0 +1,232 @@
+/**
+ * Функции консультанта. Единственный доступ модели к данным: аргументы проверяются здесь,
+ * деньги и числа считает код.
+ */
+
+import { categories, getProduct, products, type CategoryId } from "../src/data/products";
+import { formatPrice } from "../src/lib/format";
+import type { Lang } from "../src/i18n/lang";
+import { applyPricingRules, pricingRules, type PriceLine } from "./pricing-rules";
+
+const MAX_RESULTS = 8;
+const MAX_QUERY_LENGTH = 80;
+const MAX_ITEMS = 20;
+const MAX_QUANTITY = 999;
+
+const categoryIds = categories.map((category) => category.id);
+
+// TEMP: временное описание, заменить текстом пользователя (temp_executive/function2_description.md)
+export const DESCRIPTION_IS_TEMPORARY = true;
+const CALCULATE_TOTAL_DESCRIPTION =
+  "Считает ориентировочную сумму по списку товаров и количествам. " +
+  "Вызывай, когда спрашивают стоимость нескольких единиц или набора товаров; id товаров сначала получи из find_products. " +
+  "Не вызывай для вопроса о цене одной штуки и для вопросов не о товарах.";
+
+export const toolDefinitions = [
+  {
+    type: "function",
+    function: {
+      name: "find_products",
+      description:
+        "Ищет товары в каталоге KazMed по категории, максимальной цене и части названия; возвращает до 8 товаров с id и ценой. " +
+        "Вызывай, когда спрашивают, какие товары есть, сколько они стоят, или нужен id товара для расчёта. " +
+        "Не вызывай для вопросов не о товарах.",
+      parameters: {
+        type: "object",
+        properties: {
+          category: {
+            type: "string",
+            enum: categoryIds,
+            description: categories.map((category) => `${category.id}: ${category.name.ru}`).join("; "),
+          },
+          max_price: { type: "integer", minimum: 0, description: "Максимальная цена в тенге" },
+          query: {
+            type: "string",
+            maxLength: MAX_QUERY_LENGTH,
+            description: "Слово или часть названия в единственном числе, например «шприц»",
+          },
+        },
+        additionalProperties: false,
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "calculate_total",
+      description: CALCULATE_TOTAL_DESCRIPTION,
+      parameters: {
+        type: "object",
+        properties: {
+          items: {
+            type: "array",
+            minItems: 1,
+            maxItems: MAX_ITEMS,
+            items: {
+              type: "object",
+              properties: {
+                product_id: { type: "string", description: "id товара из find_products" },
+                quantity: { type: "integer", minimum: 1, maximum: MAX_QUANTITY },
+              },
+              required: ["product_id", "quantity"],
+              additionalProperties: false,
+            },
+          },
+        },
+        required: ["items"],
+        additionalProperties: false,
+      },
+    },
+  },
+];
+
+export interface ToolOutcome {
+  ok: boolean;
+  /** Строка для журнала вызовов */
+  summary: string;
+  /** То, что получает модель */
+  result: unknown;
+}
+
+function fail(error: string, details?: unknown): ToolOutcome {
+  return { ok: false, summary: error, result: details === undefined ? { error } : { error, details } };
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function extraKeys(value: Record<string, unknown>, allowed: string[]): string[] {
+  return Object.keys(value).filter((key) => !allowed.includes(key));
+}
+
+function normalize(text: string): string {
+  return text.toLowerCase().replaceAll("ё", "е").trim();
+}
+
+/** Грубая основа слова, чтобы «шприцы» находило «Шприц»: отрезает окончание у длинных слов. */
+function stem(word: string): string {
+  if (word.length >= 7) return word.slice(0, -2);
+  if (word.length >= 5) return word.slice(0, -1);
+  return word;
+}
+
+function findProducts(args: unknown, lang: Lang): ToolOutcome {
+  if (!isRecord(args)) return fail("аргументы должны быть объектом");
+  const extra = extraKeys(args, ["category", "max_price", "query"]);
+  if (extra.length > 0) return fail(`лишние аргументы: ${extra.join(", ")}`);
+
+  const { category, max_price: maxPrice, query } = args;
+  if (category !== undefined && !categoryIds.includes(category as CategoryId)) {
+    return fail(`неизвестная категория; допустимы: ${categoryIds.join(", ")}`);
+  }
+  if (maxPrice !== undefined && !(Number.isSafeInteger(maxPrice) && (maxPrice as number) >= 0)) {
+    return fail("max_price должен быть целым числом не меньше 0");
+  }
+  if (query !== undefined && (typeof query !== "string" || query.length > MAX_QUERY_LENGTH)) {
+    return fail(`query должен быть строкой не длиннее ${MAX_QUERY_LENGTH} символов`);
+  }
+
+  const filtered = products.filter(
+    (product) =>
+      (category === undefined || product.categoryId === category) &&
+      (maxPrice === undefined || product.price <= (maxPrice as number)),
+  );
+
+  let found = filtered;
+  const needle = normalize((query as string | undefined) ?? "");
+  if (needle) {
+    const names = (product: (typeof products)[number]) => Object.values(product.name).map(normalize);
+    found = filtered.filter((product) => names(product).some((name) => name.includes(needle)));
+    if (found.length === 0) {
+      // Запасной поиск: все основы слов запроса есть в названии на одном из языков
+      const stems = needle.split(/\s+/).map(stem);
+      found = filtered.filter((product) =>
+        names(product).some((name) => stems.every((part) => name.includes(part))),
+      );
+    }
+  }
+
+  return {
+    ok: true,
+    summary: `найдено ${found.length}`,
+    result: {
+      total_found: found.length,
+      products: found.slice(0, MAX_RESULTS).map((product) => ({
+        id: product.id,
+        name: product.name[lang],
+        category: product.categoryId,
+        price: product.price,
+      })),
+    },
+  };
+}
+
+function calculateTotal(args: unknown, lang: Lang): ToolOutcome {
+  if (!isRecord(args)) return fail("аргументы должны быть объектом");
+  const extra = extraKeys(args, ["items"]);
+  if (extra.length > 0) return fail(`лишние аргументы: ${extra.join(", ")}`);
+  const { items } = args;
+  if (!Array.isArray(items) || items.length < 1 || items.length > MAX_ITEMS) {
+    return fail(`items должен быть списком от 1 до ${MAX_ITEMS} строк`);
+  }
+
+  const invalid: { line: number; product_id: unknown; reason: string }[] = [];
+  const lines: (PriceLine & { name: string; demo?: true })[] = [];
+
+  items.forEach((item, index) => {
+    const reject = (reason: string) =>
+      invalid.push({ line: index + 1, product_id: isRecord(item) ? item.product_id : undefined, reason });
+
+    if (!isRecord(item)) return reject("строка должна быть объектом");
+    if (extraKeys(item, ["product_id", "quantity"]).length > 0) return reject("лишние поля в строке");
+    const { product_id: productId, quantity } = item;
+    const product = typeof productId === "string" ? getProduct(productId) : undefined;
+    if (!product) return reject("неизвестный product_id");
+    if (!Number.isInteger(quantity) || (quantity as number) < 1 || (quantity as number) > MAX_QUANTITY) {
+      return reject(`quantity должно быть целым от 1 до ${MAX_QUANTITY}`);
+    }
+
+    lines.push({
+      product_id: product.id,
+      name: product.name[lang],
+      categoryId: product.categoryId,
+      price: product.price,
+      quantity: quantity as number,
+      sum: product.price * (quantity as number),
+      ...(product.demoOnly ? { demo: true as const } : {}),
+    });
+  });
+
+  if (invalid.length > 0) {
+    return fail(`неверные строки: ${invalid.map((entry) => `${entry.line} (${entry.reason})`).join(", ")}`, invalid);
+  }
+
+  const subtotal = lines.reduce((acc, line) => acc + line.sum, 0);
+  const adjustments = applyPricingRules(lines, pricingRules);
+  const total = Math.max(0, adjustments.reduce((acc, adjustment) => acc + adjustment.amount, subtotal));
+  const rulesAreEmpty =
+    pricingRules.discounts.length === 0 && pricingRules.bonuses.length === 0 && pricingRules.delivery === null;
+
+  return {
+    ok: true,
+    summary: `итого ${formatPrice(total)}`,
+    result: {
+      lines: lines.map(({ categoryId: _categoryId, ...line }) => line),
+      adjustments,
+      subtotal,
+      total,
+      currency: "KZT",
+      note:
+        "Это ориентир витрины: поставка под заказ, условия и итог согласуются с продавцом" +
+        (rulesAreEmpty ? "; скидки, бонусы и доставка пока не рассчитываются." : "."),
+    },
+  };
+}
+
+/** Выполняет вызов модели. Любая ошибка возвращается модели, а не роняет запрос. */
+export function runTool(name: string, args: unknown, lang: Lang): ToolOutcome {
+  if (name === "find_products") return findProducts(args, lang);
+  if (name === "calculate_total") return calculateTotal(args, lang);
+  return fail("такой функции нет");
+}
