@@ -49,7 +49,7 @@ export const kk: Dictionary = {
   "common.close": "Жабу",
 
   "footer.note": "KazMed — оқу жобасы. Тауарлар мен бағалар көрсетілім үшін берілген.",
-  "footer.version": "Демо-каталог. Нұсқа 0.4 (бета)",
+  "footer.version": "Демо-каталог. Нұсқа 0.5 (бета)",
   "footer.repo": "GitHub репозиторийі",
 
   "home.title": "Қазақстанға арналған медициналық тауарлар мен жабдықтар",

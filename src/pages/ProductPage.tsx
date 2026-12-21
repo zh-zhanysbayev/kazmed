@@ -49,8 +49,8 @@ export function ProductPage() {
         </Card>
         <div className="flex flex-col items-start gap-4">
           {category && (
-            <span className={cn("inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-sm font-medium", style.chip)}>
-              <Icon className="size-5" aria-hidden="true" />
+            <span className={cn("inline-flex min-h-8 max-w-full items-center gap-1.5 rounded-full px-3 py-1 text-sm leading-tight font-medium", style.chip)}>
+              <Icon className="size-5 shrink-0" aria-hidden="true" />
               {l(category.name)}
             </span>
           )}

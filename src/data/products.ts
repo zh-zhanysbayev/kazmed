@@ -80,9 +80,9 @@ export const categories: Category[] = [
       en: "Imaging (CT/MRI)",
     },
     description: {
-      ru: "Томографы и УЗИ-аппараты для клиник.",
-      kk: "Клиникаларға арналған томографтар мен УДЗ аппараттары.",
-      en: "CT, MRI and ultrasound scanners for clinics.",
+      ru: "Томографы, рентген-аппараты и УЗИ-аппараты для клиник.",
+      kk: "Клиникаларға арналған томографтар, рентген және УДЗ аппараттары.",
+      en: "CT and MRI scanners, X-ray and ultrasound systems for clinics.",
     },
   },
   {

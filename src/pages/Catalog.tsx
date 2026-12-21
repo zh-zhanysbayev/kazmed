@@ -57,7 +57,7 @@ function Filters({ idPrefix, query, category, onChange, onReset }: FiltersProps)
           value={category === "" ? ALL : category}
           onValueChange={(v) => onChange("category", v === ALL ? "" : v)}
         >
-          <SelectTrigger id={`${idPrefix}-category`} className="h-10 w-full">
+          <SelectTrigger id={`${idPrefix}-category`} className="w-full text-left whitespace-normal data-[size=default]:h-auto data-[size=default]:min-h-10 *:data-[slot=select-value]:line-clamp-none">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -103,7 +103,7 @@ export function Catalog() {
         (needle === "" ||
           [...Object.values(p.name), ...Object.values(p.description)].some((s) => s.toLowerCase().includes(needle))),
     )
-    .sort((a, b) => l(a.name).localeCompare(l(b.name), lang));
+    .sort((a, b) => l(a.name).localeCompare(l(b.name), lang, { ignorePunctuation: true }));
 
   return (
     <div className="space-y-6">
@@ -147,11 +147,11 @@ export function Catalog() {
           </div>
         </aside>
 
-        <div>
+        <div className="@container">
           {filtered.length === 0 ? (
             <p className="text-muted-foreground">{t("catalog.empty")}</p>
           ) : (
-            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 @max-[27rem]:grid-cols-1 xl:grid-cols-3 2xl:grid-cols-4">
               {filtered.map((p, i) => (
                 <Reveal key={p.id} index={i} className="h-full">
                   <ProductCard product={p} />
