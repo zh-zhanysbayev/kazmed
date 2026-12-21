@@ -6,7 +6,8 @@
  * - праздники: Закон РК «О праздниках в Республике Казахстан» № 267-II, ст. 2 и 3 (ред. 11.06.2026
  *   № 306-VIII: День Конституции — 15 марта): https://adilet.zan.kz/rus/docs/Z010000267_
  * - там же ст. 5: при совпадении выходного и праздничного дней выходным становится следующий рабочий день.
- *   У персонала шестидневная неделя, поэтому выходной здесь только воскресенье.
+ *   Решение автора проекта (2026-12-21): персонал переносит выходной и за праздник в субботу, как при
+ *   пятидневной неделе, хотя обычные субботы у него рабочие.
  * - 7 января и первый день Курбан-айта — выходные без переноса: Трудовой кодекс РК № 414-V, ст. 84 п. 5:
  *   https://adilet.zan.kz/rus/docs/K1500000414
  * - дата Курбан-айта 2027 (16 мая, по наблюдению луны может сдвинуться на день): календарь ДУМК
@@ -35,7 +36,7 @@ const SATURDAY_HOURS = [10 * 60, 16 * 60] as const;
 
 const KURBAN_AIT = "Курбан-айт, первый день (по календарю ДУМК, возможен сдвиг на день)";
 
-/** Праздничные дни (ст. 2 и 3 закона): при совпадении с воскресеньем дают выходной позже */
+/** Праздничные дни (ст. 2 и 3 закона): при совпадении с субботой или воскресеньем дают выходной позже */
 const PUBLIC_HOLIDAYS: Record<string, string> = {
   "2027-01-01": "Новый год",
   "2027-01-02": "Новый год",
@@ -72,13 +73,15 @@ const addDays = (key: string, days: number) => new Date(dayStart(key) + days * D
 const weekdayOf = (key: string) => new Date(dayStart(key)).getUTCDay();
 const dayLabel = (key: string) => `${WEEKDAYS[weekdayOf(key)]}, ${key.slice(8)}.${key.slice(5, 7)}.${key.slice(0, 4)}`;
 
-/** Выходные за праздники, выпавшие на воскресенье: следующий день, который не праздник и не воскресенье */
+const isWeekend = (key: string) => weekdayOf(key) === 0 || weekdayOf(key) === 6;
+
+/** Выходные за праздники, выпавшие на субботу или воскресенье: следующий будний день без праздника */
 const SHIFTED_DAYS_OFF: Record<string, string> = {};
 for (const [date, name] of Object.entries(PUBLIC_HOLIDAYS)) {
-  if (weekdayOf(date) !== 0) continue;
+  if (!isWeekend(date)) continue;
   let next = addDays(date, 1);
-  while (next in PUBLIC_HOLIDAYS || next in SHIFTED_DAYS_OFF || weekdayOf(next) === 0) next = addDays(next, 1);
-  SHIFTED_DAYS_OFF[next] = `выходной вместо воскресенья (${name})`;
+  while (next in PUBLIC_HOLIDAYS || next in SHIFTED_DAYS_OFF || isWeekend(next)) next = addDays(next, 1);
+  SHIFTED_DAYS_OFF[next] = `выходной вместо ${weekdayOf(date) === 0 ? "воскресенья" : "субботы"} (${name})`;
 }
 
 interface Day {
