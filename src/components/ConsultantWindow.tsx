@@ -13,7 +13,7 @@ import {
   type StubType,
 } from "@/lib/consultant";
 import { staffPlaceholderContacts } from "@/data/contacts";
-import { formatPrice } from "@/lib/format";
+import { formatForeign, formatPrice } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 const examples: MessageKey[] = ["consult.example1", "consult.example2", "consult.example3"];
@@ -43,6 +43,10 @@ function summaryText(t: Translate, call: ConsultCall): string {
     return t("consult.found", { total: meta.total, count: meta.count });
   }
   if (meta?.total !== undefined && meta.lines !== undefined) {
+    if (meta.display) {
+      const converted = formatForeign(meta.display.total, meta.display.currency);
+      return t("consult.totalConverted", { total: formatPrice(meta.total), converted, lines: meta.lines });
+    }
     return t("consult.totalSummary", { total: formatPrice(meta.total), lines: meta.lines });
   }
   return call.summary;

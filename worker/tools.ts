@@ -5,8 +5,9 @@
 
 import { staffPlaceholderContacts } from "../src/data/contacts";
 import { categories, getProduct, products, type CategoryId } from "../src/data/products";
-import { formatPrice } from "../src/lib/format";
+import { formatForeign, formatPrice } from "../src/lib/format";
 import type { Lang } from "../src/i18n/lang";
+import { CURRENCIES, getRate, isStaleRate, toDisplay, type Currency } from "./currency";
 import {
   applyPricingRules,
   DELIVERY_MODES,
@@ -122,6 +123,12 @@ export const toolDefinitions = [
             enum: DELIVERY_MODES,
             description: "Способ доставки, только если покупатель его назвал: auto, rail (железная дорога), air",
           },
+          currency: {
+            type: "string",
+            enum: CURRENCIES,
+            description:
+              "Валюта показа итога, только если покупатель её назвал: KZT (тенге, по умолчанию), RUB (российский рубль), BYN (белорусский рубль), CNY (юань), USD (доллар США), TRY (турецкая лира); суммы в ней пересчитывает код и отдаёт в display",
+          },
         },
         required: ["items"],
         additionalProperties: false,
@@ -156,7 +163,7 @@ export const toolDefinitions = [
 /** Структурный итог вызова: из него интерфейс строит подпись на своём языке */
 export type CallMeta =
   | { count: number; total: number }
-  | { total: number; lines: number; demoRules?: true }
+  | { total: number; lines: number; demoRules?: true; display?: { currency: Currency; total: number } }
   | { hours: "open" | "closed" | "date" }
   | { error: true };
 
@@ -245,11 +252,14 @@ function findProducts(args: unknown, lang: Lang): ToolOutcome {
   };
 }
 
-function calculateTotal(args: unknown, lang: Lang): ToolOutcome {
+async function calculateTotal(args: unknown, lang: Lang): Promise<ToolOutcome> {
   if (!isRecord(args)) return fail("аргументы должны быть объектом");
-  const extra = extraKeys(args, ["items", "delivery_zone", "delivery_mode"]);
+  const extra = extraKeys(args, ["items", "delivery_zone", "delivery_mode", "currency"]);
   if (extra.length > 0) return fail(`лишние аргументы: ${extra.join(", ")}`);
-  const { items, delivery_zone: zone, delivery_mode: mode } = args;
+  const { items, delivery_zone: zone, delivery_mode: mode, currency = "KZT" } = args;
+  if (!CURRENCIES.includes(currency as Currency)) {
+    return fail(`неизвестная валюта; допустимы: ${CURRENCIES.join(", ")}`);
+  }
   if (zone !== undefined && !DELIVERY_ZONES.includes(zone as DeliveryZone)) {
     return fail(`неизвестная зона доставки; допустимы: ${DELIVERY_ZONES.join(", ")}`);
   }
@@ -297,14 +307,38 @@ function calculateTotal(args: unknown, lang: Lang): ToolOutcome {
   });
   const demoRules = [...priced.adjustments, ...priced.bonuses].some((entry) => entry.demo);
 
+  // Для тенге курс не запрашивается. Без курса остаётся сумма в тенге и предупреждение.
+  let display: ReturnType<typeof toDisplay> | undefined;
+  if (currency !== "KZT") {
+    const code = currency as Exclude<Currency, "KZT">;
+    const now = new Date();
+    const rate = await getRate(code, now);
+    if (!rate) priced.warnings.push("курс недоступен, сумма в тенге");
+    else {
+      display = toDisplay(code, rate, { lines, ...priced });
+      if (isStaleRate(rate.date, now)) {
+        priced.warnings.push(`Курс НБ РК на ${rate.date} старше двух суток: пересчёт может быть неактуален.`);
+      }
+      priced.note +=
+        ` Пересчёт в ${code} ориентировочный, по официальному курсу НБ РК на дату ${rate.date};` +
+        " итоговая сумма и валюта оплаты уточняются у продавца.";
+    }
+  }
+
   return {
     ok: true,
-    summary: `итого ${formatPrice(priced.total)}`,
-    meta: { total: priced.total, lines: lines.length, ...(demoRules ? { demoRules: true as const } : {}) },
+    summary: `итого ${formatPrice(priced.total)}${display ? `, ≈ ${formatForeign(display.total, display.currency)}` : ""}`,
+    meta: {
+      total: priced.total,
+      lines: lines.length,
+      ...(demoRules ? { demoRules: true as const } : {}),
+      ...(display ? { display: { currency: display.currency, total: display.total } } : {}),
+    },
     result: {
       lines: lines.map(({ categoryId: _categoryId, ...line }) => line),
       ...priced,
       currency: "KZT",
+      ...(display ? { display } : {}),
     },
   };
 }
@@ -340,7 +374,12 @@ function workingHours(args: unknown, clientTz: string | undefined): ToolOutcome 
 }
 
 /** Выполняет вызов модели. Любая ошибка возвращается модели, а не роняет запрос. */
-export function runTool(name: string, args: unknown, lang: Lang, clientTz?: string): ToolOutcome {
+export async function runTool(
+  name: string,
+  args: unknown,
+  lang: Lang,
+  clientTz?: string,
+): Promise<ToolOutcome> {
   if (name === "find_products") return findProducts(args, lang);
   if (name === "calculate_total") return calculateTotal(args, lang);
   if (name === "get_working_hours") return workingHours(args, clientTz);

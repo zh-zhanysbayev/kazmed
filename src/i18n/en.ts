@@ -48,7 +48,7 @@ export const en: Dictionary = {
   "common.close": "Close",
 
   "footer.note": "KazMed is a study project. Products and prices are for demonstration only.",
-  "footer.version": "Demo catalog. Version 0.8 (beta)",
+  "footer.version": "Demo catalog. Version 0.9 (beta)",
   "footer.repo": "GitHub repository",
 
   "consult.open": "Consultant",
@@ -74,6 +74,7 @@ export const en: Dictionary = {
   "consult.failed": "Error",
   "consult.found": "Found: {total}, passed to the consultant: {count}",
   "consult.totalSummary": "Total: {total}, lines: {lines}",
+  "consult.totalConverted": "Total: {total} (≈ {converted} at the National Bank of Kazakhstan rate), lines: {lines}",
   "consult.rejected": "The call was rejected by validation",
   // На вычитку
   "consult.demoRules": "Demonstration rules applied (volume discount, set gift): these are not real offers.",

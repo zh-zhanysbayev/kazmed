@@ -51,7 +51,7 @@ export const ru = {
   "common.close": "Закрыть",
 
   "footer.note": "KazMed — учебный проект. Товары и цены демонстрационные.",
-  "footer.version": "Демо-каталог. Версия 0.8 (бета)",
+  "footer.version": "Демо-каталог. Версия 0.9 (бета)",
   "footer.repo": "Репозиторий на GitHub",
 
   "consult.open": "Консультант",
@@ -77,6 +77,7 @@ export const ru = {
   "consult.failed": "Ошибка",
   "consult.found": "Найдено: {total}, передано консультанту: {count}",
   "consult.totalSummary": "Итого: {total}, позиций: {lines}",
+  "consult.totalConverted": "Итого: {total} (≈ {converted} по курсу НБ РК), позиций: {lines}",
   "consult.rejected": "Вызов отклонён проверкой",
   "consult.demoRules": "Учтены демонстрационные правила (скидка за объём, подарок за набор): это не действующие условия.",
   "consult.hours.open": "Персонал в это время работает",

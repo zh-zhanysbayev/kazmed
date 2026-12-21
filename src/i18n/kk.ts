@@ -49,7 +49,7 @@ export const kk: Dictionary = {
   "common.close": "Жабу",
 
   "footer.note": "KazMed — оқу жобасы. Тауарлар мен бағалар көрсетілім үшін берілген.",
-  "footer.version": "Демо-каталог. Нұсқа 0.8 (бета)",
+  "footer.version": "Демо-каталог. Нұсқа 0.9 (бета)",
   "footer.repo": "GitHub репозиторийі",
 
   "consult.open": "Кеңесші",
@@ -75,6 +75,7 @@ export const kk: Dictionary = {
   "consult.failed": "Қате",
   "consult.found": "Табылды: {total}, кеңесшіге берілді: {count}",
   "consult.totalSummary": "Жиыны: {total}, позиция саны: {lines}",
+  "consult.totalConverted": "Жиыны: {total} (ҚР ҰБ бағамы бойынша ≈ {converted}), позиция саны: {lines}",
   "consult.rejected": "Шақыру тексеруден өтпеді",
   // На вычитку: не проверено носителем языка
   "consult.demoRules": "Демонстрациялық ережелер ескерілді (көлем жеңілдігі, жинақ үшін сыйлық): бұл қолданыстағы шарттар емес.",

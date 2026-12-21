@@ -14,7 +14,7 @@ export interface ConsultCall {
   arguments: unknown;
   ok: boolean;
   summary: string;
-  meta?: { count?: number; total?: number; lines?: number; demoRules?: boolean; hours?: "open" | "closed" | "date"; error?: boolean };
+  meta?: { count?: number; total?: number; lines?: number; demoRules?: boolean; display?: { currency: string; total: number }; hours?: "open" | "closed" | "date"; error?: boolean };
 }
 
 export interface ConsultResult {
