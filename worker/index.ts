@@ -3,7 +3,14 @@
  */
 
 import type { Lang } from "../src/i18n/lang";
-import { parseArguments, parseMarkupCalls, TOOL_MARKUP, type ArgsKind, type ParsedArgs } from "./model-output";
+import {
+  parseArguments,
+  parseMarkupCalls,
+  stripChannelMarkup,
+  TOOL_MARKUP,
+  type ArgsKind,
+  type ParsedArgs,
+} from "./model-output";
 import { runTool, toolDefinitions, type CallMeta } from "./tools";
 
 const MODEL = "@cf/google/gemma-4-26b-a4b-it";
@@ -241,7 +248,7 @@ async function consult(
     // Последнее обращение только для ответа: функции уже вызывать нельзя
     const allowTools = step < MAX_MODEL_CALLS;
     const message = await askModel(env, model, messages, allowTools, Math.min(MODEL_TIMEOUT_MS, left));
-    const content = message.content ?? "";
+    const content = stripChannelMarkup(message.content ?? "");
     const markup = TOOL_MARKUP.test(content);
     const parsed = allowTools ? requestedCalls(message, step) : [];
 

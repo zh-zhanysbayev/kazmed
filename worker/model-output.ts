@@ -13,6 +13,18 @@ export interface ParsedArgs {
 /** Служебная разметка вызова функции, которую модель иногда присылает вместо ответа */
 export const TOOL_MARKUP = /<\|tool_call|tool_call\|?>|<\|"\|>|\bcall:\s*\w+\s*\{/;
 
+/**
+ * Метки каналов модели, которые попадают в текст ответа. Блок «<|channel>…<channel|>» с черновиком убирается
+ * целиком; одиночная метка убирается вместе с названием канала ([], thought или слово на отдельной строке).
+ * Если после этого ничего не осталось, ответ считается пустым.
+ */
+export function stripChannelMarkup(content: string): string {
+  return content
+    .replace(/<\|channel>[\s\S]*?<channel\|>/g, "")
+    .replace(/<\|channel>(?:[ \t]*(?:\[\]|thought\b|[A-Za-z_]*[ \t]*\r?\n))?/g, "")
+    .replace(/<channel\|>/g, "");
+}
+
 /** Кавычка строки внутри разметки */
 const MARKUP_QUOTE = '<|"|>';
 
