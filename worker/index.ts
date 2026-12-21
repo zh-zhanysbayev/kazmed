@@ -26,7 +26,8 @@ const SYSTEM_PROMPT = [
 interface ToolCall {
   id: string;
   type: "function";
-  function: { name: string; arguments: string };
+  /** Должно быть JSON-строкой, но модель присылает и объект, и обрывок, и пустоту */
+  function: { name: string; arguments: unknown };
 }
 
 interface ModelMessage {
@@ -141,16 +142,30 @@ async function askModel(env: Env, messages: unknown[], allowTools: boolean): Pro
   }
 }
 
-function parseArguments(raw: unknown): { value: unknown; valid: boolean } {
-  if (typeof raw !== "string") return { value: raw, valid: true };
-  try {
-    return { value: JSON.parse(raw), valid: true };
-  } catch {
-    return { value: raw, valid: false };
+type ArgsKind = "object" | "json-string" | "invalid";
+
+/** Аргументы вызова должны быть JSON-объектом: готовым или в виде строки. Для invalid value — то, что прислала модель. */
+function parseArguments(raw: unknown): { value: unknown; kind: ArgsKind } {
+  const isObject = (value: unknown) => typeof value === "object" && value !== null && !Array.isArray(value);
+  if (isObject(raw)) return { value: raw, kind: "object" };
+  if (typeof raw === "string") {
+    try {
+      const value: unknown = JSON.parse(raw);
+      if (isObject(value)) return { value, kind: "json-string" };
+    } catch {
+      // оборванный или пустой JSON
+    }
   }
+  return { value: raw ?? null, kind: "invalid" };
 }
 
-async function consult(env: Env, question: string, lang: Lang, calls: CallLogEntry[]): Promise<string> {
+async function consult(
+  env: Env,
+  question: string,
+  lang: Lang,
+  calls: CallLogEntry[],
+  argsKinds: ArgsKind[],
+): Promise<string> {
   const messages: unknown[] = [
     { role: "system", content: SYSTEM_PROMPT },
     { role: "user", content: question },
@@ -167,20 +182,42 @@ async function consult(env: Env, question: string, lang: Lang, calls: CallLogEnt
       return answer;
     }
 
-    messages.push({ role: "assistant", content: message.content ?? "", tool_calls: toolCalls });
-    for (const toolCall of toolCalls) {
+    const parsed = toolCalls.map((toolCall) => ({ toolCall, args: parseArguments(toolCall.function.arguments) }));
+    // Модели возвращается не её сообщение как есть, а собранное заново:
+    // Workers AI отклоняет обращение, если arguments не JSON-строка
+    messages.push({
+      role: "assistant",
+      content: message.content ?? "",
+      tool_calls: parsed.map(({ toolCall, args }) => ({
+        id: toolCall.id,
+        type: "function",
+        function: {
+          name: toolCall.function.name,
+          arguments: args.kind === "invalid" ? "{}" : JSON.stringify(args.value),
+        },
+      })),
+    });
+    for (const { toolCall, args } of parsed) {
       const { name } = toolCall.function;
-      const args = parseArguments(toolCall.function.arguments);
-      const reject = (error: string) => ({ ok: false, summary: error, meta: { error: true as const }, result: { error } });
+      const reject = (summary: string, error = summary) => ({
+        ok: false,
+        summary,
+        meta: { error: true as const },
+        result: { error },
+      });
       let outcome;
       if (calls.length >= MAX_TOOL_CALLS) {
         outcome = reject("слишком много вызовов");
-      } else if (!args.valid) {
-        outcome = reject("аргументы не являются JSON");
+      } else if (args.kind === "invalid") {
+        outcome = reject(
+          "некорректные аргументы вызова",
+          "аргументы не распознаны: повтори вызов с корректными аргументами или ответь без функции",
+        );
       } else {
         outcome = runTool(name, args.value, lang);
       }
       calls.push({ name, arguments: args.value, ok: outcome.ok, summary: outcome.summary, meta: outcome.meta });
+      argsKinds.push(args.kind);
       messages.push({ role: "tool", tool_call_id: toolCall.id, content: JSON.stringify(outcome.result) });
     }
   }
@@ -205,7 +242,8 @@ async function handleConsult(request: Request, env: Env, url: URL): Promise<Resp
   const { question, lang } = input;
   const started = Date.now();
   const calls: CallLogEntry[] = [];
-  // Текст вопроса в журнал не пишется: только длина, язык, имена функций и время
+  const argsKinds: ArgsKind[] = [];
+  // Текст вопроса в журнал не пишется: только длина, язык, имена функций, вид аргументов и время
   const log = (status: number, extra: Record<string, unknown> = {}) =>
     console.log(
       JSON.stringify({
@@ -214,13 +252,14 @@ async function handleConsult(request: Request, env: Env, url: URL): Promise<Resp
         lang,
         length: question.length,
         calls: calls.map((call) => call.name),
+        argsKind: argsKinds,
         ms: Date.now() - started,
         ...extra,
       }),
     );
 
   try {
-    const answer = await consult(env, question, lang, calls);
+    const answer = await consult(env, question, lang, calls, argsKinds);
     log(200);
     return json({ answer, calls, model: MODEL, ms: Date.now() - started });
   } catch (error) {
