@@ -12,6 +12,7 @@ import {
   type ConsultResult,
   type StubType,
 } from "@/lib/consultant";
+import { staffPlaceholderContacts } from "@/data/contacts";
 import { formatPrice } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -138,7 +139,7 @@ function Entry({
     return (
       <div data-stub="" className="rounded-lg border bg-muted px-3 py-2">
         <p className="font-medium">{t(label)}</p>
-        <p>{t("consult.stub")}</p>
+        <p>{t("consult.stub", staffPlaceholderContacts)}</p>
       </div>
     );
   }
@@ -172,7 +173,7 @@ function Entry({
 /** Что озвучить экранному читалке о последней записи (сам журнал целиком не читается) */
 function announcement(t: Translate, entry: ChatEntry | undefined): string {
   if (!entry) return "";
-  if (entry.type === "stub") return t("consult.stub");
+  if (entry.type === "stub") return t("consult.stub", staffPlaceholderContacts);
   if (entry.type === "help") return t("consult.hint");
   if (entry.result) return entry.result.answer;
   if (entry.error) return errorText(t, entry.error);

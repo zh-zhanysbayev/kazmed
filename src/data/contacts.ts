@@ -15,6 +15,12 @@ export interface Contact {
   qr?: string;
 }
 
+/**
+ * ВРЕМЕННЫЕ контакты персонала (заглушка): значения назвал автор проекта 2026-12-21, их работа не проверялась.
+ * Показываются только в консультанте, всегда с пометкой «заглушка». Заменить настоящими каналами.
+ */
+export const staffPlaceholderContacts = { email: "sales@kazmed.kz", whatsapp: "+7 777 111 22 33" };
+
 export const contacts: Contact[] = [
   { id: "github", label: "GitHub", url: "https://github.com/zh-zhanysbayev/kazmed" },
   { id: "telegram", label: "Telegram" }, // позже: ссылка на бота

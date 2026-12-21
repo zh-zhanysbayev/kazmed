@@ -3,6 +3,7 @@
  * деньги и числа считает код.
  */
 
+import { staffPlaceholderContacts } from "../src/data/contacts";
 import { categories, getProduct, products, type CategoryId } from "../src/data/products";
 import { formatPrice } from "../src/lib/format";
 import type { Lang } from "../src/i18n/lang";
@@ -321,7 +322,16 @@ function workingHours(args: unknown, clientTz: string | undefined): ToolOutcome 
     ok: true,
     summary: { date: "график на дату", open: "персонал работает", closed: "персонал не работает" }[state],
     meta: { hours: state },
-    result,
+    result: {
+      ...result,
+      // Контакты даёт только код: модель не должна называть свои
+      staff_channels:
+        `${result.staff_channels}. Временные контакты (заглушка), куда можно оставить вопрос: ` +
+        `почта ${staffPlaceholderContacts.email}, WhatsApp ${staffPlaceholderContacts.whatsapp}; ответ не гарантирован`,
+      note:
+        `${result.note} Если покупатель хочет связаться с персоналом или оставить вопрос, ` +
+        "передай staff_channels вместе с пометкой о заглушке; других контактов не называй.",
+    },
   };
 }
 
