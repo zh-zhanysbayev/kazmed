@@ -200,6 +200,66 @@ function stem(word: string): string {
   return word;
 }
 
+/** Казахские буквы без диакритики (ә→а, қ→к, ө→о, і→и…): «автокөлік» и «автокоlик» ищутся одинаково; дефис и «/» считаются пробелом */
+function fold(text: string): string {
+  const letters: Record<string, string> = { ә: "а", ғ: "г", қ: "к", ң: "н", ө: "о", ұ: "у", ү: "у", һ: "х", і: "и" };
+  return normalize(text)
+    .replace(/[әғқңөұүһі]/g, (c) => letters[c])
+    .replace(/[-–—_/]+/g, " ")
+    .replace(/\s+/g, " ");
+}
+
+/** Служебные слова запроса («аптечка для автомобиля», «car for kids»): мешают сопоставлению основ, поэтому в третьей попытке их пропускают */
+const STOP_WORDS = new Set(
+  [
+    "для", "на", "и", "в", "с", "из", "по", "от", "к", "у", "о", "за", "без", "под", "при", "что", "есть",
+    "үшін", "арналған", "не", "бар", "ба", "бе", "ма", "ме", "және",
+    "for", "the", "a", "an", "of", "with", "and", "to", "in", "is", "are", "do", "you", "have",
+  ].map(fold),
+);
+
+/**
+ * Слова клиента, которых нет в названиях каталога, и слова каталога, к которым их приводит поиск (всё после fold).
+ * Казахское «автокөлік», «көлік» и русское «машина» — это «автомобиль»/car в названиях; каталог их не содержит.
+ * Слово клиента подходит, если оно начинается с одного из `user` (у коротких слов — совпадает целиком).
+ */
+const SEARCH_SYNONYMS: { user: string[]; catalog: string[] }[] = [
+  {
+    user: ["автокөлік", "көлік", "автомашина", "машина", "автомобиль", "car", "vehicle"].map(fold),
+    catalog: ["автомобил", "car"],
+  },
+];
+
+function synonymTerms(token: string): string[] {
+  const out: string[] = [];
+  for (const group of SEARCH_SYNONYMS) {
+    if (group.user.some((word) => (word.length <= 3 ? token === word : token.startsWith(word.length > 5 ? word.slice(0, -1) : word)))) {
+      out.push(...group.catalog);
+    }
+  }
+  return out;
+}
+
+/** Третья попытка (когда обычный и запасной поиск пусты): казахские буквы, служебные слова, синонимы. Каждое слово запроса должно найтись в названии. */
+function foldedSearch(needle: string, names: (product: (typeof products)[number]) => string[], filtered: typeof products) {
+  const tokens = fold(needle)
+    .split(" ")
+    .filter((token) => token && !STOP_WORDS.has(token));
+  if (tokens.length === 0) return [];
+  return filtered.filter((product) => {
+    const text = names(product).map(fold);
+    return tokens.every((token) => {
+      // Основа слова должна совпасть с началом слова названия (а не с серединой: «көмек» не найдёт «глюкометр»);
+      // слово короче четырёх букв (и такое слово каталога, как car) совпадает только целиком
+      const stemmed = token.length < 4 ? token : stem(token);
+      const terms = [stemmed, ...synonymTerms(token)];
+      return text.some((name) =>
+        name.split(" ").some((word) => terms.some((term) => (term.length < 4 ? word === term : word.startsWith(term)))),
+      );
+    });
+  });
+}
+
 function findProducts(args: unknown, lang: Lang): ToolOutcome {
   if (!isRecord(args)) return fail("аргументы должны быть объектом");
   const extra = extraKeys(args, ["category", "max_price", "query"]);
@@ -234,6 +294,7 @@ function findProducts(args: unknown, lang: Lang): ToolOutcome {
         names(product).some((name) => stems.every((part) => name.includes(part))),
       );
     }
+    if (found.length === 0) found = foldedSearch(needle, names, filtered);
   }
 
   return {
