@@ -280,11 +280,16 @@ async function consult(
 
   const deadline = Date.now() + CHAIN_TIMEOUT_MS;
 
-  for (let step = 1; step <= MAX_MODEL_CALLS; step++) {
+  // Углубление поиска добавляет ещё одно обращение, но не время: общий предел 28 с остаётся
+  let limit = MAX_MODEL_CALLS;
+  /** Поиск уже возвращал 0 товаров: следующий пустой поиск — это уже пустой повтор */
+  let emptySeen = false;
+
+  for (let step = 1; step <= limit; step++) {
     const left = deadline - Date.now();
     if (left <= 0) throw new Error("model_timeout");
     // Последнее обращение только для ответа: функции уже вызывать нельзя
-    const allowTools = step < MAX_MODEL_CALLS;
+    const allowTools = step < limit;
     const message = await askModel(env, model, messages, allowTools, Math.min(MODEL_TIMEOUT_MS, left));
     const content = stripChannelMarkup(message.content ?? "");
     const markup = TOOL_MARKUP.test(content);
@@ -292,7 +297,16 @@ async function consult(
 
     if (parsed.length === 0) {
       const answer = content.trim();
-      if (answer && !markup) return answer;
+      if (answer && !markup) {
+        // Поиск был пуст, а модель ответила без повтора: один раз просим перечитать вопрос и свой ответ
+        if (emptySeen && !trace.deepened && allowTools) {
+          trace.deepened = true;
+          limit += 1;
+          messages.push({ role: "assistant", content: answer }, { role: "user", content: DEEPEN_INSTRUCTION });
+          continue;
+        }
+        return answer;
+      }
       // Пустой ответ или неразобранная разметка: один повтор в рамках тех же 3 обращений и 28 с
       if (trace.retry || !allowTools) throw new Error("model_bad_output");
       trace.retry = markup ? "markup" : "empty";
@@ -343,22 +357,18 @@ async function consult(
       });
     }
 
-    // Углубление поиска: если поиск пуст, один повтор на запрос (не цикл) в тех же 3 обращениях и 28 с.
+    // Пустой поиск и повтор: повтор один на запрос (его делает модель сама или после инструкции выше).
     // Повтор тоже пуст — честный ответ кодом, без обращения к модели и без обещаний персоналу.
-    // Пустым считается шаг, где поиск был и все поиски шага вернули 0 товаров
+    // Пустым считается шаг, где поиск был и все поиски шага вернули 0 товаров.
     const allEmpty = toolMessages.some((message) => message.search) && toolMessages.every((m) => !m.search || m.emptySearch);
-    const deepen = allEmpty && !trace.deepened && step <= MAX_MODEL_CALLS - 2;
-    if (allEmpty && trace.deepened) {
+    if (allEmpty && emptySeen) {
       trace.notFound = true;
       return NOT_FOUND_ANSWER[lang];
     }
-    if (deepen) trace.deepened = true;
+    if (allEmpty) emptySeen = true;
+    else if (toolMessages.some((message) => message.search)) emptySeen = false;
     for (const message of toolMessages) {
-      const result =
-        deepen && message.emptySearch && isRecord(message.result)
-          ? { ...message.result, instruction: DEEPEN_INSTRUCTION }
-          : message.result;
-      messages.push({ role: "tool", tool_call_id: message.id, content: JSON.stringify(result) });
+      messages.push({ role: "tool", tool_call_id: message.id, content: JSON.stringify(message.result) });
     }
   }
 
