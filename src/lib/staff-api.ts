@@ -1,0 +1,103 @@
+/** Клиент API кабинета персонала (/api/staff/*). Сессия — HttpOnly-кука, в коде страницы токенов нет. */
+
+export type StaffStatus = "new" | "in_progress" | "done" | "rejected";
+export const STAFF_STATUSES: StaffStatus[] = ["new", "in_progress", "done", "rejected"];
+export const MAX_STAFF_NOTE = 500;
+
+export interface StaffMe {
+  email: string;
+  role: string;
+}
+
+export interface ListItem {
+  public_id: string;
+  created_at: string;
+  status: StaffStatus;
+  priority: number;
+  contact_method: string;
+  name: string | null;
+  items_count: number;
+  total_kzt: number;
+  note_start: string;
+  note_truncated: boolean;
+}
+
+export interface ListResult {
+  page: number;
+  page_size: number;
+  total: number;
+  has_more: boolean;
+  requests: ListItem[];
+}
+
+export interface RequestCard {
+  request: {
+    public_id: string;
+    created_at: string;
+    status: StaffStatus;
+    priority: number;
+    source: string;
+    contact_method: string;
+    contact_value: string;
+    name: string | null;
+    lang: string;
+    currency: string;
+    note: string | null;
+    context: string[];
+    consent_at: string;
+    consent_version: string;
+  };
+  items: { product_id: string; name: string; qty: number; unit_price_kzt: number; line_total_kzt: number }[];
+  total_kzt: number;
+  events: { at: string; actor: string; type: string; note: string | null }[];
+}
+
+export type ApiResult<T> = { ok: true; data: T } | { ok: false; status: number; error: string };
+
+async function call<T>(path: string, init?: RequestInit): Promise<ApiResult<T>> {
+  try {
+    const response = await fetch(path, { credentials: "same-origin", ...init });
+    const body = (await response.json().catch(() => null)) as (Record<string, unknown> & { ok?: boolean; error?: string }) | null;
+    if (!response.ok || !body || body.ok !== true) {
+      return { ok: false, status: response.status, error: typeof body?.error === "string" ? body.error : "failed" };
+    }
+    return { ok: true, data: body as T };
+  } catch {
+    return { ok: false, status: 0, error: "network" };
+  }
+}
+
+function post<T>(path: string, body: unknown): Promise<ApiResult<T>> {
+  return call<T>(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+}
+
+export const staffApi = {
+  me: () => call<StaffMe>("/api/staff/me"),
+  list: (status: StaffStatus | "", includeSmoke: boolean, page: number) =>
+    call<ListResult>(`/api/staff/requests?status=${status}&include_smoke=${includeSmoke ? 1 : 0}&page=${page}`),
+  card: (publicId: string) => call<RequestCard>(`/api/staff/requests/${encodeURIComponent(publicId)}`),
+  setStatus: (publicId: string, status: StaffStatus) =>
+    post<{ status: StaffStatus }>(`/api/staff/requests/${encodeURIComponent(publicId)}/status`, { status }),
+  addNote: (publicId: string, note: string) => post<object>(`/api/staff/requests/${encodeURIComponent(publicId)}/note`, { note }),
+  logout: () => post<object>("/api/staff/auth/logout", {}),
+};
+
+const money = new Intl.NumberFormat("ru-RU");
+
+export function formatKzt(value: number): string {
+  return `${money.format(value)} ₸`;
+}
+
+/** Время для сотрудников: часовой пояс Казахстана (Алматы) */
+export function formatTime(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return iso;
+  return date.toLocaleString("ru-RU", {
+    timeZone: "Asia/Almaty",
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}

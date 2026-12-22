@@ -1,6 +1,7 @@
 /**
  * Воркер KazMed: POST /api/consult (консультант с тремя функциями), GET /api/rates (курсы НБ РК для сайта),
- * POST /api/request (запрос к персоналу, база D1; worker/request.ts).
+ * POST /api/request (запрос к персоналу, база D1; worker/request.ts),
+ * /api/staff/* (вход персонала через Google и API кабинета; worker/staff-auth.ts, worker/staff.ts) и страница /staff.
  * Остальные адреса отдаёт статика.
  */
 
@@ -9,7 +10,9 @@ import type { Lang } from "../src/i18n/lang";
 import { buildSystemPrompt } from "./catalog-hint";
 import { DEEPEN_INSTRUCTION, NOT_FOUND_ANSWER, pickCards } from "./cards";
 import { getSiteRates } from "./currency";
+import { isOwnSite } from "./origin";
 import { handleStaffRequest } from "./request";
+import { handleStaff } from "./staff-routes";
 import {
   parseArguments,
   parseMarkupCalls,
@@ -80,32 +83,11 @@ function json(body: unknown, status = 200, headers: Record<string, string> = {})
   return Response.json(body, { status, headers: { "Cache-Control": "no-store", ...headers } });
 }
 
-function isLocalHost(hostname: string): boolean {
-  return hostname === "localhost" || hostname === "127.0.0.1" || hostname === "[::1]";
-}
-
 /** Подмена модели для локального сравнения. На других хостах параметр не читается. */
 function pickModel(url: URL): string {
   if (url.hostname !== "localhost" && url.hostname !== "127.0.0.1") return MODEL;
   const requested = url.searchParams.get("model");
   return requested !== null && LOCAL_MODELS.includes(requested) ? requested : MODEL;
-}
-
-/**
- * Запросы только со своего сайта. Защищает от чужих страниц в браузере;
- * скрипт может подделать заголовки, для него есть лимит частоты.
- */
-function isOwnSite(request: Request, url: URL): boolean {
-  const origin = request.headers.get("Origin");
-  const local = isLocalHost(url.hostname);
-  if (origin !== null) {
-    if (origin === url.origin) return true;
-    // В локальной разработке разрешён любой порт localhost
-    return local && URL.canParse(origin) && isLocalHost(new URL(origin).hostname);
-  }
-  const fetchSite = request.headers.get("Sec-Fetch-Site");
-  if (fetchSite !== null) return fetchSite === "same-origin";
-  return local;
 }
 
 /** Запасной счётчик, если биндинга нет. Слабый: живёт в памяти одного экземпляра воркера. */
@@ -466,6 +448,8 @@ export default {
     if (url.pathname === "/api/consult") return handleConsult(request, env, url);
     if (url.pathname === "/api/rates") return handleRates(request);
     if (url.pathname === "/api/request") return handleStaffRequest(request, env, url, { isOwnSite });
+    const staff = await handleStaff(request, env, url, { isOwnSite });
+    if (staff) return staff;
     if (url.pathname.startsWith("/api/")) return json({ error: "Не найдено" }, 404);
     // Всё остальное — статика; для неизвестных адресов отдаётся index.html (SPA)
     return env.ASSETS.fetch(request);
