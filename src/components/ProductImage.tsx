@@ -3,7 +3,16 @@ import type { Product } from "@/data/products";
 import { getCategoryStyle } from "@/lib/category-style";
 import { cn } from "@/lib/utils";
 
-export function ProductImage({ product, className }: { product: Product; className?: string }) {
+export function ProductImage({
+  product,
+  className,
+  src,
+}: {
+  product: Product;
+  className?: string;
+  /** Другое фото этого товара (миниатюры на странице товара); по умолчанию главное */
+  src?: string | null;
+}) {
   const { t, l } = useI18n();
   if (product.image === null) {
     const style = getCategoryStyle(product.categoryId);
@@ -28,7 +37,7 @@ export function ProductImage({ product, className }: { product: Product; classNa
   }
   return (
     <img
-      src={product.image}
+      src={src ?? product.image}
       alt={l(product.name)}
       width={1200}
       height={900}

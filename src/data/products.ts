@@ -28,6 +28,8 @@ export interface Product {
   description: Localized;
   /** Путь к фото или null, пока настоящего фото нет */
   image: string | null;
+  /** Дополнительные фото (после главного), если они есть; показываются миниатюрами на странице товара */
+  images?: string[];
   /** Демо-карточка: товар не продаётся, в корзину не добавляется */
   demoOnly?: boolean;
 }
@@ -458,7 +460,23 @@ export const products: Product[] = [
       kk: "Электрокардиограмма жазуға арналған тасымалданатын құрал.",
       en: "Portable device for recording an electrocardiogram.",
     },
-    image: null,
+    image: "/products/ecg-portable.webp",
+  },
+  {
+    id: "ecg-home",
+    name: {
+      ru: "ЭКГ-монитор для дома",
+      kk: "Үйге арналған ЭКГ-монитор",
+      en: "Home ECG monitor",
+    },
+    categoryId: "diagnostics",
+    price: 390000,
+    description: {
+      ru: "Настольный монитор для записи электрокардиограммы дома: цветной экран, кабель отведений с тремя электродами, USB-кабель и жёсткий кейс.",
+      kk: "Үйде электрокардиограмма жазуға арналған үстел үсті монитор: түсті экран, үш электродты тарамдар кабелі, USB-кабель және қатты кейс.",
+      en: "Tabletop monitor for recording an electrocardiogram at home: colour screen, lead cable with three electrodes, USB cable and a hard case.",
+    },
+    image: "/products/ecg-home.webp",
   },
   {
     id: "nebulizer",
@@ -522,7 +540,7 @@ export const products: Product[] = [
       kk: "Тері трансиллюминаторы; демонстрациялық каталогтағы позиция.",
       en: "Skin transilluminator; a demo catalog item.",
     },
-    image: null,
+    image: "/products/skin-transilluminator-ledx.webp",
   },
   {
     id: "autoclave-benchtop",
@@ -682,7 +700,8 @@ export const products: Product[] = [
       kk: "Жүріп-тұруға арналған тірек жақтау.",
       en: "Support frame for moving around.",
     },
-    image: null,
+    image: "/products/walker.webp",
+    images: ["/products/walker-2.webp"],
   },
   {
     id: "mattress-antidecubitus",
@@ -842,7 +861,8 @@ export const products: Product[] = [
       kk: "Бұрап тартатын тетігі бар қан тоқтатқыш турникет.",
       en: "Tourniquet with a windlass for tightening.",
     },
-    image: null,
+    image: "/products/tourniquet-tactical.webp",
+    images: ["/products/tourniquet-tactical-2.webp"],
   },
   {
     id: "hemostat-calok-b",

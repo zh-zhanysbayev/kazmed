@@ -1,14 +1,13 @@
 import { Link, useParams } from "react-router";
 import { ArrowLeft, ShoppingCart } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { useI18n } from "@/i18n";
 import { getCategory, getProduct } from "@/data/products";
 import { getCategoryStyle } from "@/lib/category-style";
 import { useCurrency } from "@/lib/currency";
 import { cn } from "@/lib/utils";
 import { useCart } from "@/lib/cart";
-import { ProductImage } from "@/components/ProductImage";
+import { ProductGallery } from "@/components/ProductGallery";
 import { DemoBadge, DisabledCartButton } from "@/components/DemoOnly";
 
 export function ProductPage() {
@@ -45,9 +44,7 @@ export function ProductPage() {
         </Link>
       </Button>
       <div className="grid gap-8 md:grid-cols-2">
-        <Card className="gap-0 py-0">
-          <ProductImage product={product} />
-        </Card>
+        <ProductGallery key={product.id} product={product} />
         <div className="flex flex-col items-start gap-4">
           {category && (
             <span className={cn("inline-flex min-h-8 max-w-full items-center gap-1.5 rounded-full px-3 py-1 text-sm leading-tight font-medium", style.chip)}>

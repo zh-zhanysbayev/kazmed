@@ -1,8 +1,10 @@
-// Источники фото товаров (версия 1, Wikimedia Commons). Те же данные — в CREDITS.md.
-// Файлы public/products/<productId>.webp изменены: обрезка до 4:3 и сжатие.
+// Источники фото товаров. Те же данные — в CREDITS.md.
+// Версия 1: Wikimedia Commons, файлы public/products/<productId>.webp изменены (обрезка до 4:3 и сжатие).
+// Версия 2, часть 1: у пяти товаров изображения сгенерированы автором проекта с помощью ИИ (generated: true).
 
-export interface PhotoCredit {
+export interface CommonsCredit {
   productId: string;
+  generated?: undefined;
   /** Имя файла на Wikimedia Commons */
   file: string;
   author: string;
@@ -12,6 +14,14 @@ export interface PhotoCredit {
   /** Страница файла на Commons */
   sourceUrl: string;
 }
+
+/** Изображение сгенерировано автором проекта с помощью ИИ: файла, автора и лицензии нет */
+export interface GeneratedCredit {
+  productId: string;
+  generated: true;
+}
+
+export type PhotoCredit = CommonsCredit | GeneratedCredit;
 
 export const photoCredits: PhotoCredit[] = [
   {
@@ -478,4 +488,9 @@ export const photoCredits: PhotoCredit[] = [
     licenseUrl: "https://creativecommons.org/licenses/by-sa/3.0",
     sourceUrl: "https://commons.wikimedia.org/wiki/File:B_vitamin_supplement_tablets.jpg",
   },
+  { productId: "skin-transilluminator-ledx", generated: true },
+  { productId: "ecg-portable", generated: true },
+  { productId: "ecg-home", generated: true },
+  { productId: "tourniquet-tactical", generated: true },
+  { productId: "walker", generated: true },
 ];

@@ -25,44 +25,50 @@ export function Credits() {
                     {l(product.name)}
                   </Link>
                 </h2>
-                <dl className="space-y-2 text-sm">
-                  <div>
-                    <dt className="text-muted-foreground">{t("credits.file")}</dt>
-                    <dd>{credit.file}</dd>
-                  </div>
-                  <div>
-                    <dt className="text-muted-foreground">{t("credits.author")}</dt>
-                    <dd>{credit.author}</dd>
-                  </div>
-                  <div>
-                    <dt className="text-muted-foreground">{t("credits.license")}</dt>
-                    <dd>
-                      <a
-                        data-credit-license=""
-                        href={credit.licenseUrl ?? credit.sourceUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className={linkClass}
-                      >
-                        {credit.license}
-                      </a>
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="text-muted-foreground">{t("credits.source")}</dt>
-                    <dd>
-                      <a
-                        data-credit-source=""
-                        href={credit.sourceUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className={linkClass}
-                      >
-                        {t("credits.sourceLink")}
-                      </a>
-                    </dd>
-                  </div>
-                </dl>
+                {credit.generated ? (
+                  <p data-credit-generated="" className="text-sm">
+                    {t("credits.generated")}
+                  </p>
+                ) : (
+                  <dl className="space-y-2 text-sm">
+                    <div>
+                      <dt className="text-muted-foreground">{t("credits.file")}</dt>
+                      <dd>{credit.file}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-muted-foreground">{t("credits.author")}</dt>
+                      <dd>{credit.author}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-muted-foreground">{t("credits.license")}</dt>
+                      <dd>
+                        <a
+                          data-credit-license=""
+                          href={credit.licenseUrl ?? credit.sourceUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className={linkClass}
+                        >
+                          {credit.license}
+                        </a>
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-muted-foreground">{t("credits.source")}</dt>
+                      <dd>
+                        <a
+                          data-credit-source=""
+                          href={credit.sourceUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className={linkClass}
+                        >
+                          {t("credits.sourceLink")}
+                        </a>
+                      </dd>
+                    </div>
+                  </dl>
+                )}
               </Card>
             </li>
           );
