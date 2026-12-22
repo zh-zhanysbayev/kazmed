@@ -8,8 +8,8 @@
 import { products } from "../src/data/products";
 import type { Lang } from "../src/i18n/lang";
 
-/** Флаг эксперимента: false — system prompt остаётся прежним, код блока не используется */
-export const CATALOG_HINT_ENABLED = true;
+/** Флаг эксперимента: false — system prompt остаётся прежним, код блока не используется. Выключен после живого прогона 6.1в: на двух вопросах из шести модель перестала вызывать find_products (см. лог 6.1в) */
+export const CATALOG_HINT_ENABLED = false;
 
 /** Верхняя граница добавки к запросу, токенов (оценка по символам, см. estimateTokens) */
 export const CATALOG_HINT_MAX_TOKENS = 1_000;
