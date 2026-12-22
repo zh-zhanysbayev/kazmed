@@ -1,5 +1,6 @@
 /**
- * Воркер KazMed: POST /api/consult (консультант с тремя функциями), GET /api/rates (курсы НБ РК для сайта).
+ * Воркер KazMed: POST /api/consult (консультант с тремя функциями), GET /api/rates (курсы НБ РК для сайта),
+ * POST /api/request (запрос к персоналу, база D1; worker/request.ts).
  * Остальные адреса отдаёт статика.
  */
 
@@ -8,6 +9,7 @@ import type { Lang } from "../src/i18n/lang";
 import { buildSystemPrompt } from "./catalog-hint";
 import { DEEPEN_INSTRUCTION, NOT_FOUND_ANSWER, pickCards } from "./cards";
 import { getSiteRates } from "./currency";
+import { handleStaffRequest } from "./request";
 import {
   parseArguments,
   parseMarkupCalls,
@@ -463,6 +465,7 @@ export default {
     const url = new URL(request.url);
     if (url.pathname === "/api/consult") return handleConsult(request, env, url);
     if (url.pathname === "/api/rates") return handleRates(request);
+    if (url.pathname === "/api/request") return handleStaffRequest(request, env, url, { isOwnSite });
     if (url.pathname.startsWith("/api/")) return json({ error: "Не найдено" }, 404);
     // Всё остальное — статика; для неизвестных адресов отдаётся index.html (SPA)
     return env.ASSETS.fetch(request);

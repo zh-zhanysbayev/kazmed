@@ -18,6 +18,7 @@ import { cardProducts, loadSeen, mergeSeen, saveSeen } from "@/lib/consult-steps
 import { useCurrency } from "@/lib/currency";
 import { getProduct } from "@/data/products";
 import { NextSteps } from "./ConsultNextSteps";
+import { StaffRequestForm } from "./StaffRequestForm";
 import { formatMoney } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -140,6 +141,7 @@ function Entry({
   onFollowUp,
   onAnother,
   onNavigate,
+  questions,
 }: {
   entry: ChatEntry;
   onExample: (text: string) => void;
@@ -148,6 +150,8 @@ function Entry({
   onFollowUp: () => void;
   onAnother: () => void;
   onNavigate: () => void;
+  /** Вопросы посетителя консультанту: до трёх последних уходят вместе с запросом персоналу */
+  questions: string[];
 }) {
   const { t } = useI18n();
 
@@ -158,6 +162,7 @@ function Entry({
       <div data-stub="" className="rounded-lg border bg-muted px-3 py-2">
         <p className="font-medium">{t(label)}</p>
         <p>{t("consult.stub", staffPlaceholderContacts)}</p>
+        {entry.stub === "staff" && <StaffRequestForm source="consultant" questions={questions} className="mt-2" />}
       </div>
     );
   }
@@ -286,6 +291,7 @@ export function ConsultantWindow({ chat, onClose }: { chat: ConsultantChat; onCl
               onFollowUp={() => inputRef.current?.focus()}
               onAnother={another}
               onNavigate={onClose}
+              questions={entries.flatMap((item) => (item.type === "question" ? [item.question] : [])).slice(-3)}
             />
           </div>
         ))}

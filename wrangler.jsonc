@@ -12,6 +12,16 @@
   "ai": {
     "binding": "AI"
   },
+  // База запросов к персоналу (Cloudflare D1). Привязка называется по сервису (CLOUDFLARE_DB), сама база — kazmed-db.
+  // database_id не секрет. Миграции: npx wrangler d1 migrations apply kazmed-db --local | --remote
+  "d1_databases": [
+    {
+      "binding": "CLOUDFLARE_DB",
+      "database_name": "kazmed-db",
+      "database_id": "34ab7cb7-8c9b-4c7f-9aec-e905c224cf4e",
+      "migrations_dir": "migrations"
+    }
+  ],
   // Около 6 вопросов в минуту с одного IP (лимит приблизительный, считается в каждой точке Cloudflare отдельно)
   "ratelimits": [
     {

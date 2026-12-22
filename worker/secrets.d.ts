@@ -4,4 +4,6 @@ interface Env {
   STAFF_EMAIL?: string;
   STAFF_PHONE?: string;
   STAFF_WHATSAPP?: string;
+  /** Соль для хеша IP в счётчике частоты запросов к персоналу (проход 6.2); без неё IP хешируется без соли */
+  IP_SALT?: string;
 }

@@ -7,6 +7,7 @@ import { useI18n } from "@/i18n";
 import { getProduct } from "@/data/products";
 import { useCurrency } from "@/lib/currency";
 import { calculateCartTotal, useCart } from "@/lib/cart";
+import { StaffRequestForm } from "@/components/StaffRequestForm";
 
 export function Cart() {
   const { items, setQuantity, remove, clear } = useCart();
@@ -109,9 +110,16 @@ export function Cart() {
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <Button type="button" variant="outline" onClick={clear}>
-          {t("cart.clear")}
-        </Button>
+        <div className="flex flex-wrap items-center gap-3">
+          <StaffRequestForm
+            source="request_list"
+            items={items.map((item) => ({ productId: item.productId, qty: item.quantity }))}
+            className="h-10 px-4"
+          />
+          <Button type="button" variant="outline" onClick={clear}>
+            {t("cart.clear")}
+          </Button>
+        </div>
         <p className="text-2xl font-bold">{t("cart.total", { total: price(calculateCartTotal(items)) })}</p>
       </div>
     </div>
