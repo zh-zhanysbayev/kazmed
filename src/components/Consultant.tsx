@@ -104,7 +104,7 @@ export function Consultant() {
           (event.currentTarget as HTMLElement | null)?.querySelector("textarea")?.focus();
         }}
       >
-        <ConsultantWindow chat={chat} />
+        <ConsultantWindow chat={chat} onClose={() => onOpenChange(false)} />
       </SheetContent>
     </Sheet>
   );

@@ -1,4 +1,5 @@
-import { useEffect, useRef, type FormEvent, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import { Link } from "react-router";
 import { Check, ChevronDown, CircleAlert, LoaderCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
@@ -13,7 +14,10 @@ import {
   type StubType,
 } from "@/lib/consultant";
 import { staffPlaceholderContacts } from "@/data/contacts";
+import { cardProducts, loadSeen, mergeSeen, saveSeen } from "@/lib/consult-steps";
 import { useCurrency } from "@/lib/currency";
+import { getProduct } from "@/data/products";
+import { NextSteps } from "./ConsultNextSteps";
 import { formatMoney } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -132,10 +136,18 @@ function Entry({
   entry,
   onExample,
   disabled,
+  onCalculate,
+  onFollowUp,
+  onAnother,
+  onNavigate,
 }: {
   entry: ChatEntry;
   onExample: (text: string) => void;
   disabled: boolean;
+  onCalculate: (question: string) => void;
+  onFollowUp: () => void;
+  onAnother: () => void;
+  onNavigate: () => void;
 }) {
   const { t } = useI18n();
 
@@ -162,6 +174,14 @@ function Entry({
             <span className="sr-only">{t("consult.answer")}: </span>
             {entry.result.answer}
           </p>
+          <NextSteps
+            products={cardProducts(entry.result.products)}
+            disabled={disabled}
+            onCalculate={onCalculate}
+            onFollowUp={onFollowUp}
+            onAnother={onAnother}
+            onNavigate={onNavigate}
+          />
           <CallLog result={entry.result} />
         </>
       )}
@@ -186,13 +206,14 @@ function announcement(t: Translate, entry: ChatEntry | undefined): string {
   return entry.cancelled ? t("consult.cancelled") : "";
 }
 
-export function ConsultantWindow({ chat }: { chat: ConsultantChat }) {
-  const { t, lang } = useI18n();
+export function ConsultantWindow({ chat, onClose }: { chat: ConsultantChat; onClose: () => void }) {
+  const { t, l, lang } = useI18n();
   const { currency } = useCurrency();
   const { entries, draft, setDraft, pending, ask, cancel, clear, addStub, addHelp } = chat;
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const last = entries.at(-1);
+  const [seen, setSeen] = useState<string[]>(loadSeen);
   const canSend = !pending && draft.trim() !== "" && draft.length <= MAX_QUESTION_LENGTH;
 
   // Новая запись и пришедший ответ: показать начало последней записи, дальше прокрутит сам читающий
@@ -223,6 +244,29 @@ export function ConsultantWindow({ chat }: { chat: ConsultantChat }) {
     inputRef.current?.focus();
   }
 
+  /** «Другой вопрос»: запомнить товары беседы, очистить её; окно остаётся */
+  function another() {
+    const ids = entries.flatMap((entry) => (entry.type === "question" ? (entry.result?.products ?? []) : []));
+    const next = mergeSeen(seen, ids);
+    setSeen(next);
+    saveSeen(next);
+    clear();
+    inputRef.current?.focus();
+  }
+
+  function clearSeen() {
+    setSeen([]);
+    saveSeen([]);
+    inputRef.current?.focus();
+  }
+
+  function calculate(question: string) {
+    inputRef.current?.focus();
+    void ask(question, lang, currency);
+  }
+
+  const seenProducts = seen.flatMap((id) => getProduct(id) ?? []);
+
   return (
     <>
       <SheetHeader className="border-b pr-14">
@@ -234,7 +278,15 @@ export function ConsultantWindow({ chat }: { chat: ConsultantChat }) {
         {entries.length === 0 && <Intro onExample={fill} disabled={pending} />}
         {entries.map((entry) => (
           <div key={entry.id} data-entry="">
-            <Entry entry={entry} onExample={fill} disabled={pending} />
+            <Entry
+              entry={entry}
+              onExample={fill}
+              disabled={pending}
+              onCalculate={calculate}
+              onFollowUp={() => inputRef.current?.focus()}
+              onAnother={another}
+              onNavigate={onClose}
+            />
           </div>
         ))}
         <div aria-live="polite">
@@ -268,6 +320,36 @@ export function ConsultantWindow({ chat }: { chat: ConsultantChat }) {
             {t("consult.help")}
           </Button>
         </div>
+
+        {seenProducts.length > 0 && (
+          <section data-seen="" aria-label={t("consult.seen")} className="space-y-1.5">
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="text-sm font-medium">{t("consult.seen")}</h3>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                aria-label={t("consult.seenClearAria")}
+                onClick={clearSeen}
+              >
+                {t("consult.seenClear")}
+              </Button>
+            </div>
+            <ul className="flex flex-wrap gap-1.5">
+              {seenProducts.map((product) => (
+                <li key={product.id}>
+                  <Link
+                    to={`/product/${product.id}`}
+                    onClick={onClose}
+                    className="inline-block max-w-full rounded-full border px-2.5 py-1 text-xs break-words hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+                  >
+                    {l(product.name)}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
 
         <form onSubmit={send} className="space-y-2">
           <textarea

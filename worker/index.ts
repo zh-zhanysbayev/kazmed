@@ -5,6 +5,7 @@
 
 import { isCurrency, type Currency } from "../src/data/currency";
 import type { Lang } from "../src/i18n/lang";
+import { DEEPEN_INSTRUCTION, NOT_FOUND_ANSWER, pickCards } from "./cards";
 import { getSiteRates } from "./currency";
 import {
   parseArguments,
@@ -45,6 +46,7 @@ const SYSTEM_PROMPT = [
   "Товары, цены и суммы бери только из функций и сам не считай; если подходящего товара нет, так и скажи.",
   "Заказ на сайте не оформляется, поэтому не предлагай «оформить заказ».",
   "Ты не передаёшь запросы персоналу и не обещаешь этого; контакты и график называй только из результата get_working_hours, а если она не вызвана, контактов не называй.",
+  "Единица заказа — упаковка: слова «ящик», «коробка» уточняй как «упаковка», а пока клиент не подтвердил количество, calculate_total не вызывай.",
 ].join(" ");
 
 interface ToolCall {
@@ -238,6 +240,25 @@ function requestedCalls(message: ModelMessage, step: number): RequestedCall[] {
   }));
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+/** id товаров из результата find_products и строк расчёта; выбор карточек — в pickCards */
+function collectCandidates(name: string, args: ParsedArgs, outcome: { ok: boolean; result: unknown }, into: string[]) {
+  if (!outcome.ok || args.kind === "invalid") return;
+  if (name === "find_products" && isRecord(outcome.result) && Array.isArray(outcome.result.products)) {
+    for (const product of outcome.result.products) {
+      if (isRecord(product) && typeof product.id === "string") into.push(product.id);
+    }
+  }
+  if (name === "calculate_total" && isRecord(args.value) && Array.isArray(args.value.items)) {
+    for (const item of args.value.items) {
+      if (isRecord(item) && typeof item.product_id === "string") into.push(item.product_id);
+    }
+  }
+}
+
 async function consult(
   env: Env,
   model: string,
@@ -245,7 +266,9 @@ async function consult(
   lang: Lang,
   calls: CallLogEntry[],
   argsKinds: ArgsKind[],
-  trace: { retry?: "empty" | "markup" },
+  trace: { retry?: "empty" | "markup"; deepened?: true; notFound?: true },
+  /** Товары, которые вернула find_products или вошли в расчёт: из них код выбирает карточки под ответом */
+  candidates: string[],
   tz: string | undefined,
   currency: Currency | undefined,
 ): Promise<string> {
@@ -289,6 +312,7 @@ async function consult(
         },
       })),
     });
+    const toolMessages: { id: string; result: unknown; search: boolean; emptySearch: boolean }[] = [];
     for (const { id, name, args } of parsed) {
       const reject = (summary: string, error = summary) => ({
         ok: false,
@@ -309,7 +333,31 @@ async function consult(
       }
       calls.push({ name, arguments: args.value, ok: outcome.ok, summary: outcome.summary, meta: outcome.meta });
       argsKinds.push(args.kind);
-      messages.push({ role: "tool", tool_call_id: id, content: JSON.stringify(outcome.result) });
+      collectCandidates(name, args, outcome, candidates);
+      toolMessages.push({
+        id,
+        result: outcome.result,
+        search: name === "find_products",
+        emptySearch: name === "find_products" && outcome.ok && (outcome.meta as { total?: number }).total === 0,
+      });
+    }
+
+    // Углубление поиска: если поиск пуст, один повтор на запрос (не цикл) в тех же 3 обращениях и 28 с.
+    // Повтор тоже пуст — честный ответ кодом, без обращения к модели и без обещаний персоналу.
+    // Пустым считается шаг, где поиск был и все поиски шага вернули 0 товаров
+    const allEmpty = toolMessages.some((message) => message.search) && toolMessages.every((m) => !m.search || m.emptySearch);
+    const deepen = allEmpty && !trace.deepened && step <= MAX_MODEL_CALLS - 2;
+    if (allEmpty && trace.deepened) {
+      trace.notFound = true;
+      return NOT_FOUND_ANSWER[lang];
+    }
+    if (deepen) trace.deepened = true;
+    for (const message of toolMessages) {
+      const result =
+        deepen && message.emptySearch && isRecord(message.result)
+          ? { ...message.result, instruction: DEEPEN_INSTRUCTION }
+          : message.result;
+      messages.push({ role: "tool", tool_call_id: message.id, content: JSON.stringify(result) });
     }
   }
 
@@ -335,7 +383,8 @@ async function handleConsult(request: Request, env: Env, url: URL): Promise<Resp
   const started = Date.now();
   const calls: CallLogEntry[] = [];
   const argsKinds: ArgsKind[] = [];
-  const trace: { retry?: "empty" | "markup" } = {};
+  const trace: { retry?: "empty" | "markup"; deepened?: true; notFound?: true } = {};
+  const candidates: string[] = [];
   // Текст вопроса в журнал не пишется: только длина, язык, имена функций, вид аргументов и время
   const log = (status: number, extra: Record<string, unknown> = {}) =>
     console.log(
@@ -353,9 +402,11 @@ async function handleConsult(request: Request, env: Env, url: URL): Promise<Resp
     );
 
   try {
-    const answer = await consult(env, model, question, lang, calls, argsKinds, trace, tz, currency);
+    const answer = await consult(env, model, question, lang, calls, argsKinds, trace, candidates, tz, currency);
     log(200);
-    return json({ answer, calls, model, ms: Date.now() - started });
+    // Карточки только если ответ не «не нашлось»: после пустого повтора товаров под ответом нет
+    const cards = trace.notFound ? [] : pickCards(candidates, answer);
+    return json({ answer, calls, products: cards, model, ms: Date.now() - started });
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error);
     const { code, aiCode } = classifyError(reason);

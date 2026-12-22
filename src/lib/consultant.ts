@@ -21,6 +21,8 @@ export interface ConsultCall {
 export interface ConsultResult {
   answer: string;
   calls: ConsultCall[];
+  /** id товаров для карточек под ответом: выбирает воркер, модель их не создаёт */
+  products?: string[];
   model: string;
   ms: number;
 }
