@@ -7,6 +7,7 @@
 
 import { isCurrency, type Currency } from "../src/data/currency";
 import type { Lang } from "../src/i18n/lang";
+import { REPLY_LANGUAGE_NOTE, withLanguageRule, withReplyLanguage } from "./answer-language";
 import { buildSystemPrompt } from "./catalog-hint";
 import { DEEPEN_INSTRUCTION, NOT_FOUND_ANSWER, pickCards } from "./cards";
 import { getSiteRates } from "./currency";
@@ -262,7 +263,7 @@ async function consult(
   currency: Currency | undefined,
 ): Promise<string> {
   const messages: unknown[] = [
-    { role: "system", content: buildSystemPrompt(SYSTEM_PROMPT, lang) },
+    { role: "system", content: withLanguageRule(buildSystemPrompt(SYSTEM_PROMPT, lang), lang) },
     { role: "user", content: question },
   ];
 
@@ -290,7 +291,7 @@ async function consult(
         if (emptySeen && !trace.deepened && allowTools) {
           trace.deepened = true;
           limit += 1;
-          messages.push({ role: "assistant", content: answer }, { role: "user", content: DEEPEN_INSTRUCTION });
+          messages.push({ role: "assistant", content: answer }, { role: "user", content: `${DEEPEN_INSTRUCTION} ${REPLY_LANGUAGE_NOTE[lang]}` });
           continue;
         }
         // После инструкции модель так и не повторила поиск: это тот же пустой повтор, ответ кодом
@@ -361,7 +362,7 @@ async function consult(
     if (allEmpty) emptySeen = true;
     else if (toolMessages.some((message) => message.search)) emptySeen = false;
     for (const message of toolMessages) {
-      messages.push({ role: "tool", tool_call_id: message.id, content: JSON.stringify(message.result) });
+      messages.push({ role: "tool", tool_call_id: message.id, content: JSON.stringify(withReplyLanguage(message.result, lang)) });
     }
   }
 
