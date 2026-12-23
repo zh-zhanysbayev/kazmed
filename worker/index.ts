@@ -456,12 +456,12 @@ function handleContacts(request: Request, env: Env): Response {
 }
 
 export default {
-  async fetch(request, env): Promise<Response> {
+  async fetch(request, env, ctx): Promise<Response> {
     const url = new URL(request.url);
     if (url.pathname === "/api/consult") return handleConsult(request, env, url);
     if (url.pathname === "/api/rates") return handleRates(request);
     if (url.pathname === "/api/contacts") return handleContacts(request, env);
-    if (url.pathname === "/api/request") return handleStaffRequest(request, env, url, { isOwnSite });
+    if (url.pathname === "/api/request") return handleStaffRequest(request, env, url, { isOwnSite, waitUntil: (promise) => ctx.waitUntil(promise) });
     const staff = await handleStaff(request, env, url, { isOwnSite });
     if (staff) return staff;
     if (url.pathname.startsWith("/api/")) return json({ error: "Не найдено" }, 404);

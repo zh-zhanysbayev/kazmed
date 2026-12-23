@@ -59,7 +59,7 @@ export const en: Dictionary = {
   "common.close": "Close",
 
   "footer.note": "KazMed is a study project. Products and prices are for demonstration only.",
-  "footer.version": "Demo catalog. Version 0.15 (beta)",
+  "footer.version": "Demo catalog. Version 0.16 (beta)",
   "footer.repo": "GitHub repository",
 
   "consult.open": "Consultant",
@@ -219,7 +219,7 @@ export const en: Dictionary = {
   "request.consent": "I agree that my data will be stored to process this request (learning project, demo)",
   "request.send": "Send request",
   "request.sending": "Saving…",
-  "request.done": "Request received and saved (demo). Staff will see it in the staff area; automatic notifications by email and messengers are not connected yet.",
+  "request.done": "Request received and saved (demo). Staff will see it in the staff area.",
   "request.number": "Request number: {id}",
   "request.error.required": "Fill in this field.",
   "request.error.phone": "Enter a number: 10–15 digits, with an optional “+”, spaces and brackets.",

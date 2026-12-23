@@ -2,9 +2,11 @@
  * POST /api/request: запрос посетителя к персоналу сохраняется в базе D1 (привязка CLOUDFLARE_DB, база kazmed-db).
  * Запрос создаёт только форма (действие человека); модель запросов не создаёт.
  * Все проверки делает код. Цена и название товара берутся из каталога на сервере, из тела запроса не берутся.
- * Уведомления персоналу в демо не отправляются: в журнал событий пишется «notify_stub».
+ * После записи персоналу уходит короткое уведомление (Telegram и почта, worker/notify.ts) через deps.waitUntil;
+ * сбой уведомления не меняет ответ посетителю. Итог отправки пишется в журнал событий (тип notify_stub).
  * Содержимое запроса и контакты в журнал Worker не пишутся.
  */
+import { notifyNewRequest, type NotifyDeps } from "./notify";
 import { isCurrency } from "../src/data/currency";
 import { getProduct } from "../src/data/products";
 import {
@@ -181,6 +183,10 @@ async function readBody(request: Request): Promise<{ value: unknown } | { failur
 interface Deps {
   /** Та же проверка Origin, что у /api/consult */
   isOwnSite: (request: Request, url: URL) => boolean;
+  /** ctx.waitUntil: отправка уведомлений после ответа. Без него уведомления не отправляются */
+  waitUntil?: (promise: Promise<unknown>) => void;
+  /** Подмена fetch и тайм-аута для проверок */
+  notify?: NotifyDeps;
 }
 
 export async function handleStaffRequest(request: Request, env: Env, url: URL, deps: Deps): Promise<Response> {
@@ -256,12 +262,6 @@ export async function handleStaffRequest(request: Request, env: Env, url: URL, d
              VALUES ((SELECT id FROM requests WHERE public_id = ?1), ?2, 'system', 'created', NULL)`,
           )
           .bind(publicId, iso),
-        db
-          .prepare(
-            `INSERT INTO request_events (request_id, at, actor, type, note)
-             VALUES ((SELECT id FROM requests WHERE public_id = ?1), ?2, 'system', 'notify_stub', ?3)`,
-          )
-          .bind(publicId, iso, "уведомления не подключены"),
         db.prepare("INSERT INTO rate_events (ip_hash, at) VALUES (?1, ?2)").bind(ipHash, iso),
         // Старые записи счётчика не копятся
         db.prepare("DELETE FROM rate_events WHERE at < ?1").bind(new Date(now.getTime() - 2 * 24 * 3600 * 1000).toISOString()),
@@ -269,6 +269,8 @@ export async function handleStaffRequest(request: Request, env: Env, url: URL, d
       try {
         await db.batch(statements);
         log(200, { source: parsed.source, method: parsed.method, items: parsed.items.length });
+        // Уведомление не ждёт ответа посетителю; notifyNewRequest не бросает исключений
+        deps.waitUntil?.(notifyNewRequest(env, publicId, url.origin, deps.notify));
         return json({ ok: true, public_id: publicId });
       } catch (error) {
         lastError = error;

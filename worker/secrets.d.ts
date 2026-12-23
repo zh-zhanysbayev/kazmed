@@ -11,4 +11,10 @@ interface Env {
   GOOGLE_CLIENT_SECRET?: string;
   /** Ключ HMAC-SHA256 для подписи кук входа и сессии сотрудника */
   SESSION_SECRET?: string;
+  /** Уведомления персоналу о новой заявке (проход 6.4б). Канал включён, только если заданы оба его секрета */
+  TELEGRAM_BOT_TOKEN?: string;
+  TELEGRAM_CHAT_ID?: string;
+  RESEND_API_KEY?: string;
+  /** Адрес аккаунта Resend (без своего домена письма идут только на него); это не STAFF_EMAIL */
+  NOTIFY_EMAIL?: string;
 }

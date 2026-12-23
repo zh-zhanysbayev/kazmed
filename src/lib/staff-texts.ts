@@ -5,7 +5,7 @@
 export const staffText = {
   pageTitle: "Кабинет персонала — KazMed",
   heading: "Кабинет персонала",
-  demoNotice: "Демо: уведомления о новых запросах пока не отправляются, обновляйте список вручную.",
+  demoNotice: "Демо: список не обновляется сам, обновляйте его вручную.",
   loading: "Загрузка…",
 
   loginTitle: "Вход для сотрудников",
@@ -106,7 +106,7 @@ export const SOURCE_LABEL: Record<string, string> = {
 
 export const EVENT_LABEL: Record<string, string> = {
   created: "Запрос создан",
-  notify_stub: "Уведомление (заглушка)",
+  notify_stub: "Уведомление персоналу",
   status_changed: "Смена статуса",
   note: "Заметка",
 };
