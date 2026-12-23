@@ -1,10 +1,12 @@
 /**
  * Воркер KazMed: POST /api/consult (консультант с тремя функциями), GET /api/rates (курсы НБ РК для сайта),
+ * GET /api/contacts (контакты персонала из секретов; проход 6.4а),
  * POST /api/request (запрос к персоналу, база D1; worker/request.ts),
  * /api/staff/* (вход персонала через Google и API кабинета; worker/staff-auth.ts, worker/staff.ts) и страница /staff.
  * Остальные адреса отдаёт статика.
  */
 
+import { staffContacts } from "../src/data/contacts";
 import { isCurrency, type Currency } from "../src/data/currency";
 import type { Lang } from "../src/i18n/lang";
 import { REPLY_LANGUAGE_NOTE, withLanguageRule, withReplyLanguage } from "./answer-language";
@@ -443,11 +445,22 @@ async function handleRates(request: Request): Promise<Response> {
   return json(rates, 200, { "Cache-Control": `public, max-age=${RATES_MAX_AGE_SECONDS}` });
 }
 
+/**
+ * Контакты персонала для окна консультанта (проход 6.4а). Отдаётся только результат staffContacts(env):
+ * значение и признак «образец» по каждому каналу; больше ничего из env не отдаётся. Без кэша: секрет можно сменить.
+ * Заданные контакты видны всем посетителям сайта.
+ */
+function handleContacts(request: Request, env: Env): Response {
+  if (request.method !== "GET") return json({ error: "Только GET" }, 405, { Allow: "GET" });
+  return json(staffContacts(env));
+}
+
 export default {
   async fetch(request, env): Promise<Response> {
     const url = new URL(request.url);
     if (url.pathname === "/api/consult") return handleConsult(request, env, url);
     if (url.pathname === "/api/rates") return handleRates(request);
+    if (url.pathname === "/api/contacts") return handleContacts(request, env);
     if (url.pathname === "/api/request") return handleStaffRequest(request, env, url, { isOwnSite });
     const staff = await handleStaff(request, env, url, { isOwnSite });
     if (staff) return staff;

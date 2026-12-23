@@ -13,7 +13,7 @@ import {
   type ConsultResult,
   type StubType,
 } from "@/lib/consultant";
-import { staffPlaceholderContacts } from "@/data/contacts";
+import { useStaffContacts, type StaffContactsState } from "@/lib/staff-contacts";
 import { cardProducts, loadSeen, mergeSeen, saveSeen } from "@/lib/consult-steps";
 import { useCurrency } from "@/lib/currency";
 import { getProduct } from "@/data/products";
@@ -34,6 +34,17 @@ const stubs: { id: StubType; label: MessageKey }[] = [
 const wrapping = "h-auto min-h-8 max-w-full py-1.5 text-left whitespace-normal";
 
 type Translate = ReturnType<typeof useI18n>["t"];
+
+/** Текст про контакты персонала: образцы с пометкой, настоящие без неё, сбой — «временно недоступны» */
+function contactsText(t: Translate, state: StaffContactsState): string {
+  if (state.status === "loading") return t("consult.contacts.loading");
+  if (state.status === "error") return t("consult.contacts.unavailable");
+  const { email, whatsapp } = state.contacts;
+  if (email.sample && whatsapp.sample) return t("consult.stub", { email: email.value, whatsapp: whatsapp.value });
+  const shown = (item: { value: string; sample: boolean }) =>
+    item.sample ? t("consult.contacts.mark", { value: item.value }) : item.value;
+  return t("consult.contacts.real", { email: shown(email), whatsapp: shown(whatsapp) });
+}
 
 function errorText(t: Translate, error: ConsultError): string {
   if (error.kind === "429") return t("consult.error429", { seconds: error.seconds });
@@ -142,6 +153,7 @@ function Entry({
   onAnother,
   onNavigate,
   questions,
+  contacts,
 }: {
   entry: ChatEntry;
   onExample: (text: string) => void;
@@ -152,6 +164,7 @@ function Entry({
   onNavigate: () => void;
   /** Вопросы посетителя консультанту: до трёх последних уходят вместе с запросом персоналу */
   questions: string[];
+  contacts: StaffContactsState;
 }) {
   const { t } = useI18n();
 
@@ -161,7 +174,7 @@ function Entry({
     return (
       <div data-stub="" className="rounded-lg border bg-muted px-3 py-2">
         <p className="font-medium">{t(label)}</p>
-        <p>{t("consult.stub", staffPlaceholderContacts)}</p>
+        <p data-contacts={contacts.status}>{contactsText(t, contacts)}</p>
         {entry.stub === "staff" && <StaffRequestForm source="consultant" questions={questions} className="mt-2" />}
       </div>
     );
@@ -202,9 +215,9 @@ function Entry({
 }
 
 /** Что озвучить экранному читалке о последней записи (сам журнал целиком не читается) */
-function announcement(t: Translate, entry: ChatEntry | undefined): string {
+function announcement(t: Translate, entry: ChatEntry | undefined, contacts: StaffContactsState): string {
   if (!entry) return "";
-  if (entry.type === "stub") return t("consult.stub", staffPlaceholderContacts);
+  if (entry.type === "stub") return contactsText(t, contacts);
   if (entry.type === "help") return t("consult.hint");
   if (entry.result) return entry.result.answer;
   if (entry.error) return errorText(t, entry.error);
@@ -218,6 +231,7 @@ export function ConsultantWindow({ chat, onClose }: { chat: ConsultantChat; onCl
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const last = entries.at(-1);
+  const contacts = useStaffContacts(entries.some((entry) => entry.type === "stub"));
   const [seen, setSeen] = useState<string[]>(loadSeen);
   const canSend = !pending && draft.trim() !== "" && draft.length <= MAX_QUESTION_LENGTH;
 
@@ -292,6 +306,7 @@ export function ConsultantWindow({ chat, onClose }: { chat: ConsultantChat; onCl
               onAnother={another}
               onNavigate={onClose}
               questions={entries.flatMap((item) => (item.type === "question" ? [item.question] : [])).slice(-3)}
+              contacts={contacts}
             />
           </div>
         ))}
@@ -304,7 +319,7 @@ export function ConsultantWindow({ chat, onClose }: { chat: ConsultantChat; onCl
           )}
         </div>
         <p role="status" aria-live="polite" className="sr-only">
-          {announcement(t, last)}
+          {announcement(t, last, contacts)}
         </p>
       </div>
 

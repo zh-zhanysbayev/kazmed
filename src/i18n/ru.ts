@@ -62,7 +62,7 @@ export const ru = {
   "common.close": "Закрыть",
 
   "footer.note": "KazMed — учебный проект. Товары и цены демонстрационные.",
-  "footer.version": "Демо-каталог. Версия 0.14 (бета)",
+  "footer.version": "Демо-каталог. Версия 0.15 (бета)",
   "footer.repo": "Репозиторий на GitHub",
 
   "consult.open": "Консультант",
@@ -124,6 +124,10 @@ export const ru = {
   "consult.seenClear": "Очистить",
   "consult.seenClearAria": "Очистить список просмотренных товаров",
   "consult.stub": "Канал связи с персоналом пока подключается. Образец, не настоящие контакты: почта {email}, WhatsApp {whatsapp}. Писать на них не нужно.",
+  "consult.contacts.real": "Контакты персонала: почта {email}, WhatsApp {whatsapp}.",
+  "consult.contacts.mark": "{value} (образец)",
+  "consult.contacts.loading": "Загружаю контакты…",
+  "consult.contacts.unavailable": "Контакты временно недоступны.",
 
   "home.title": "Медицинские товары и оборудование для Казахстана",
   "home.subtitle": "От шприцов и тонометров до КТ и МРТ — всё для клиник и частной практики.",

@@ -60,7 +60,7 @@ export const kk: Dictionary = {
   "common.close": "Жабу",
 
   "footer.note": "KazMed — оқу жобасы. Тауарлар мен бағалар көрсетілім үшін берілген.",
-  "footer.version": "Демо-каталог. Нұсқа 0.14 (бета)",
+  "footer.version": "Демо-каталог. Нұсқа 0.15 (бета)",
   "footer.repo": "GitHub репозиторийі",
 
   "consult.open": "Кеңесші",
@@ -125,6 +125,10 @@ export const kk: Dictionary = {
   "consult.seenClear": "Тазарту",
   "consult.seenClearAria": "Қаралған тауарлар тізімін тазарту",
   "consult.stub": "Қызметкерлермен байланыс арнасы әзірге қосылып жатыр. Үлгі, нақты байланыс деректері емес: пошта {email}, WhatsApp {whatsapp}. Оларға жазудың қажеті жоқ.",
+  "consult.contacts.real": "Қызметкерлердің байланыс деректері: пошта {email}, WhatsApp {whatsapp}.",
+  "consult.contacts.mark": "{value} (үлгі)",
+  "consult.contacts.loading": "Байланыс деректері жүктелуде…",
+  "consult.contacts.unavailable": "Байланыс деректері уақытша қолжетімсіз.",
 
   "home.title": "Қазақстанға арналған медициналық тауарлар мен жабдықтар",
   "home.subtitle":

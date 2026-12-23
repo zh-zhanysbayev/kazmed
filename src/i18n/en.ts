@@ -59,7 +59,7 @@ export const en: Dictionary = {
   "common.close": "Close",
 
   "footer.note": "KazMed is a study project. Products and prices are for demonstration only.",
-  "footer.version": "Demo catalog. Version 0.14 (beta)",
+  "footer.version": "Demo catalog. Version 0.15 (beta)",
   "footer.repo": "GitHub repository",
 
   "consult.open": "Consultant",
@@ -124,6 +124,10 @@ export const en: Dictionary = {
   "consult.seenClear": "Clear",
   "consult.seenClearAria": "Clear the list of viewed products",
   "consult.stub": "The channel to our staff is still being set up. Sample only, not real contacts: email {email}, WhatsApp {whatsapp}. Please do not write to them.",
+  "consult.contacts.real": "Staff contacts: email {email}, WhatsApp {whatsapp}.",
+  "consult.contacts.mark": "{value} (sample)",
+  "consult.contacts.loading": "Loading contacts…",
+  "consult.contacts.unavailable": "Contacts are temporarily unavailable.",
 
   "home.title": "Medical supplies and equipment for Kazakhstan",
   "home.subtitle":
