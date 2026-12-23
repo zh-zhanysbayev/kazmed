@@ -5,6 +5,7 @@
  * Товар без записи здесь ведёт себя как раньше: целое от 1 до MAX_ORDER_QTY в упаковках каталога,
  * минимум по прежнему правилу R2 (worker/pricing-rules.ts).
  */
+import { formatMoney } from "../lib/format";
 import { getProduct } from "./products";
 
 /** Как предел формы заявки (MAX_QTY в src/lib/request-rules.ts): больше форма не принимает */
@@ -143,6 +144,70 @@ export function minimumQuantity(productId: string): number {
   return ORDER_RULES[productId]?.minQty ?? 1;
 }
 
+/** Правило отпуска в данных ответа поиска (find_products) для консультанта: числа считает код */
+export interface OrderRuleData {
+  unit: OrderUnit;
+  min: number;
+  step: number;
+  /** Размер коробки, шт.: только там, где отпуск кратен коробке (шприцы) */
+  pack_size?: number;
+  /** Цена за единицу заказа в тенге (у шприцов за штуку) */
+  unit_price: number;
+  /** Сумма минимального заказа в тенге */
+  min_order_total: number;
+}
+
+/** Правило товара из таблицы; для остальных товаров undefined */
+export function orderRuleData(productId: string): OrderRuleData | undefined {
+  const rule = ORDER_RULES[productId];
+  const price = unitPrice(productId);
+  if (!rule || price === undefined) return undefined;
+  return {
+    unit: rule.unit,
+    min: rule.minQty,
+    step: rule.step,
+    ...(rule.step > 1 ? { pack_size: rule.step } : {}),
+    unit_price: price,
+    min_order_total: lineSum(productId, rule.minQty),
+  };
+}
+
+/** Шаблоны подписи правила отпуска; подстановки {price} {min} {pack} {total}. Проверяются в check:i18n */
+export const ORDER_LABELS: Record<"box" | "pcs" | "pack", Localized> = {
+  box: {
+    ru: "{price} за штуку, отпуск коробкой ({pack} шт.) = {total}",
+    kk: "Бір дана — {price}, қорапшамен ({pack} дана) босатылады = {total}",
+    en: "{price} per piece, sold by the box ({pack} pcs) = {total}",
+  },
+  pcs: {
+    ru: "{price} за штуку, отпуск от {min} шт. = {total}",
+    kk: "Бір дана — {price}, {min} данадан босатылады = {total}",
+    en: "{price} per piece, sold from {min} pcs = {total}",
+  },
+  pack: {
+    ru: "{price} за упаковку, отпуск от {min} уп. = {total}",
+    kk: "Бір қаптама — {price}, {min} қаптамадан босатылады = {total}",
+    en: "{price} per pack, sold from {min} packs = {total}",
+  },
+};
+
+/**
+ * Короткая подпись правила отпуска под ценой: строится из таблицы ORDER_RULES, руками в карточках не набирается.
+ * Для товара вне таблицы подписи нет (undefined).
+ */
+export function orderRuleLabel(productId: string, lang: Lang): string | undefined {
+  const rule = ORDER_RULES[productId];
+  const data = orderRuleData(productId);
+  if (!rule || !data) return undefined;
+  const key = rule.step > 1 ? "box" : rule.unit === "pcs" ? "pcs" : "pack";
+  return fill(ORDER_LABELS[key][lang], {
+    price: formatMoney(data.unit_price, "KZT", lang),
+    min: data.min,
+    pack: data.pack_size ?? data.step,
+    total: formatMoney(data.min_order_total, "KZT", lang),
+  });
+}
+
 /**
  * Данные карточки черновика заявки в окне консультанта. Их готовит код (prepare_request), модель не пишет;
  * названия товаров интерфейс берёт из каталога на языке сайта.
@@ -163,4 +228,18 @@ export interface DraftCardData {
   /** У какой-то позиции минимальный отпуск не задан */
   minUnset: boolean;
   demoRules: boolean;
+}
+
+/** Статус строки черновика после пересчёта: «ok» или причина, по которой строка больше не проходит */
+export type RecalcStatus = "ok" | "below_min" | "not_multiple" | "invalid_quantity" | "product_not_found";
+
+export interface RecalcLine {
+  id: string;
+  quantity: number;
+  status: RecalcStatus;
+  min?: number;
+  step?: number;
+  unit?: OrderUnit;
+  /** Текст причины для посетителя на ru, kk, en (у строк со статусом не «ok») */
+  message?: Localized;
 }

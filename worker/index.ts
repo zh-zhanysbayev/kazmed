@@ -13,6 +13,7 @@ import { REPLY_LANGUAGE_NOTE, withLanguageRule, withReplyLanguage } from "./answ
 import { buildSystemPrompt } from "./catalog-hint";
 import { DEEPEN_INSTRUCTION, NOT_FOUND_ANSWER, pickCards } from "./cards";
 import { getSiteRates } from "./currency";
+import { handleDraftRecalc } from "./draft";
 import { isOwnSite } from "./origin";
 import { handleStaffRequest } from "./request";
 import { handleStaff } from "./staff-routes";
@@ -462,6 +463,7 @@ export default {
     if (url.pathname === "/api/consult") return handleConsult(request, env, url);
     if (url.pathname === "/api/rates") return handleRates(request);
     if (url.pathname === "/api/contacts") return handleContacts(request, env);
+    if (url.pathname === "/api/draft/recalc") return handleDraftRecalc(request, url, { isOwnSite });
     if (url.pathname === "/api/request") return handleStaffRequest(request, env, url, { isOwnSite, waitUntil: (promise) => ctx.waitUntil(promise) });
     const staff = await handleStaff(request, env, url, { isOwnSite });
     if (staff) return staff;

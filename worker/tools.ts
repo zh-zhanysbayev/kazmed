@@ -9,9 +9,12 @@ import {
   lineSum,
   MAX_ORDER_QTY,
   minimumQuantity,
+  orderRuleData,
   ORDER_RULES,
   unitPrice,
   type DraftCardData,
+  type RecalcLine,
+  type RecalcStatus,
   type OrderUnit,
   type QuantityError,
 } from "../src/data/order-rules";
@@ -384,6 +387,8 @@ function findProducts(args: unknown, lang: Lang): ToolOutcome {
         name: product.name[lang],
         category: product.categoryId,
         price: product.price,
+        // Правило отпуска для товаров из таблицы: числа считает код (проход 6.5б)
+        ...(orderRuleData(product.id) ? { order_rule: orderRuleData(product.id) } : {}),
       })),
     },
   };
@@ -548,57 +553,20 @@ async function calculateTotal(args: unknown, lang: Lang, siteCurrency?: Currency
 }
 
 /**
- * Черновик заявки: проверяет аргументы, считает итог тем же движком, что calculate_total, и подбирает кодом
- * товары до порога доставки. Ничего не отправляет и не пишет в базу: заявку создаёт только форма (кнопка человека).
+ * Общий расчёт черновика для prepare_request и POST /api/draft/recalc: одна функция, не копия.
+ * Строки уже проверены (id из каталога, не демо, количество допустимо).
  */
-function prepareRequest(args: unknown, lang: Lang): ToolOutcome {
-  if (!isRecord(args)) return fail("аргументы должны быть объектом");
-  const extra = extraKeys(args, ["items", "delivery_zone", "note"]);
-  if (extra.length > 0) return fail(`лишние аргументы: ${extra.join(", ")}`);
-  const { items, delivery_zone: zone, note } = args;
-  if (zone !== undefined && !DELIVERY_ZONES.includes(zone as DeliveryZone)) {
-    return fail(`неизвестная зона доставки; допустимы: ${DELIVERY_ZONES.join(", ")}`);
-  }
-  if (note !== undefined && (typeof note !== "string" || note.length > MAX_NOTE_LENGTH)) {
-    return fail(`note должен быть строкой не длиннее ${MAX_NOTE_LENGTH} символов`);
-  }
-  if (!Array.isArray(items) || items.length < 1 || items.length > PREPARE_MAX_ITEMS) {
-    return fail(`items должен быть списком от 1 до ${PREPARE_MAX_ITEMS} позиций`);
-  }
-
-  const invalid: InvalidRow[] = [];
-  const rows: { index: number; product_id: string; quantity: number }[] = [];
-  items.forEach((item, index) => {
-    const reject = (reason: string) =>
-      invalid.push({ line: index + 1, product_id: isRecord(item) ? item.id : undefined, reason });
-    if (!isRecord(item)) return reject("позиция должна быть объектом");
-    if (extraKeys(item, ["id", "quantity"]).length > 0) return reject("лишние поля в позиции");
-    const product = typeof item.id === "string" ? getProduct(item.id) : undefined;
-    if (!product) return reject("неизвестный id");
-    // Демо-карточки не продаются, и форма заявки их не принимает
-    if (product.demoOnly) return reject("демонстрационная позиция не продаётся, в заявку не включается");
-    const bad = checkOrderQuantity(product.id, item.quantity);
-    if (bad?.code === "invalid_quantity") {
-      invalid.push(quantityRejection(index, product.id, bad));
-      return;
-    }
-    rows.push({ index, product_id: product.id, quantity: item.quantity as number });
-  });
-  if (invalid.length === 0) invalid.push(...orderRuleRejections(rows));
-  if (invalid.length > 0) {
-    return fail(`неверные позиции: ${invalid.map((entry) => `${entry.line} (${entry.reason})`).join(", ")}`, invalid);
-  }
-
+export function composeDraft(rows: { product_id: string; quantity: number }[], zone: DeliveryZone | undefined, lang: Lang) {
   // Один товар в нескольких позициях сливается в одну строку (так же делает форма заявки)
   const merged = new Map<string, number>();
   for (const row of rows) merged.set(row.product_id, (merged.get(row.product_id) ?? 0) + row.quantity);
   const lines = [...merged].map(([productId, quantity]) => makeLine(getProduct(productId)!, lang, quantity));
 
-  const priced = applyPricingRules(lines, { zone: zone as DeliveryZone | undefined });
+  const priced = applyPricingRules(lines, { zone });
   const demoRules = [...priced.adjustments, ...priced.bonuses].some((entry) => entry.demo);
 
   // Порог доставки: без названной зоны берётся город. Сумма — после скидок, как в R5
-  const thresholdZone: DeliveryZone = (zone as DeliveryZone | undefined) ?? "city";
+  const thresholdZone: DeliveryZone = zone ?? "city";
   const freeByProduct = freeDeliveryByProduct(lines);
   const threshold = freeByProduct ? null : pricingRules.zones[thresholdZone].minSum;
   const shortfall = threshold === null ? 0 : Math.max(0, threshold - priced.total);
@@ -647,11 +615,133 @@ function prepareRequest(args: unknown, lang: Lang): ToolOutcome {
     minUnset: lines.some((line) => !hasMinimum(line.product_id, line.categoryId)),
     demoRules,
   };
+  return { priced, draft, draftLines, suggestions, thresholdZone };
+}
+
+
+const RECALC_MAX_ID_LENGTH = 64;
+
+/**
+ * Пересчёт сохранённого в браузере черновика по ТЕКУЩИМ ценам и правилам (POST /api/draft/recalc).
+ * Те же проверки количества и тот же расчёт (composeDraft), что у prepare_request и calculate_total.
+ * Ничего не пишет и модель не вызывает. Структурные ошибки входа: { error }; строки, которые больше не проходят,
+ * возвращаются со статусом, а допустимые считаются в черновик.
+ */
+export function recalcDraft(args: unknown): { ok: false; error: string } | { ok: true; body: Record<string, unknown> } {
+  const bad = (error: string) => ({ ok: false as const, error });
+  if (!isRecord(args)) return bad("тело должно быть объектом { items, zone? }");
+  if (extraKeys(args, ["items", "zone"]).length > 0) return bad("лишние поля: допустимы только items и zone");
+  const { items, zone } = args;
+  if (zone !== undefined && zone !== null && !DELIVERY_ZONES.includes(zone as DeliveryZone)) {
+    return bad(`неизвестная зона доставки; допустимы: ${DELIVERY_ZONES.join(", ")}`);
+  }
+  if (!Array.isArray(items) || items.length < 1 || items.length > PREPARE_MAX_ITEMS) {
+    return bad(`items должен быть списком от 1 до ${PREPARE_MAX_ITEMS} позиций`);
+  }
+  const parsed: { id: string; quantity: number }[] = [];
+  for (const item of items) {
+    if (!isRecord(item)) return bad("позиция должна быть объектом");
+    if (extraKeys(item, ["id", "quantity"]).length > 0) return bad("лишние поля в позиции");
+    if (typeof item.id !== "string" || item.id === "" || item.id.length > RECALC_MAX_ID_LENGTH) return bad("id должен быть непустой строкой");
+    if (typeof item.quantity !== "number") return bad("quantity должно быть числом");
+    parsed.push({ id: item.id, quantity: item.quantity });
+  }
+
+  const lines: RecalcLine[] = [];
+  const passed: { index: number; product_id: string; quantity: number }[] = [];
+  parsed.forEach(({ id, quantity }, index) => {
+    const product = getProduct(id);
+    // Демо-карточки не продаются: для черновика такого товара больше нет
+    if (!product || product.demoOnly) {
+      lines.push({ id, quantity, status: "product_not_found" });
+      return;
+    }
+    const error = checkOrderQuantity(id, quantity);
+    if (error?.code === "invalid_quantity") {
+      lines.push({ id, quantity, status: "invalid_quantity", ...(error.unit ? { unit: error.unit } : {}), message: error.message });
+      return;
+    }
+    lines.push({ id, quantity, status: "ok" });
+    passed.push({ index, product_id: id, quantity });
+  });
+  // Минимум и шаг по общему количеству товара (как в calculate_total и prepare_request)
+  for (const rejection of orderRuleRejections(passed)) {
+    for (const line of lines) {
+      if (line.id !== rejection.product_id || line.status !== "ok") continue;
+      line.status = rejection.code as RecalcStatus;
+      if (rejection.min !== undefined) line.min = rejection.min;
+      if (rejection.step !== undefined) line.step = rejection.step;
+      if (rejection.unit) line.unit = rejection.unit;
+      if (rejection.message) line.message = rejection.message;
+    }
+  }
+
+  const valid = lines.flatMap((line) => (line.status === "ok" ? [{ product_id: line.id, quantity: line.quantity }] : []));
+  if (valid.length === 0) return { ok: true, body: { lines, draft: null, currency: "KZT" } };
+  const { priced, draft } = composeDraft(valid, (zone ?? undefined) as DeliveryZone | undefined, "ru");
+  return {
+    ok: true,
+    body: {
+      lines,
+      draft,
+      subtotal: priced.subtotal,
+      adjustments: priced.adjustments,
+      bonuses: priced.bonuses,
+      total: priced.total,
+      currency: "KZT",
+      warnings: priced.warnings,
+    },
+  };
+}
+
+/**
+ * Черновик заявки: проверяет аргументы, считает итог тем же движком, что calculate_total, и подбирает кодом
+ * товары до порога доставки. Ничего не отправляет и не пишет в базу: заявку создаёт только форма (кнопка человека).
+ */
+function prepareRequest(args: unknown, lang: Lang): ToolOutcome {
+  if (!isRecord(args)) return fail("аргументы должны быть объектом");
+  const extra = extraKeys(args, ["items", "delivery_zone", "note"]);
+  if (extra.length > 0) return fail(`лишние аргументы: ${extra.join(", ")}`);
+  const { items, delivery_zone: zone, note } = args;
+  if (zone !== undefined && !DELIVERY_ZONES.includes(zone as DeliveryZone)) {
+    return fail(`неизвестная зона доставки; допустимы: ${DELIVERY_ZONES.join(", ")}`);
+  }
+  if (note !== undefined && (typeof note !== "string" || note.length > MAX_NOTE_LENGTH)) {
+    return fail(`note должен быть строкой не длиннее ${MAX_NOTE_LENGTH} символов`);
+  }
+  if (!Array.isArray(items) || items.length < 1 || items.length > PREPARE_MAX_ITEMS) {
+    return fail(`items должен быть списком от 1 до ${PREPARE_MAX_ITEMS} позиций`);
+  }
+
+  const invalid: InvalidRow[] = [];
+  const rows: { index: number; product_id: string; quantity: number }[] = [];
+  items.forEach((item, index) => {
+    const reject = (reason: string) =>
+      invalid.push({ line: index + 1, product_id: isRecord(item) ? item.id : undefined, reason });
+    if (!isRecord(item)) return reject("позиция должна быть объектом");
+    if (extraKeys(item, ["id", "quantity"]).length > 0) return reject("лишние поля в позиции");
+    const product = typeof item.id === "string" ? getProduct(item.id) : undefined;
+    if (!product) return reject("неизвестный id");
+    // Демо-карточки не продаются, и форма заявки их не принимает
+    if (product.demoOnly) return reject("демонстрационная позиция не продаётся, в заявку не включается");
+    const bad = checkOrderQuantity(product.id, item.quantity);
+    if (bad?.code === "invalid_quantity") {
+      invalid.push(quantityRejection(index, product.id, bad));
+      return;
+    }
+    rows.push({ index, product_id: product.id, quantity: item.quantity as number });
+  });
+  if (invalid.length === 0) invalid.push(...orderRuleRejections(rows));
+  if (invalid.length > 0) {
+    return fail(`неверные позиции: ${invalid.map((entry) => `${entry.line} (${entry.reason})`).join(", ")}`, invalid);
+  }
+
+  const { priced, draft, draftLines, suggestions, thresholdZone } = composeDraft(rows, zone as DeliveryZone | undefined, lang);
 
   return {
     ok: true,
     summary: `черновик заявки: ${draftLines.length} поз., итого ${formatPrice(priced.total)}`,
-    meta: { total: priced.total, lines: draftLines.length, ...(demoRules ? { demoRules: true as const } : {}), draft },
+    meta: { total: priced.total, lines: draftLines.length, ...(draft.demoRules ? { demoRules: true as const } : {}), draft },
     result: {
       status: draft.status,
       items: draftLines,
@@ -664,10 +754,10 @@ function prepareRequest(args: unknown, lang: Lang): ToolOutcome {
       delivery_threshold: {
         zone: thresholdZone,
         zone_assumed: zone === undefined,
-        threshold,
+        threshold: draft.threshold,
         sum: priced.total,
-        shortfall,
-        reached: shortfall === 0,
+        shortfall: draft.shortfall,
+        reached: draft.shortfall === 0,
       },
       suggestions,
       ...(typeof note === "string" && note.trim() !== "" ? { note: note.trim() } : {}),

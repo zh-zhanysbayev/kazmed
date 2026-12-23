@@ -1,33 +1,74 @@
-import { ClipboardList } from "lucide-react";
+import { useState } from "react";
+import { Check, ClipboardList } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { formQuantity, type DraftCardData } from "@/data/order-rules";
+import { formQuantity, type DraftCardData, type RecalcLine } from "@/data/order-rules";
 import { getProduct } from "@/data/products";
 import { useI18n } from "@/i18n";
+import { removeDraft, saveDraft } from "@/lib/draft-storage";
 import { formatMoney } from "@/lib/format";
 import { StaffRequestForm } from "./StaffRequestForm";
 
 /**
  * Карточка черновика заявки под ответом консультанта (проход 6.5). Данные готовит код (prepare_request), модель их не пишет.
- * «Оформить заявку» открывает форму заявки с позициями; заявку отправляет только кнопка формы. «Отмена» убирает карточку.
- * Сама карточка ничего не отправляет и не сохраняет.
+ * «Оформить заявку» открывает форму заявки с позициями; заявку отправляет только кнопка формы.
+ * «Сохранить в черновики» кладёт в браузер только товары и количества (src/lib/draft-storage.ts), «Удалить» убирает
+ * и сохранённый черновик, и карточку. Сама карточка ничего не отправляет на сервер.
+ * Та же карточка показывает пересчитанный сохранённый черновик («Мой черновик»): строки, которые больше не проходят
+ * правила (`rejected`), видны с причиной и в форму не передаются; `previousTotal` даёт строку «Было … стало …».
  */
 export function DraftRequestCard({
   draft,
+  rejected = [],
+  previousTotal,
   questions,
-  onCancel,
+  onDelete,
+  onStoredChange,
 }: {
-  draft: DraftCardData;
+  /** null: допустимых позиций нет (после пересчёта) */
+  draft: DraftCardData | null;
+  rejected?: RecalcLine[];
+  /** Итог, который видел посетитель при сохранении */
+  previousTotal?: number;
   questions: string[];
-  onCancel: () => void;
+  onDelete: () => void;
+  /** Сохранённый черновик появился или исчез: окно обновляет кнопку «Мой черновик» */
+  onStoredChange?: () => void;
 }) {
   const { t, lang } = useI18n();
+  const [saveState, setSaveState] = useState<"idle" | "saved" | "failed">("idle");
+  const [seenTotal, setSeenTotal] = useState(previousTotal);
   const money = (value: number) => formatMoney(value, "KZT", lang);
   const unit = (value: "pcs" | "pack") => t(`draft.unit.${value}`);
   const name = (id: string) => getProduct(id)?.name[lang] ?? id;
-  const zone = t(`draft.zone.${draft.zone}`);
+  const zone = t(`draft.zone.${draft?.zone ?? "city"}`);
 
   // Форма и база хранят количество в упаковках каталога: штуки шприцов переводятся в упаковки по 100 шт.
-  const formItems = draft.items.map((item) => ({ productId: item.id, qty: formQuantity(item.id, item.quantity) }));
+  const items = draft?.items ?? [];
+  const formItems = items.map((item) => ({ productId: item.id, qty: formQuantity(item.id, item.quantity) }));
+
+  function save() {
+    if (!draft) return;
+    const ok = saveDraft({
+      items: draft.items.map(({ id, quantity }) => ({ id, quantity })),
+      zone: draft.zoneAssumed ? null : draft.zone,
+      total: draft.total,
+    });
+    setSaveState(ok ? "saved" : "failed");
+    // «Было … стало …» относится к прошлому сохранению: после нового его больше нет
+    if (ok) {
+      setSeenTotal(undefined);
+      onStoredChange?.();
+    }
+  }
+
+  function remove() {
+    removeDraft();
+    onStoredChange?.();
+    onDelete();
+  }
+
+  const reason = (line: RecalcLine) =>
+    line.status === "product_not_found" ? t("draft.notFound", { name: name(line.id) }) : (line.message?.[lang] ?? line.status);
 
   return (
     <section data-draft="" aria-label={t("draft.title")} className="space-y-2 rounded-lg border border-primary/40 bg-muted px-3 py-3">
@@ -35,47 +76,88 @@ export function DraftRequestCard({
         <ClipboardList className="size-4 shrink-0 text-primary" aria-hidden="true" />
         {t("draft.title")}
       </h3>
-      <ul className="space-y-1">
-        {draft.items.map((item) => (
-          <li key={item.id} data-draft-item={item.id} className="break-words">
-            {name(item.id)}: {item.quantity} {unit(item.unit)} × {money(item.price)} = {money(item.sum)}
-          </li>
-        ))}
-      </ul>
-      <p className="font-medium" data-draft-total="">
-        {t("draft.total", { total: money(draft.total) })}
-      </p>
-      {draft.threshold === null ? (
-        <p>{t("draft.freeByProduct")}</p>
-      ) : draft.shortfall > 0 ? (
-        <p data-draft-shortfall="">
-          {t("draft.shortfall", { zone, threshold: money(draft.threshold), amount: money(draft.shortfall) })}
-        </p>
-      ) : (
-        <p>{t("draft.reached", { zone, threshold: money(draft.threshold) })}</p>
+      {draft && (
+        <>
+          <ul className="space-y-1">
+            {draft.items.map((item) => (
+              <li key={item.id} data-draft-item={item.id} className="break-words">
+                {name(item.id)}: {item.quantity} {unit(item.unit)} × {money(item.price)} = {money(item.sum)}
+              </li>
+            ))}
+          </ul>
+          <p className="font-medium" data-draft-total="">
+            {t("draft.total", { total: money(draft.total) })}
+          </p>
+          {seenTotal !== undefined && seenTotal !== draft.total && (
+            <p data-draft-changed="" className="font-medium text-primary">
+              {t("draft.changed", { was: money(seenTotal), now: money(draft.total) })}
+            </p>
+          )}
+          {draft.threshold === null ? (
+            <p>{t("draft.freeByProduct")}</p>
+          ) : draft.shortfall > 0 ? (
+            <p data-draft-shortfall="">
+              {t("draft.shortfall", { zone, threshold: money(draft.threshold), amount: money(draft.shortfall) })}
+            </p>
+          ) : (
+            <p>{t("draft.reached", { zone, threshold: money(draft.threshold) })}</p>
+          )}
+          {draft.zoneAssumed && draft.threshold !== null && <p className="text-muted-foreground">{t("draft.zoneAssumed")}</p>}
+          {draft.suggestions.length > 0 && (
+            <div data-draft-suggestions="" className="space-y-1">
+              <p>{t("draft.suggestions")}</p>
+              <ul className="list-disc space-y-0.5 pl-5">
+                {draft.suggestions.map((item) => (
+                  <li key={item.id} className="break-words">
+                    {name(item.id)}: {item.quantity} {unit(item.unit)}, {money(item.sum)}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {draft.minUnset && <p className="text-muted-foreground">{t("draft.minUnset")}</p>}
+          {draft.demoRules && <p className="text-xs text-muted-foreground">{t("consult.demoRules")}</p>}
+        </>
       )}
-      {draft.zoneAssumed && draft.threshold !== null && <p className="text-muted-foreground">{t("draft.zoneAssumed")}</p>}
-      {draft.suggestions.length > 0 && (
-        <div data-draft-suggestions="" className="space-y-1">
-          <p>{t("draft.suggestions")}</p>
+      {rejected.length > 0 && (
+        <div data-draft-rejected="" className="space-y-1">
+          <p className="font-medium text-destructive">{t("draft.rejected")}</p>
           <ul className="list-disc space-y-0.5 pl-5">
-            {draft.suggestions.map((item) => (
-              <li key={item.id} className="break-words">
-                {name(item.id)}: {item.quantity} {unit(item.unit)}, {money(item.sum)}
+            {rejected.map((line, index) => (
+              <li key={`${line.id}-${index}`} data-draft-rejected-item={line.id} data-status={line.status} className="break-words">
+                {reason(line)}
               </li>
             ))}
           </ul>
         </div>
       )}
-      {draft.minUnset && <p className="text-muted-foreground">{t("draft.minUnset")}</p>}
-      {draft.demoRules && <p className="text-xs text-muted-foreground">{t("consult.demoRules")}</p>}
+      {!draft && <p data-draft-novalid="">{t("draft.noValid")}</p>}
       <p className="text-muted-foreground">{t("draft.notSent")}</p>
       <div className="flex flex-wrap items-center gap-2">
-        <StaffRequestForm source="consultant" items={formItems} questions={questions} triggerLabel="draft.confirm" />
-        <Button type="button" variant="outline" size="sm" onClick={onCancel}>
-          {t("draft.cancel")}
+        {draft ? (
+          <StaffRequestForm source="consultant" items={formItems} questions={questions} triggerLabel="draft.confirm" />
+        ) : (
+          <Button type="button" size="sm" disabled>
+            {t("draft.confirm")}
+          </Button>
+        )}
+        <Button type="button" variant="outline" size="sm" disabled={!draft} onClick={save}>
+          {t("draft.save")}
+        </Button>
+        <Button type="button" variant="outline" size="sm" onClick={remove}>
+          {t("draft.delete")}
         </Button>
       </div>
+      <p role="status" aria-live="polite" data-draft-save={saveState} className="text-sm">
+        {saveState === "saved" && (
+          <span className="inline-flex items-center gap-1 text-primary">
+            <Check className="size-4" aria-hidden="true" />
+            {t("draft.saved")}
+          </span>
+        )}
+        {saveState === "saved" && <span className="block text-xs text-muted-foreground">{t("draft.storedNote")}</span>}
+        {saveState === "failed" && <span className="text-destructive">{t("draft.saveFailed")}</span>}
+      </p>
     </section>
   );
 }

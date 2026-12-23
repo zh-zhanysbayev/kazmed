@@ -3,6 +3,7 @@ import { Link } from "react-router";
 import { Check, Calculator, ShoppingCart } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { minimumQuantity, orderRuleLabel } from "@/data/order-rules";
 import type { Product } from "@/data/products";
 import { useI18n } from "@/i18n";
 import { useCart } from "@/lib/cart";
@@ -29,9 +30,11 @@ function CardRow({
   const { add } = useCart();
   const [added, setAdded] = useState(false);
   const [calculating, setCalculating] = useState(false);
-  const [quantity, setQuantity] = useState("1");
+  // Стартовое количество — минимальный отпуск товара (для товаров вне таблицы 1)
+  const [quantity, setQuantity] = useState(String(minimumQuantity(product.id)));
   const [invalid, setInvalid] = useState(false);
   const name = l(product.name);
+  const rule = product.demoOnly ? undefined : orderRuleLabel(product.id, lang);
   const inputId = `consult-qty-${product.id}`;
 
   function submit(event: FormEvent) {
@@ -54,6 +57,11 @@ function CardRow({
         </Link>
         <span className="text-sm text-muted-foreground tabular-nums">{price(product.price)}</span>
       </div>
+      {rule && (
+        <p data-order-rule="" className="text-xs text-muted-foreground">
+          {rule}
+        </p>
+      )}
       <div className="flex flex-wrap items-center gap-2">
         {!product.demoOnly && (
           <Button

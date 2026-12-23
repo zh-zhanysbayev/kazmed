@@ -14,6 +14,8 @@ import {
   type StubType,
 } from "@/lib/consultant";
 import { useStaffContacts, type StaffContactsState } from "@/lib/staff-contacts";
+import { loadDraft } from "@/lib/draft-storage";
+import { recalcSavedDraft, type RecalcResult } from "@/lib/draft-recalc";
 import { cardProducts, loadSeen, mergeSeen, saveSeen } from "@/lib/consult-steps";
 import { useCurrency } from "@/lib/currency";
 import { getProduct } from "@/data/products";
@@ -165,6 +167,7 @@ function Entry({
   onAnother,
   onNavigate,
   onDismissDraft,
+  onStoredChange,
   questions,
   contacts,
 }: {
@@ -176,6 +179,7 @@ function Entry({
   onAnother: () => void;
   onNavigate: () => void;
   onDismissDraft: (id: number) => void;
+  onStoredChange: () => void;
   /** Вопросы посетителя консультанту: до трёх последних уходят вместе с запросом персоналу */
   questions: string[];
   contacts: StaffContactsState;
@@ -215,7 +219,7 @@ function Entry({
             onNavigate={onNavigate}
           />
           {!entry.draftDismissed && lastDraft(entry.result) && (
-            <DraftRequestCard draft={lastDraft(entry.result)!} questions={questions} onCancel={() => onDismissDraft(entry.id)} />
+            <DraftRequestCard draft={lastDraft(entry.result)!} questions={questions} onDelete={() => onDismissDraft(entry.id)} onStoredChange={onStoredChange} />
           )}
           <CallLog result={entry.result} />
         </>
@@ -250,6 +254,11 @@ export function ConsultantWindow({ chat, onClose }: { chat: ConsultantChat; onCl
   const last = entries.at(-1);
   const contacts = useStaffContacts(entries.some((entry) => entry.type === "stub"));
   const [seen, setSeen] = useState<string[]>(loadSeen);
+  // «Мой черновик»: кнопка видна, пока в этом браузере есть непросроченный сохранённый черновик
+  const [hasStored, setHasStored] = useState(() => loadDraft() !== null);
+  const [mine, setMine] = useState<
+    { status: "loading" } | { status: "error" } | { status: "ready"; result: RecalcResult; previousTotal: number } | null
+  >(null);
   const canSend = !pending && draft.trim() !== "" && draft.length <= MAX_QUESTION_LENGTH;
 
   // Новая запись и пришедший ответ: показать начало последней записи, дальше прокрутит сам читающий
@@ -296,6 +305,23 @@ export function ConsultantWindow({ chat, onClose }: { chat: ConsultantChat; onCl
     inputRef.current?.focus();
   }
 
+  function refreshStored() {
+    setHasStored(loadDraft() !== null);
+  }
+
+  /** «Мой черновик»: пересчёт по текущим ценам и правилам на сервере, затем карточка */
+  async function openMyDraft() {
+    const stored = loadDraft();
+    setHasStored(stored !== null);
+    if (!stored) {
+      setMine(null);
+      return;
+    }
+    setMine({ status: "loading" });
+    const result = await recalcSavedDraft(stored.items, stored.zone);
+    setMine(result ? { status: "ready", result, previousTotal: stored.total_seen } : { status: "error" });
+  }
+
   function calculate(question: string) {
     inputRef.current?.focus();
     void ask(question, lang, currency);
@@ -323,11 +349,38 @@ export function ConsultantWindow({ chat, onClose }: { chat: ConsultantChat; onCl
               onAnother={another}
               onNavigate={onClose}
               onDismissDraft={dismissDraft}
+              onStoredChange={refreshStored}
               questions={entries.flatMap((item) => (item.type === "question" ? [item.question] : [])).slice(-3)}
               contacts={contacts}
             />
           </div>
         ))}
+        {mine && (
+          <div data-my-draft="" aria-live="polite">
+            {mine.status === "loading" && (
+              <p className="flex items-center gap-2 text-muted-foreground">
+                <LoaderCircle className="size-5 shrink-0 text-primary motion-safe:animate-spin" aria-hidden="true" />
+                {t("draft.loading")}
+              </p>
+            )}
+            {mine.status === "error" && (
+              <p data-error="" className="flex gap-2 rounded-lg border border-destructive px-3 py-2">
+                <CircleAlert className="mt-0.5 size-4 shrink-0 text-destructive" aria-hidden="true" />
+                <span>{t("draft.recalcFailed")}</span>
+              </p>
+            )}
+            {mine.status === "ready" && (
+              <DraftRequestCard
+                draft={mine.result.draft}
+                rejected={mine.result.lines.filter((line) => line.status !== "ok")}
+                previousTotal={mine.previousTotal}
+                questions={entries.flatMap((item) => (item.type === "question" ? [item.question] : [])).slice(-3)}
+                onDelete={() => setMine(null)}
+                onStoredChange={refreshStored}
+              />
+            )}
+          </div>
+        )}
         <div aria-live="polite">
           {pending && (
             <p data-pending="" className="flex items-center gap-2 text-muted-foreground">
@@ -358,6 +411,11 @@ export function ConsultantWindow({ chat, onClose }: { chat: ConsultantChat; onCl
           <Button type="button" variant="secondary" size="sm" className={wrapping} onClick={addHelp}>
             {t("consult.help")}
           </Button>
+          {hasStored && (
+            <Button type="button" variant="secondary" size="sm" className={wrapping} data-my-draft-button="" onClick={() => void openMyDraft()}>
+              {t("draft.mine")}
+            </Button>
+          )}
         </div>
 
         {seenProducts.length > 0 && (

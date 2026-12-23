@@ -59,7 +59,7 @@ export const en: Dictionary = {
   "common.close": "Close",
 
   "footer.note": "KazMed is a study project. Products and prices are for demonstration only.",
-  "footer.version": "Demo catalog. Version 0.17 (beta)",
+  "footer.version": "Demo catalog. Version 0.18 (beta)",
   "footer.repo": "GitHub repository",
 
   "consult.open": "Consultant",
@@ -105,6 +105,18 @@ export const en: Dictionary = {
   "draft.minUnset": "The minimum order is not set for some items: staff will confirm the terms.",
   "draft.confirm": "Place request",
   "draft.cancel": "Cancel",
+  "draft.save": "Save to drafts",
+  "draft.saved": "Saved",
+  "draft.saveFailed": "The draft could not be saved in this browser",
+  "draft.delete": "Delete",
+  "draft.mine": "My draft",
+  "draft.loading": "Recalculating the draft at current prices…",
+  "draft.recalcFailed": "The draft could not be recalculated. Please try again later.",
+  "draft.changed": "Was {was}, now {now}.",
+  "draft.rejected": "Not included in the request:",
+  "draft.notFound": "“{name}”: this product is no longer in the catalog.",
+  "draft.noValid": "No valid items are left: the request cannot be placed.",
+  "draft.storedNote": "The draft is kept only in this browser: products and quantities, no personal data.",
   // На вычитку
   "consult.hours.open": "Staff are working at that time",
   "consult.hours.closed": "Staff are not working at that time",
