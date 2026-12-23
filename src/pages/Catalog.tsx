@@ -107,8 +107,8 @@ export function Catalog() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between gap-4">
-        <h1 className="text-3xl">{t("nav.catalog")}</h1>
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <h1 className="min-w-0 text-3xl">{t("nav.catalog")}</h1>
         <Sheet>
           <SheetTrigger asChild>
             <Button variant="outline" className="lg:hidden">

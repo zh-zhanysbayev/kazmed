@@ -51,7 +51,7 @@ function StatTile({ stat }: { stat: Stat }) {
         <span className="sr-only">{format(value)}</span>
         <span aria-hidden="true">{format(shown)}</span>
       </p>
-      <p className="text-sm text-muted-foreground">{t(label)}</p>
+      <p className="text-sm break-words text-muted-foreground">{t(label)}</p>
     </Card>
   );
 }
@@ -64,15 +64,15 @@ export function Home() {
   return (
     <div className="space-y-12">
       <section className="hero-bg relative overflow-hidden rounded-2xl border p-6 shadow-soft-lg sm:p-10 lg:p-12">
-        <div className="grid items-center gap-8 md:grid-cols-[1.15fr_1fr]">
-          <div className="relative space-y-5">
-            <h1 className="text-4xl leading-tight sm:text-5xl">
+        <div className="grid grid-cols-1 items-center gap-8 md:grid-cols-[1.15fr_1fr]">
+          <div className="relative min-w-0 space-y-5">
+            <h1 className="text-4xl leading-tight break-words hyphens-auto max-[19.5rem]:text-3xl sm:text-5xl">
               {t("home.title")}
             </h1>
             <p className="text-lg text-foreground/80">
               {t("home.subtitle")}
             </p>
-            <Button asChild size="lg">
+            <Button asChild size="lg" className="h-auto min-h-12 max-w-full py-2 text-left whitespace-normal">
               <Link to="/catalog">
                 {t("home.toCatalog")}
                 <ArrowRight />
@@ -83,7 +83,7 @@ export function Home() {
         </div>
       </section>
 
-      <section aria-label={t("home.statsLabel")} className="grid grid-cols-2 gap-5 lg:grid-cols-4">
+      <section aria-label={t("home.statsLabel")} className="grid grid-cols-1 gap-5 min-[19.5rem]:grid-cols-2 lg:grid-cols-4">
         {stats.map((stat) => (
           <StatTile key={stat.label} stat={stat} />
         ))}

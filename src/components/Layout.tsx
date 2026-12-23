@@ -127,9 +127,9 @@ export function Layout() {
           <div className="mx-auto flex h-16 max-w-7xl items-center gap-2 px-3 sm:gap-3 sm:px-6">
             <MobileNav />
 
-            <Link to="/" className="group flex min-w-0 items-center gap-2 rounded-lg" aria-label={t("header.home")}>
+            <Link to="/" className="group flex min-h-10 min-w-10 items-center justify-center gap-2 rounded-lg" aria-label={t("header.home")}>
               <Logo className="size-8 shrink-0 motion-safe:transition-transform motion-safe:duration-200 motion-safe:group-hover:-translate-y-0.5" />
-              <span className="truncate text-xl font-bold tracking-tight">KazMed</span>
+              <span className="hidden text-xl font-bold tracking-tight min-[19rem]:inline">KazMed</span>
             </Link>
 
             <HeaderSearch className="ml-auto hidden w-full max-w-sm md:block" />
