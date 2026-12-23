@@ -2,7 +2,7 @@ import { Link, useParams } from "react-router";
 import { ArrowLeft, ShoppingCart } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useI18n } from "@/i18n";
-import { orderRuleLabel } from "@/data/order-rules";
+import { orderRuleLabel, packLabel, unitPriceLine } from "@/data/order-rules";
 import { getCategory, getProduct } from "@/data/products";
 import { getCategoryStyle } from "@/lib/category-style";
 import { useCurrency } from "@/lib/currency";
@@ -55,7 +55,12 @@ export function ProductPage() {
           )}
           <h1 className="text-3xl">{l(product.name)}</h1>
           <p className="text-base text-muted-foreground">{l(product.description)}</p>
-          <p className="text-3xl font-bold">{price(product.price)}</p>
+          <p className="text-3xl font-bold">{unitPriceLine(product.id, lang, price) ?? price(product.price)}</p>
+          {packLabel(product.id, lang) && (
+            <p data-pack-info="" className="text-base text-muted-foreground">
+              {packLabel(product.id, lang)}
+            </p>
+          )}
           {!product.demoOnly && orderRuleLabel(product.id, lang) && (
             <p data-order-rule="" className="text-base text-muted-foreground">
               {orderRuleLabel(product.id, lang)}

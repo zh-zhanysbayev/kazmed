@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { useI18n } from "@/i18n";
+import { cartUnitNote } from "@/data/order-rules";
 import { getProduct } from "@/data/products";
 import { useCurrency } from "@/lib/currency";
 import { calculateCartTotal, useCart } from "@/lib/cart";
@@ -11,7 +12,7 @@ import { StaffRequestForm } from "@/components/StaffRequestForm";
 
 export function Cart() {
   const { items, setQuantity, remove, clear } = useCart();
-  const { t, l } = useI18n();
+  const { t, l, lang } = useI18n();
   const { price } = useCurrency();
 
   if (items.length === 0) {
@@ -67,6 +68,11 @@ export function Cart() {
                   <Link to={`/product/${product.id}`} className="hover:text-primary">
                     {l(product.name)}
                   </Link>
+                  {cartUnitNote(product.id, lang) && (
+                    <p data-cart-note="" className="mt-1 text-sm font-normal text-muted-foreground">
+                      {cartUnitNote(product.id, lang)}
+                    </p>
+                  )}
                 </td>
                 <td className="px-5 py-4">{price(product.price)}</td>
                 <td className="px-5 py-4">{quantityInput(product.id, l(product.name), item.quantity)}</td>
@@ -92,6 +98,11 @@ export function Cart() {
               {l(product.name)}
             </Link>
             <p className="text-sm text-muted-foreground">{price(product.price)}</p>
+            {cartUnitNote(product.id, lang) && (
+              <p data-cart-note="" className="text-sm text-muted-foreground">
+                {cartUnitNote(product.id, lang)}
+              </p>
+            )}
             <div className="flex items-center justify-between gap-3">
               {quantityInput(product.id, l(product.name), item.quantity)}
               <span className="font-semibold">{price(product.price * item.quantity)}</span>

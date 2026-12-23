@@ -6,11 +6,13 @@
 import { staffContacts, type StaffContactsEnv } from "../src/data/contacts";
 import {
   checkOrderQuantity,
+  ladderQuantity,
   lineSum,
   MAX_ORDER_QTY,
   minimumQuantity,
   orderRuleData,
   ORDER_RULES,
+  UNIT_LABELS,
   unitPrice,
   type DraftCardData,
   type RecalcLine,
@@ -382,14 +384,18 @@ function findProducts(args: unknown, lang: Lang): ToolOutcome {
     meta: { count: Math.min(found.length, MAX_RESULTS), total: found.length },
     result: {
       total_found: found.length,
-      products: found.slice(0, MAX_RESULTS).map((product) => ({
-        id: product.id,
-        name: product.name[lang],
-        category: product.categoryId,
-        price: product.price,
-        // Правило отпуска для товаров из таблицы: числа считает код (проход 6.5б)
-        ...(orderRuleData(product.id) ? { order_rule: orderRuleData(product.id) } : {}),
-      })),
+      products: found.slice(0, MAX_RESULTS).map((product) => {
+        const orderRule = orderRuleData(product.id, lang);
+        return {
+          id: product.id,
+          name: product.name[lang],
+          category: product.categoryId,
+          price: product.price,
+          // Единица продажи, упаковка и правило отпуска для товаров из таблицы: числа и фразу считает код
+          // (проходы 6.5б и 6.5г); order_hint уже на языке ответа (lang этого же запроса)
+          ...(orderRule ? { order_rule: orderRule } : {}),
+        };
+      }),
     },
   };
 }
@@ -402,19 +408,21 @@ type InvalidRow = {
   min?: number;
   step?: number;
   unit?: OrderUnit;
+  /** Размер коробки в единицах продажи (только у товаров, отпускаемых целыми коробками) */
+  box?: number;
   /** Текст для посетителя на ru, kk, en */
   message?: QuantityError["message"];
 };
 
 /** Причина для модели и текст для посетителя: одна форма для calculate_total и prepare_request */
 function quantityRejection(index: number, productId: string, error: QuantityError): InvalidRow {
-  const unit = error.unit === "pcs" ? "шт." : "уп.";
+  const unit = error.unit ? UNIT_LABELS[error.unit].ru : "уп.";
   const reason =
     error.code === "invalid_quantity"
       ? `quantity должно быть целым от 1 до ${MAX_QUANTITY}`
       : error.code === "below_min"
-        ? `количество ниже минимального отпуска: минимум ${error.min} ${unit}`
-        : `количество не кратно шагу: шаг ${error.step} ${unit}`;
+        ? `количество ниже минимального отпуска: минимум ${error.min} ${unit}${error.box ? ` (отпуск только целыми коробками, в коробке ${error.box} ${unit})` : ""}`
+        : `количество не кратно шагу: шаг ${error.step} ${unit}${error.box ? ` (отпуск только целыми коробками, в коробке ${error.box} ${unit})` : ""}`;
   return {
     line: index + 1,
     product_id: productId,
@@ -423,6 +431,7 @@ function quantityRejection(index: number, productId: string, error: QuantityErro
     ...(error.min !== undefined ? { min: error.min } : {}),
     ...(error.step !== undefined ? { step: error.step } : {}),
     ...(error.unit ? { unit: error.unit } : {}),
+    ...(error.box !== undefined ? { box: error.box } : {}),
     message: error.message,
   };
 }
@@ -437,7 +446,7 @@ function makeLine(product: (typeof products)[number], lang: Lang, quantity: numb
     price: unitPrice(product.id) ?? product.price,
     quantity,
     sum: lineSum(product.id, quantity),
-    ...(rule ? { unit: rule.unit, ladderQuantity: quantity / rule.priceBasis } : {}),
+    ...(rule ? { unit: rule.unit, ladderQuantity: ladderQuantity(product.id, quantity) } : {}),
     ...(product.demoOnly ? { demo: true as const } : {}),
   };
 }

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Check, ClipboardList } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { formQuantity, type DraftCardData, type RecalcLine } from "@/data/order-rules";
+import { formQuantity, type DraftCardData, type OrderUnit, type RecalcLine } from "@/data/order-rules";
 import { getProduct } from "@/data/products";
 import { useI18n } from "@/i18n";
 import { removeDraft, saveDraft } from "@/lib/draft-storage";
@@ -38,7 +38,7 @@ export function DraftRequestCard({
   const [saveState, setSaveState] = useState<"idle" | "saved" | "failed">("idle");
   const [seenTotal, setSeenTotal] = useState(previousTotal);
   const money = (value: number) => formatMoney(value, "KZT", lang);
-  const unit = (value: "pcs" | "pack") => t(`draft.unit.${value}`);
+  const unit = (value: OrderUnit) => t(`draft.unit.${value}`);
   const name = (id: string) => getProduct(id)?.name[lang] ?? id;
   const zone = t(`draft.zone.${draft?.zone ?? "city"}`);
 

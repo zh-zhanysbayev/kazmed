@@ -3,7 +3,7 @@ import { ShoppingCart } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter } from "@/components/ui/card";
 import { useI18n } from "@/i18n";
-import { orderRuleLabel } from "@/data/order-rules";
+import { orderRuleLabel, packLabel, unitPriceLine } from "@/data/order-rules";
 import { getCategory, type Product } from "@/data/products";
 import { getCategoryStyle } from "@/lib/category-style";
 import { useCurrency } from "@/lib/currency";
@@ -20,6 +20,9 @@ export function ProductCard({ product }: { product: Product }) {
   const style = getCategoryStyle(product.categoryId);
   const Icon = style.icon;
   const rule = product.demoOnly ? undefined : orderRuleLabel(product.id, lang);
+  // Цена за единицу продажи и упаковка: только у товаров с данными (проход 6.5г), у остальных цена каталога как раньше
+  const priceText = unitPriceLine(product.id, lang, price) ?? price(product.price);
+  const pack = packLabel(product.id, lang);
 
   return (
     <Card className={cn("inv h-full gap-0 py-0", style.hover)}>
@@ -40,7 +43,12 @@ export function ProductCard({ product }: { product: Product }) {
         </h3>
         {product.demoOnly && <DemoBadge id={`demo-${product.id}`} />}
         <div className="mt-auto pt-1">
-          <p className="text-lg font-bold">{price(product.price)}</p>
+          <p className="text-lg font-bold">{priceText}</p>
+          {pack && (
+            <p data-pack-info="" className="text-sm text-muted-foreground">
+              {pack}
+            </p>
+          )}
           {rule && (
             <p data-order-rule="" className="text-sm text-muted-foreground">
               {rule}

@@ -3,7 +3,7 @@ import { Link } from "react-router";
 import { Check, Calculator, ShoppingCart } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { minimumQuantity, orderRuleLabel } from "@/data/order-rules";
+import { minimumQuantity, orderRuleLabel, packLabel, questionUnit, unitPriceLine } from "@/data/order-rules";
 import type { Product } from "@/data/products";
 import { useI18n } from "@/i18n";
 import { useCart } from "@/lib/cart";
@@ -35,6 +35,8 @@ function CardRow({
   const [invalid, setInvalid] = useState(false);
   const name = l(product.name);
   const rule = product.demoOnly ? undefined : orderRuleLabel(product.id, lang);
+  const priceText = unitPriceLine(product.id, lang, price) ?? price(product.price);
+  const pack = packLabel(product.id, lang);
   const inputId = `consult-qty-${product.id}`;
 
   function submit(event: FormEvent) {
@@ -46,7 +48,7 @@ function CardRow({
     }
     setInvalid(false);
     setCalculating(false);
-    onCalculate(t("consult.calcQuestion", { n: count, name: product.name[lang] }));
+    onCalculate(t("consult.calcQuestion", { n: count, unit: questionUnit(product.id, lang), name: product.name[lang] }));
   }
 
   return (
@@ -55,8 +57,13 @@ function CardRow({
         <Link to={`/product/${product.id}`} onClick={onNavigate} className="font-medium break-words hover:text-primary">
           {name}
         </Link>
-        <span className="text-sm text-muted-foreground tabular-nums">{price(product.price)}</span>
+        <span className="text-sm text-muted-foreground tabular-nums">{priceText}</span>
       </div>
+      {pack && (
+        <p data-pack-info="" className="text-xs text-muted-foreground">
+          {pack}
+        </p>
+      )}
       {rule && (
         <p data-order-rule="" className="text-xs text-muted-foreground">
           {rule}

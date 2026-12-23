@@ -60,7 +60,7 @@ export const kk: Dictionary = {
   "common.close": "Жабу",
 
   "footer.note": "KazMed — оқу жобасы. Тауарлар мен бағалар көрсетілім үшін берілген.",
-  "footer.version": "Демо-каталог. Нұсқа 0.18 (бета)",
+  "footer.version": "Демо-каталог. Нұсқа 0.19 (бета)",
   "footer.repo": "GitHub репозиторийі",
 
   "consult.open": "Кеңесші",
@@ -94,6 +94,8 @@ export const kk: Dictionary = {
   "draft.notSent": "Сұраныс әлі жіберілген жоқ. Позицияларды тексеріп, «Сұранысты рәсімдеу» түймесін басыңыз.",
   "draft.unit.pcs": "дана",
   "draft.unit.pack": "қаптама",
+  "draft.unit.bottle": "құты",
+  "draft.unit.jug": "бөтелке",
   "draft.total": "Жиыны: {total}",
   "draft.zone.city": "қала бойынша",
   "draft.zone.region": "өңір, облыс, басқа қала",
@@ -144,7 +146,7 @@ export const kk: Dictionary = {
   "consult.calcFor": "Есептеу: {name}",
   "consult.calcGo": "Жіберу",
   "consult.calcInvalid": "1-ден 10000-ға дейінгі бүтін сан енгізіңіз",
-  "consult.calcQuestion": "{n} дана есептеп бер: {name}",
+  "consult.calcQuestion": "{n} {unit} есептеп бер: {name}",
   "consult.followUp": "Тақырып бойынша сұрақ",
   "consult.another": "Басқа сұрақ",
   "consult.nextSteps": "Келесі қадам",

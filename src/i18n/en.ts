@@ -59,7 +59,7 @@ export const en: Dictionary = {
   "common.close": "Close",
 
   "footer.note": "KazMed is a study project. Products and prices are for demonstration only.",
-  "footer.version": "Demo catalog. Version 0.18 (beta)",
+  "footer.version": "Demo catalog. Version 0.19 (beta)",
   "footer.repo": "GitHub repository",
 
   "consult.open": "Consultant",
@@ -93,6 +93,8 @@ export const en: Dictionary = {
   "draft.notSent": "The request has not been sent yet. Check the items and press “Place request”.",
   "draft.unit.pcs": "pcs",
   "draft.unit.pack": "packs",
+  "draft.unit.bottle": "bottles",
+  "draft.unit.jug": "jugs",
   "draft.total": "Total: {total}",
   "draft.zone.city": "within the city",
   "draft.zone.region": "region, province, another city",
@@ -143,7 +145,7 @@ export const en: Dictionary = {
   "consult.calcFor": "Calculate: {name}",
   "consult.calcGo": "Send",
   "consult.calcInvalid": "Enter a whole number from 1 to 10000",
-  "consult.calcQuestion": "Calculate {n} pcs: {name}",
+  "consult.calcQuestion": "Calculate {n} {unit}: {name}",
   "consult.followUp": "Question on this topic",
   "consult.another": "Another question",
   "consult.nextSteps": "Next step",

@@ -62,7 +62,7 @@ export const ru = {
   "common.close": "Закрыть",
 
   "footer.note": "KazMed — учебный проект. Товары и цены демонстрационные.",
-  "footer.version": "Демо-каталог. Версия 0.18 (бета)",
+  "footer.version": "Демо-каталог. Версия 0.19 (бета)",
   "footer.repo": "Репозиторий на GitHub",
 
   "consult.open": "Консультант",
@@ -95,6 +95,8 @@ export const ru = {
   "draft.notSent": "Заявка ещё не отправлена. Проверьте позиции и нажмите «Оформить заявку».",
   "draft.unit.pcs": "шт.",
   "draft.unit.pack": "уп.",
+  "draft.unit.bottle": "фл.",
+  "draft.unit.jug": "бут.",
   "draft.total": "Итого: {total}",
   "draft.zone.city": "по городу",
   "draft.zone.region": "регион, область, другой город",
@@ -143,7 +145,7 @@ export const ru = {
   "consult.calcFor": "Посчитать: {name}",
   "consult.calcGo": "Отправить",
   "consult.calcInvalid": "Введите целое число от 1 до 10000",
-  "consult.calcQuestion": "Посчитай {n} шт: {name}",
+  "consult.calcQuestion": "Посчитай {n} {unit}: {name}",
   "consult.followUp": "Вопрос по теме",
   "consult.another": "Другой вопрос",
   "consult.nextSteps": "Следующий шаг",
