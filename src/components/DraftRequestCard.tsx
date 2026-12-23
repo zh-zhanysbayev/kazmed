@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Check, ClipboardList } from "lucide-react";
+import { Check, CircleCheck, ClipboardList, MessageSquareText } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { formQuantity, type DraftCardData, type OrderUnit, type RecalcLine } from "@/data/order-rules";
 import { getProduct } from "@/data/products";
@@ -15,7 +15,22 @@ import { StaffRequestForm } from "./StaffRequestForm";
  * и сохранённый черновик, и карточку. Сама карточка ничего не отправляет на сервер.
  * Та же карточка показывает пересчитанный сохранённый черновик («Мой черновик»): строки, которые больше не проходят
  * правила (`rejected`), видны с причиной и в форму не передаются; `previousTotal` даёт строку «Было … стало …».
+ * Проход 6.5е: после успешной отправки карточка переходит в состояние «отправлена» (`sentPublicId`, только в памяти страницы):
+ * вместо «ещё не отправлена» заметная строка с номером, «Оформить заявку» и «Сохранить в черновики» отключены, «Удалить» работает.
  */
+
+/** Вид карточки по состоянию «отправлена»: чистая функция, чтобы выбор кнопок и надписи проверялся без DOM */
+export function draftCardView(sentPublicId: string | null, hasDraft: boolean) {
+  const sent = sentPublicId !== null;
+  return {
+    sent,
+    showNotSent: !sent,
+    confirmDisabled: sent || !hasDraft,
+    saveDisabled: sent || !hasDraft,
+    deleteDisabled: false,
+  };
+}
+
 export function DraftRequestCard({
   draft,
   rejected = [],
@@ -23,6 +38,7 @@ export function DraftRequestCard({
   questions,
   onDelete,
   onStoredChange,
+  initialSentPublicId = null,
 }: {
   /** null: допустимых позиций нет (после пересчёта) */
   draft: DraftCardData | null;
@@ -33,10 +49,14 @@ export function DraftRequestCard({
   onDelete: () => void;
   /** Сохранённый черновик появился или исчез: окно обновляет кнопку «Мой черновик» */
   onStoredChange?: () => void;
+  /** Только для проверок серверным рендером: карточка сразу в состоянии «отправлена» ("" = номер неизвестен) */
+  initialSentPublicId?: string | null;
 }) {
   const { t, lang } = useI18n();
   const [saveState, setSaveState] = useState<"idle" | "saved" | "failed">("idle");
   const [seenTotal, setSeenTotal] = useState(previousTotal);
+  const [sentPublicId, setSentPublicId] = useState<string | null>(initialSentPublicId);
+  const view = draftCardView(sentPublicId, Boolean(draft));
   const money = (value: number) => formatMoney(value, "KZT", lang);
   const unit = (value: OrderUnit) => t(`draft.unit.${value}`);
   const name = (id: string) => getProduct(id)?.name[lang] ?? id;
@@ -47,7 +67,7 @@ export function DraftRequestCard({
   const formItems = items.map((item) => ({ productId: item.id, qty: formQuantity(item.id, item.quantity) }));
 
   function save() {
-    if (!draft) return;
+    if (!draft || view.sent) return;
     const ok = saveDraft({
       items: draft.items.map(({ id, quantity }) => ({ id, quantity })),
       zone: draft.zoneAssumed ? null : draft.zone,
@@ -132,25 +152,49 @@ export function DraftRequestCard({
         </div>
       )}
       {!draft && <p data-draft-novalid="">{t("draft.noValid")}</p>}
-      <p className="text-muted-foreground">{t("draft.notSent")}</p>
+      {view.showNotSent ? (
+        <p className="text-muted-foreground">{t("draft.notSent")}</p>
+      ) : (
+        <div data-draft-sent={sentPublicId} className="space-y-1 rounded-lg border border-primary/40 bg-background px-3 py-2">
+          <p className="flex items-start gap-2 font-medium">
+            <CircleCheck className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden="true" />
+            <span>{t("draft.sent")}</span>
+          </p>
+          {sentPublicId !== "" && <p data-draft-sent-number="">{t("request.number", { id: sentPublicId ?? "" })}</p>}
+          <p className="text-muted-foreground">{t("draft.sentNote")}</p>
+        </div>
+      )}
       <div className="flex flex-wrap items-center gap-2">
         {draft ? (
-          <StaffRequestForm
-            source="consultant"
-            items={formItems}
-            questions={questions}
-            triggerLabel="draft.confirm"
-            onSubmitted={({ items: sent }) => {
-              // Заявка принята: сохранённый черновик больше не нужен. Карточка остаётся на месте, чтобы не убрать окно с номером заявки
-              if (clearDraftAfterSubmit(sent, true)) onStoredChange?.();
-            }}
-          />
+          <>
+            {/* Форма остаётся смонтированной и после успеха: в ней окно с номером заявки. Её кнопка скрыта, вместо неё отключённая */}
+            <span hidden={view.sent} data-draft-form="">
+              <StaffRequestForm
+                source="consultant"
+                items={formItems}
+                questions={questions}
+                triggerLabel="draft.confirm"
+                onSubmitted={({ items: sent, publicId }) => {
+                  // Сначала состояние «отправлена»: оно не зависит от хранилища (его сбой не возвращает карточку в «не отправлена»)
+                  setSentPublicId(publicId ?? "");
+                  // Сохранённый черновик больше не нужен. Карточка остаётся на месте, чтобы не убрать окно с номером заявки
+                  if (clearDraftAfterSubmit(sent, true)) onStoredChange?.();
+                }}
+              />
+            </span>
+            {view.sent && (
+              <Button type="button" variant="secondary" size="sm" disabled aria-disabled="true" data-draft-confirm="disabled" className="h-auto min-h-8 max-w-full py-1.5 text-left whitespace-normal">
+                <MessageSquareText aria-hidden="true" />
+                {t("draft.confirm")}
+              </Button>
+            )}
+          </>
         ) : (
           <Button type="button" size="sm" disabled>
             {t("draft.confirm")}
           </Button>
         )}
-        <Button type="button" variant="outline" size="sm" disabled={!draft} onClick={save}>
+        <Button type="button" variant="outline" size="sm" disabled={view.saveDisabled} aria-disabled={view.saveDisabled} onClick={save}>
           {t("draft.save")}
         </Button>
         <Button type="button" variant="outline" size="sm" onClick={remove}>

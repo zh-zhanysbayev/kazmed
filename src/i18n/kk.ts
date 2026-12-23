@@ -61,7 +61,7 @@ export const kk: Dictionary = {
   "common.close": "Жабу",
 
   "footer.note": "KazMed — оқу жобасы. Тауарлар мен бағалар көрсетілім үшін берілген.",
-  "footer.version": "Демо-каталог. Нұсқа 0.22 (бета)",
+  "footer.version": "Демо-каталог. Нұсқа 0.23 (бета)",
   "footer.repo": "GitHub репозиторийі",
 
   "consult.open": "Кеңесші",
@@ -93,6 +93,8 @@ export const kk: Dictionary = {
   "consult.demoRules": "Демонстрациялық ережелер ескерілді (көлем жеңілдігі, жинақ үшін сыйлық): бұл қолданыстағы шарттар емес.",
   "draft.title": "Сұраныс жобасы",
   "draft.notSent": "Сұраныс әлі жіберілген жоқ. Позицияларды тексеріп, «Сұранысты рәсімдеу» түймесін басыңыз.",
+  "draft.sent": "Сұраныс жіберілді",
+  "draft.sentNote": "Бұл карточкадан оны қайта жіберуге болмайды.",
   "draft.unit.pcs": "дана",
   "draft.unit.pack": "қаптама",
   "draft.unit.bottle": "құты",

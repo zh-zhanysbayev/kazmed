@@ -70,8 +70,8 @@ export function StaffRequestForm({
   /** Подпись кнопки, открывающей форму (по умолчанию «Связаться с персоналом») */
   triggerLabel?: MessageKey;
   className?: string;
-  /** Один раз после успешного ответа сервера: отправленные позиции (id и количество, как в форме) */
-  onSubmitted?: (info: { items: { id: string; quantity: number }[] }) => void;
+  /** Один раз после успешного ответа сервера: отправленные позиции (id и количество, как в форме) и номер заявки */
+  onSubmitted?: (info: { items: { id: string; quantity: number }[]; publicId?: string }) => void;
 }) {
   const { t, lang } = useI18n();
   const { currency } = useCurrency();
@@ -178,7 +178,7 @@ export function StaffRequestForm({
         setPublicId(data.public_id);
         setStatus("sent");
         try {
-          onSubmitted?.({ items: items.map((item) => ({ id: item.productId, quantity: item.qty })) });
+          onSubmitted?.({ items: items.map((item) => ({ id: item.productId, quantity: item.qty })), publicId: data.public_id });
         } catch {
           // сбой обратного вызова не должен испортить показ успеха
         }

@@ -60,7 +60,7 @@ export const en: Dictionary = {
   "common.close": "Close",
 
   "footer.note": "KazMed is a study project. Products and prices are for demonstration only.",
-  "footer.version": "Demo catalog. Version 0.22 (beta)",
+  "footer.version": "Demo catalog. Version 0.23 (beta)",
   "footer.repo": "GitHub repository",
 
   "consult.open": "Consultant",
@@ -92,6 +92,8 @@ export const en: Dictionary = {
   "consult.demoRules": "Demonstration rules applied (volume discount, set gift): these are not real offers.",
   "draft.title": "Request draft",
   "draft.notSent": "The request has not been sent yet. Check the items and press “Place request”.",
+  "draft.sent": "Request sent",
+  "draft.sentNote": "It cannot be sent again from this card.",
   "draft.unit.pcs": "pcs",
   "draft.unit.pack": "packs",
   "draft.unit.bottle": "bottles",
