@@ -60,6 +60,7 @@ export function StaffRequestForm({
   questions = [],
   triggerLabel,
   className,
+  onSubmitted,
 }: {
   source: Exclude<RequestSource, "smoke">;
   /** Позиции списка запроса: уходят только id и количество, цену и название берёт сервер */
@@ -69,6 +70,8 @@ export function StaffRequestForm({
   /** Подпись кнопки, открывающей форму (по умолчанию «Связаться с персоналом») */
   triggerLabel?: MessageKey;
   className?: string;
+  /** Один раз после успешного ответа сервера: отправленные позиции (id и количество, как в форме) */
+  onSubmitted?: (info: { items: { id: string; quantity: number }[] }) => void;
 }) {
   const { t, lang } = useI18n();
   const { currency } = useCurrency();
@@ -174,6 +177,11 @@ export function StaffRequestForm({
       if (response.ok && data?.ok === true && typeof data.public_id === "string") {
         setPublicId(data.public_id);
         setStatus("sent");
+        try {
+          onSubmitted?.({ items: items.map((item) => ({ id: item.productId, quantity: item.qty })) });
+        } catch {
+          // сбой обратного вызова не должен испортить показ успеха
+        }
         return;
       }
       setStatus("idle");

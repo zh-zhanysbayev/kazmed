@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { formQuantity, type DraftCardData, type OrderUnit, type RecalcLine } from "@/data/order-rules";
 import { getProduct } from "@/data/products";
 import { useI18n } from "@/i18n";
-import { removeDraft, saveDraft } from "@/lib/draft-storage";
+import { clearDraftAfterSubmit, removeDraft, saveDraft } from "@/lib/draft-storage";
 import { formatMoney } from "@/lib/format";
 import { StaffRequestForm } from "./StaffRequestForm";
 
@@ -135,7 +135,16 @@ export function DraftRequestCard({
       <p className="text-muted-foreground">{t("draft.notSent")}</p>
       <div className="flex flex-wrap items-center gap-2">
         {draft ? (
-          <StaffRequestForm source="consultant" items={formItems} questions={questions} triggerLabel="draft.confirm" />
+          <StaffRequestForm
+            source="consultant"
+            items={formItems}
+            questions={questions}
+            triggerLabel="draft.confirm"
+            onSubmitted={({ items: sent }) => {
+              // Заявка принята: сохранённый черновик больше не нужен. Карточка остаётся на месте, чтобы не убрать окно с номером заявки
+              if (clearDraftAfterSubmit(sent, true)) onStoredChange?.();
+            }}
+          />
         ) : (
           <Button type="button" size="sm" disabled>
             {t("draft.confirm")}

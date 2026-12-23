@@ -9,6 +9,7 @@ import { getProduct } from "@/data/products";
 import { useCurrency } from "@/lib/currency";
 import { calculateCartTotal, useCart } from "@/lib/cart";
 import { StaffRequestForm } from "@/components/StaffRequestForm";
+import { clearDraftAfterSubmit } from "@/lib/draft-storage";
 
 export function Cart() {
   const { items, setQuantity, remove, clear } = useCart();
@@ -126,6 +127,7 @@ export function Cart() {
             source="request_list"
             items={items.map((item) => ({ productId: item.productId, qty: item.quantity }))}
             className="h-10 px-4"
+            onSubmitted={({ items: sent }) => clearDraftAfterSubmit(sent, false)}
           />
           <Button type="button" variant="outline" onClick={clear}>
             {t("cart.clear")}

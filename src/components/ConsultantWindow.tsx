@@ -14,7 +14,7 @@ import {
   type StubType,
 } from "@/lib/consultant";
 import { useStaffContacts, type StaffContactsState } from "@/lib/staff-contacts";
-import { loadDraft } from "@/lib/draft-storage";
+import { clearDraftAfterSubmit, loadDraft } from "@/lib/draft-storage";
 import { recalcSavedDraft, type RecalcResult } from "@/lib/draft-recalc";
 import { cardProducts, loadSeen, mergeSeen, saveSeen } from "@/lib/consult-steps";
 import { useCurrency } from "@/lib/currency";
@@ -193,7 +193,16 @@ function Entry({
       <div data-stub="" className="rounded-lg border bg-muted px-3 py-2">
         <p className="font-medium">{t(label)}</p>
         <p data-contacts={contacts.status}>{contactsText(t, contacts)}</p>
-        {entry.stub === "staff" && <StaffRequestForm source="consultant" questions={questions} className="mt-2" />}
+        {entry.stub === "staff" && (
+          <StaffRequestForm
+            source="consultant"
+            questions={questions}
+            className="mt-2"
+            onSubmitted={({ items: sent }) => {
+              if (clearDraftAfterSubmit(sent, false)) onStoredChange();
+            }}
+          />
+        )}
       </div>
     );
   }

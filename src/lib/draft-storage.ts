@@ -6,6 +6,8 @@
  * Любой сбой хранилища (нет localStorage, приватный режим, битый JSON) не ломает сайт: чтение даёт «нет черновика»,
  * запись возвращает false.
  */
+import { formQuantity } from "../data/order-rules";
+
 export const DRAFT_KEY = "kazmed_draft_v1";
 export const DRAFT_TTL_DAYS = 30;
 export const DRAFT_MAX_ITEMS = 10;
@@ -94,5 +96,51 @@ export function removeDraft(): void {
     localStorage.removeItem(DRAFT_KEY);
   } catch {
     // хранилище недоступно: удалять нечего
+  }
+}
+
+type Line = { id: string; quantity: number };
+
+/** Сворачивает позиции в «id → количество»: одинаковые id складываются */
+function foldLines(lines: Line[]): Map<string, number> {
+  const folded = new Map<string, number>();
+  for (const { id, quantity } of lines) folded.set(id, (folded.get(id) ?? 0) + quantity);
+  return folded;
+}
+
+/**
+ * Нужно ли удалить сохранённый черновик после УСПЕШНОЙ отправки заявки (проход 6.5д, 0.21). Чистая функция, хранилища не касается.
+ * Из карточки черновика: удалять всегда. Из другого места: только если отправленные позиции (одинаковые id сложены) ровно
+ * совпадают с позициями черновика (то же количество в тех же единицах, см. clearDraftAfterSubmit). Нет черновика: false.
+ */
+export function shouldClearDraftAfterSubmit(sentItems: Line[], draft: { items: Line[] } | null, fromDraftCard: boolean): boolean {
+  try {
+    if (!draft) return false;
+    if (fromDraftCard) return true;
+    const sent = foldLines(sentItems);
+    const stored = foldLines(draft.items);
+    if (sent.size === 0 || sent.size !== stored.size) return false;
+    for (const [id, quantity] of sent) if (stored.get(id) !== quantity) return false;
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Вызывается формой заявки после успешного ответа сервера. Читает сохранённый черновик, спрашивает функцию выше и удаляет.
+ * true: черновик удалён; false: оставлен или хранилище недоступно. Не бросает.
+ * Форма и база хранят количество в упаковках каталога, а черновик (как и карточка) в единицах отпуска (шприцы штуками):
+ * для сравнения количества черновика переводятся тем же `formQuantity`, что и при открытии формы из карточки.
+ */
+export function clearDraftAfterSubmit(sentItems: Line[], fromDraftCard: boolean, now: number = Date.now()): boolean {
+  try {
+    const stored = loadDraft(now);
+    const inFormUnits = stored && { items: stored.items.map(({ id, quantity }) => ({ id, quantity: formQuantity(id, quantity) })) };
+    if (!shouldClearDraftAfterSubmit(sentItems, inFormUnits, fromDraftCard)) return false;
+    localStorage.removeItem(DRAFT_KEY);
+    return localStorage.getItem(DRAFT_KEY) === null;
+  } catch {
+    return false;
   }
 }
