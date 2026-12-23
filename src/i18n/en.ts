@@ -5,6 +5,7 @@ export const en: Dictionary = {
   "meta.description":
     "KazMed is an educational demo catalog of medical supplies and equipment for Kazakhstan. Prices in tenge.",
   "lang.label": "Site language",
+  "lang.button": "Site language: {name}",
   "currency.label": "Price currency",
   "currency.button": "Price currency: {code}, {name}",
   "currency.option": "{code}, {name}",
@@ -59,7 +60,7 @@ export const en: Dictionary = {
   "common.close": "Close",
 
   "footer.note": "KazMed is a study project. Products and prices are for demonstration only.",
-  "footer.version": "Demo catalog. Version 0.19 (beta)",
+  "footer.version": "Demo catalog. Version 0.20 (beta)",
   "footer.repo": "GitHub repository",
 
   "consult.open": "Consultant",

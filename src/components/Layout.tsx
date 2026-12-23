@@ -124,17 +124,17 @@ export function Layout() {
       <DesktopSidebar />
       <div className="app-shell flex min-h-screen flex-col">
         <header className="sticky top-0 z-40 border-b bg-background/90 backdrop-blur supports-[backdrop-filter]:bg-background/75">
-          <div className="mx-auto flex h-16 max-w-7xl items-center gap-3 px-4 sm:px-6">
+          <div className="mx-auto flex h-16 max-w-7xl items-center gap-2 px-3 sm:gap-3 sm:px-6">
             <MobileNav />
 
-            <Link to="/" className="group flex items-center gap-2 rounded-lg" aria-label={t("header.home")}>
-              <Logo className="size-8 motion-safe:transition-transform motion-safe:duration-200 motion-safe:group-hover:-translate-y-0.5" />
-              <span className="text-xl font-bold tracking-tight">KazMed</span>
+            <Link to="/" className="group flex min-w-0 items-center gap-2 rounded-lg" aria-label={t("header.home")}>
+              <Logo className="size-8 shrink-0 motion-safe:transition-transform motion-safe:duration-200 motion-safe:group-hover:-translate-y-0.5" />
+              <span className="truncate text-xl font-bold tracking-tight">KazMed</span>
             </Link>
 
             <HeaderSearch className="ml-auto hidden w-full max-w-sm md:block" />
 
-            <div className="ml-auto flex items-center gap-1 md:ml-0">
+            <div className="ml-auto flex shrink-0 items-center gap-1 md:ml-0">
               <LangSwitcher />
               <CurrencySwitcher className="hidden md:flex" />
               <Button asChild variant="ghost" size="icon" className="relative" aria-label={t("header.cart", { count })}>
@@ -146,7 +146,7 @@ export function Layout() {
             </div>
           </div>
           {/* На телефоне в верхней строке нет места: валюта стоит рядом с поиском */}
-          <div className="flex items-center gap-2 px-4 pb-3 md:hidden">
+          <div className="flex items-center gap-2 px-3 pb-3 sm:px-4 md:hidden">
             <HeaderSearch className="min-w-0 flex-1" />
             <CurrencySwitcher />
           </div>

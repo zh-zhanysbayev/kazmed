@@ -6,6 +6,7 @@ export const kk: Dictionary = {
   "meta.description":
     "KazMed — Қазақстанға арналған медициналық тауарлар мен жабдықтардың оқу демо-каталогы. Бағалар теңгемен.",
   "lang.label": "Сайт тілі",
+  "lang.button": "Сайт тілі: {name}",
   "currency.label": "Баға валютасы",
   "currency.button": "Баға валютасы: {code}, {name}",
   "currency.option": "{code}, {name}",
@@ -60,7 +61,7 @@ export const kk: Dictionary = {
   "common.close": "Жабу",
 
   "footer.note": "KazMed — оқу жобасы. Тауарлар мен бағалар көрсетілім үшін берілген.",
-  "footer.version": "Демо-каталог. Нұсқа 0.19 (бета)",
+  "footer.version": "Демо-каталог. Нұсқа 0.20 (бета)",
   "footer.repo": "GitHub репозиторийі",
 
   "consult.open": "Кеңесші",

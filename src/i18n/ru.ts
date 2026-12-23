@@ -6,6 +6,7 @@ export const ru = {
   "meta.description":
     "KazMed — учебный демо-каталог медицинских товаров и оборудования для Казахстана. Цены в тенге.",
   "lang.label": "Язык сайта",
+  "lang.button": "Язык сайта: {name}",
   "currency.label": "Валюта цен",
   "currency.button": "Валюта цен: {code}, {name}",
   "currency.option": "{code}, {name}",
@@ -62,7 +63,7 @@ export const ru = {
   "common.close": "Закрыть",
 
   "footer.note": "KazMed — учебный проект. Товары и цены демонстрационные.",
-  "footer.version": "Демо-каталог. Версия 0.19 (бета)",
+  "footer.version": "Демо-каталог. Версия 0.20 (бета)",
   "footer.repo": "Репозиторий на GitHub",
 
   "consult.open": "Консультант",
