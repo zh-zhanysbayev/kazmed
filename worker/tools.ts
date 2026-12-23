@@ -228,6 +228,11 @@ const SEARCH_SYNONYMS: { user: string[]; catalog: string[] }[] = [
     user: ["автокөлік", "көлік", "автомашина", "машина", "автомобиль", "car", "vehicle"].map(fold),
     catalog: ["автомобил", "car"],
   },
+  {
+    // Салфетки: в каталоге «Салфетки спиртовые», «Спиртті майлықтар», «Alcohol wipes»; «napkin(s)» в названиях нет
+    user: ["napkin", "napkins", "салфетка", "салфетки", "салфеток", "майлық", "сүрткі", "wipe", "wipes"].map(fold),
+    catalog: ["салфет", "майлык", "wipe"],
+  },
 ];
 
 function synonymTerms(token: string): string[] {
