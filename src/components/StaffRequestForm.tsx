@@ -58,6 +58,7 @@ export function StaffRequestForm({
   source,
   items = [],
   questions = [],
+  triggerLabel,
   className,
 }: {
   source: Exclude<RequestSource, "smoke">;
@@ -65,6 +66,8 @@ export function StaffRequestForm({
   items?: RequestItem[];
   /** Вопросы посетителя консультанту; уходят до трёх последних */
   questions?: string[];
+  /** Подпись кнопки, открывающей форму (по умолчанию «Связаться с персоналом») */
+  triggerLabel?: MessageKey;
   className?: string;
 }) {
   const { t, lang } = useI18n();
@@ -203,7 +206,7 @@ export function StaffRequestForm({
       <DialogTrigger asChild>
         <Button type="button" variant="secondary" size="sm" className={cn("h-auto min-h-8 max-w-full py-1.5 text-left whitespace-normal", className)}>
           <MessageSquareText aria-hidden="true" />
-          {t("request.button")}
+          {t(triggerLabel ?? "request.button")}
         </Button>
       </DialogTrigger>
       <DialogContent aria-label={t("request.title")}>

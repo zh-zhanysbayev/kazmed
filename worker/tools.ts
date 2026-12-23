@@ -4,6 +4,17 @@
  */
 
 import { staffContacts, type StaffContactsEnv } from "../src/data/contacts";
+import {
+  checkOrderQuantity,
+  lineSum,
+  MAX_ORDER_QTY,
+  minimumQuantity,
+  ORDER_RULES,
+  unitPrice,
+  type DraftCardData,
+  type OrderUnit,
+  type QuantityError,
+} from "../src/data/order-rules";
 import { categories, getProduct, products, type CategoryId } from "../src/data/products";
 import { formatForeign, formatPrice } from "../src/lib/format";
 import type { Lang } from "../src/i18n/lang";
@@ -12,6 +23,9 @@ import {
   applyPricingRules,
   DELIVERY_MODES,
   DELIVERY_ZONES,
+  freeDeliveryByProduct,
+  hasMinimum,
+  pricingRules,
   type DeliveryMode,
   type DeliveryZone,
   type PriceLine,
@@ -21,11 +35,23 @@ import { getWorkingHours, isTimeZone } from "./working-hours";
 const MAX_RESULTS = 8;
 const MAX_QUERY_LENGTH = 80;
 const MAX_ITEMS = 20;
-const MAX_QUANTITY = 10_000;
+const MAX_QUANTITY = MAX_ORDER_QTY;
+const PREPARE_MAX_ITEMS = 10;
+const MAX_NOTE_LENGTH = 200;
+const MAX_SUGGESTIONS = 3;
+/** ДЕМО: подсказка не дороже недостающей до порога суммы плюс эта прибавка, ₸ */
+export const DEMO_SUGGESTION_MARGIN = 15_000;
+/** Дорогое оборудование в подсказки не берётся (КТ и МРТ) */
+const SUGGESTION_EXCLUDED = new Set(["ct-scanner-64", "mri-scanner-15t"]);
 
 const categoryIds = categories.map((category) => category.id);
 
-export const DESCRIPTION_IS_TEMPORARY = false;
+// TEMP (проход 6.5): временное описание prepare_request, пока автор не написал своё (как было в проходе 3.1).
+// Описания calculate_total и get_working_hours ниже — тексты автора, они не временные.
+export const DESCRIPTION_IS_TEMPORARY = true;
+const PREPARE_REQUEST_DESCRIPTION =
+  "TEMP: Готовит черновик заявки на подбор по списку «товар и количество». " +
+  "Только готовит черновик: ничего не отправляет и не сохраняет, заявку отправляет человек кнопкой на сайте.";
 // Текст автора проекта (function2_description.md), дословно, вместе с опечатками.
 // Строки-метки «Что делает функция:», «Когда её вызывать:», «Когда её НЕ вызывать:» — не слова автора:
 // это названия заголовков из файла, без них части описания сливаются.
@@ -106,7 +132,12 @@ export const toolDefinitions = [
               type: "object",
               properties: {
                 product_id: { type: "string", description: "id товара из find_products" },
-                quantity: { type: "integer", minimum: 1, maximum: MAX_QUANTITY, description: "Количество упаковок" },
+                quantity: {
+                  type: "integer",
+                  minimum: 1,
+                  maximum: MAX_QUANTITY,
+                  description: "Количество в единицах заказа товара: упаковки или штуки (у шприцов, аптечек, наборов — штуки)",
+                },
               },
               required: ["product_id", "quantity"],
               additionalProperties: false,
@@ -158,12 +189,52 @@ export const toolDefinitions = [
       },
     },
   },
+  {
+    type: "function",
+    function: {
+      name: "prepare_request",
+      description: PREPARE_REQUEST_DESCRIPTION,
+      parameters: {
+        type: "object",
+        properties: {
+          items: {
+            type: "array",
+            minItems: 1,
+            maxItems: PREPARE_MAX_ITEMS,
+            items: {
+              type: "object",
+              properties: {
+                id: { type: "string", description: "id товара из find_products" },
+                quantity: {
+                  type: "integer",
+                  minimum: 1,
+                  maximum: MAX_QUANTITY,
+                  description: "Количество в единицах заказа товара: упаковки или штуки",
+                },
+              },
+              required: ["id", "quantity"],
+              additionalProperties: false,
+            },
+          },
+          delivery_zone: {
+            type: "string",
+            enum: DELIVERY_ZONES,
+            description:
+              "Зона доставки, только если покупатель назвал, куда везти: city (по городу), region (область, другой город), cis_world (СНГ и другие страны)",
+          },
+          note: { type: "string", maxLength: MAX_NOTE_LENGTH, description: "Короткое примечание покупателя, только если он его назвал" },
+        },
+        required: ["items"],
+        additionalProperties: false,
+      },
+    },
+  },
 ];
 
 /** Структурный итог вызова: из него интерфейс строит подпись на своём языке */
 export type CallMeta =
   | { count: number; total: number }
-  | { total: number; lines: number; demoRules?: true; display?: { currency: Currency; total: number } }
+  | { total: number; lines: number; demoRules?: true; display?: { currency: Currency; total: number }; draft?: DraftCardData }
   | { hours: "open" | "closed" | "date" }
   | { error: true };
 
@@ -318,6 +389,71 @@ function findProducts(args: unknown, lang: Lang): ToolOutcome {
   };
 }
 
+type InvalidRow = {
+  line: number;
+  product_id: unknown;
+  reason: string;
+  code?: QuantityError["code"];
+  min?: number;
+  step?: number;
+  unit?: OrderUnit;
+  /** Текст для посетителя на ru, kk, en */
+  message?: QuantityError["message"];
+};
+
+/** Причина для модели и текст для посетителя: одна форма для calculate_total и prepare_request */
+function quantityRejection(index: number, productId: string, error: QuantityError): InvalidRow {
+  const unit = error.unit === "pcs" ? "шт." : "уп.";
+  const reason =
+    error.code === "invalid_quantity"
+      ? `quantity должно быть целым от 1 до ${MAX_QUANTITY}`
+      : error.code === "below_min"
+        ? `количество ниже минимального отпуска: минимум ${error.min} ${unit}`
+        : `количество не кратно шагу: шаг ${error.step} ${unit}`;
+  return {
+    line: index + 1,
+    product_id: productId,
+    reason,
+    code: error.code,
+    ...(error.min !== undefined ? { min: error.min } : {}),
+    ...(error.step !== undefined ? { step: error.step } : {}),
+    ...(error.unit ? { unit: error.unit } : {}),
+    message: error.message,
+  };
+}
+
+/** Строка расчёта: цена и сумма за единицу заказа (у шприцов каталожная цена за 100 шт. пересчитана на штуку) */
+function makeLine(product: (typeof products)[number], lang: Lang, quantity: number): PriceLine & { name: string; demo?: true } {
+  const rule = ORDER_RULES[product.id];
+  return {
+    product_id: product.id,
+    name: product.name[lang],
+    categoryId: product.categoryId,
+    price: unitPrice(product.id) ?? product.price,
+    quantity,
+    sum: lineSum(product.id, quantity),
+    ...(rule ? { unit: rule.unit, ladderQuantity: quantity / rule.priceBasis } : {}),
+    ...(product.demoOnly ? { demo: true as const } : {}),
+  };
+}
+
+/** Минимальный отпуск и шаг для товаров из таблицы order-rules по общему количеству товара в запросе */
+function orderRuleRejections(rows: { index: number; product_id: string; quantity: number }[]): InvalidRow[] {
+  const totals = new Map<string, { index: number; quantity: number }>();
+  for (const row of rows) {
+    const known = totals.get(row.product_id);
+    if (known) known.quantity += row.quantity;
+    else totals.set(row.product_id, { index: row.index, quantity: row.quantity });
+  }
+  const found: InvalidRow[] = [];
+  for (const [productId, { index, quantity }] of totals) {
+    if (!ORDER_RULES[productId]) continue;
+    const bad = checkOrderQuantity(productId, quantity);
+    if (bad) found.push(quantityRejection(index, productId, bad));
+  }
+  return found;
+}
+
 async function calculateTotal(args: unknown, lang: Lang, siteCurrency?: Currency): Promise<ToolOutcome> {
   if (!isRecord(args)) return fail("аргументы должны быть объектом");
   const extra = extraKeys(args, ["items", "delivery_zone", "delivery_mode", "currency"]);
@@ -339,7 +475,7 @@ async function calculateTotal(args: unknown, lang: Lang, siteCurrency?: Currency
     return fail(`items должен быть списком от 1 до ${MAX_ITEMS} строк`);
   }
 
-  const invalid: { line: number; product_id: unknown; reason: string }[] = [];
+  const invalid: InvalidRow[] = [];
   const lines: (PriceLine & { name: string; demo?: true })[] = [];
 
   items.forEach((item, index) => {
@@ -351,20 +487,17 @@ async function calculateTotal(args: unknown, lang: Lang, siteCurrency?: Currency
     const { product_id: productId, quantity } = item;
     const product = typeof productId === "string" ? getProduct(productId) : undefined;
     if (!product) return reject("неизвестный product_id");
-    if (!Number.isInteger(quantity) || (quantity as number) < 1 || (quantity as number) > MAX_QUANTITY) {
-      return reject(`quantity должно быть целым от 1 до ${MAX_QUANTITY}`);
+    const bad = checkOrderQuantity(product.id, quantity);
+    if (bad?.code === "invalid_quantity") {
+      invalid.push(quantityRejection(index, product.id, bad));
+      return;
     }
 
-    lines.push({
-      product_id: product.id,
-      name: product.name[lang],
-      categoryId: product.categoryId,
-      price: product.price,
-      quantity: quantity as number,
-      sum: product.price * (quantity as number),
-      ...(product.demoOnly ? { demo: true as const } : {}),
-    });
+    lines.push(makeLine(product, lang, quantity as number));
   });
+
+  // Минимум и шаг считаются по всему количеству товара, даже если он назван в нескольких строках
+  if (invalid.length === 0) invalid.push(...orderRuleRejections(lines.map((line, index) => ({ index, ...line }))));
 
   if (invalid.length > 0) {
     return fail(`неверные строки: ${invalid.map((entry) => `${entry.line} (${entry.reason})`).join(", ")}`, invalid);
@@ -406,10 +539,142 @@ async function calculateTotal(args: unknown, lang: Lang, siteCurrency?: Currency
       ...(display ? { display: { currency: display.currency, total: display.total } } : {}),
     },
     result: {
-      lines: lines.map(({ categoryId: _categoryId, ...line }) => line),
+      lines: lines.map(({ categoryId: _categoryId, ladderQuantity: _ladder, ...line }) => line),
       ...priced,
       currency: "KZT",
       ...(display ? { display } : {}),
+    },
+  };
+}
+
+/**
+ * Черновик заявки: проверяет аргументы, считает итог тем же движком, что calculate_total, и подбирает кодом
+ * товары до порога доставки. Ничего не отправляет и не пишет в базу: заявку создаёт только форма (кнопка человека).
+ */
+function prepareRequest(args: unknown, lang: Lang): ToolOutcome {
+  if (!isRecord(args)) return fail("аргументы должны быть объектом");
+  const extra = extraKeys(args, ["items", "delivery_zone", "note"]);
+  if (extra.length > 0) return fail(`лишние аргументы: ${extra.join(", ")}`);
+  const { items, delivery_zone: zone, note } = args;
+  if (zone !== undefined && !DELIVERY_ZONES.includes(zone as DeliveryZone)) {
+    return fail(`неизвестная зона доставки; допустимы: ${DELIVERY_ZONES.join(", ")}`);
+  }
+  if (note !== undefined && (typeof note !== "string" || note.length > MAX_NOTE_LENGTH)) {
+    return fail(`note должен быть строкой не длиннее ${MAX_NOTE_LENGTH} символов`);
+  }
+  if (!Array.isArray(items) || items.length < 1 || items.length > PREPARE_MAX_ITEMS) {
+    return fail(`items должен быть списком от 1 до ${PREPARE_MAX_ITEMS} позиций`);
+  }
+
+  const invalid: InvalidRow[] = [];
+  const rows: { index: number; product_id: string; quantity: number }[] = [];
+  items.forEach((item, index) => {
+    const reject = (reason: string) =>
+      invalid.push({ line: index + 1, product_id: isRecord(item) ? item.id : undefined, reason });
+    if (!isRecord(item)) return reject("позиция должна быть объектом");
+    if (extraKeys(item, ["id", "quantity"]).length > 0) return reject("лишние поля в позиции");
+    const product = typeof item.id === "string" ? getProduct(item.id) : undefined;
+    if (!product) return reject("неизвестный id");
+    // Демо-карточки не продаются, и форма заявки их не принимает
+    if (product.demoOnly) return reject("демонстрационная позиция не продаётся, в заявку не включается");
+    const bad = checkOrderQuantity(product.id, item.quantity);
+    if (bad?.code === "invalid_quantity") {
+      invalid.push(quantityRejection(index, product.id, bad));
+      return;
+    }
+    rows.push({ index, product_id: product.id, quantity: item.quantity as number });
+  });
+  if (invalid.length === 0) invalid.push(...orderRuleRejections(rows));
+  if (invalid.length > 0) {
+    return fail(`неверные позиции: ${invalid.map((entry) => `${entry.line} (${entry.reason})`).join(", ")}`, invalid);
+  }
+
+  // Один товар в нескольких позициях сливается в одну строку (так же делает форма заявки)
+  const merged = new Map<string, number>();
+  for (const row of rows) merged.set(row.product_id, (merged.get(row.product_id) ?? 0) + row.quantity);
+  const lines = [...merged].map(([productId, quantity]) => makeLine(getProduct(productId)!, lang, quantity));
+
+  const priced = applyPricingRules(lines, { zone: zone as DeliveryZone | undefined });
+  const demoRules = [...priced.adjustments, ...priced.bonuses].some((entry) => entry.demo);
+
+  // Порог доставки: без названной зоны берётся город. Сумма — после скидок, как в R5
+  const thresholdZone: DeliveryZone = (zone as DeliveryZone | undefined) ?? "city";
+  const freeByProduct = freeDeliveryByProduct(lines);
+  const threshold = freeByProduct ? null : pricingRules.zones[thresholdZone].minSum;
+  const shortfall = threshold === null ? 0 : Math.max(0, threshold - priced.total);
+
+  const draftIds = new Set(merged.keys());
+  const describe = (productId: string, quantity: number) => {
+    const product = getProduct(productId)!;
+    return {
+      id: productId,
+      name: product.name[lang],
+      quantity,
+      unit: ORDER_RULES[productId]?.unit ?? ("pack" as OrderUnit),
+      price: unitPrice(productId) ?? product.price,
+      sum: lineSum(productId, quantity),
+    };
+  };
+  // Подсказки считает код: не из черновика, не демо, не КТ и МРТ, минимальное допустимое количество;
+  // сумма не меньше недостающей и не больше недостающей плюс DEMO_SUGGESTION_MARGIN
+  const suggestions =
+    shortfall === 0
+      ? []
+      : products
+          .filter(
+            (product) =>
+              !draftIds.has(product.id) &&
+              !product.demoOnly &&
+              !SUGGESTION_EXCLUDED.has(product.id) &&
+              Number.isFinite(product.price) &&
+              product.price > 0,
+          )
+          .map((product) => describe(product.id, minimumQuantity(product.id)))
+          .filter((candidate) => candidate.sum >= shortfall && candidate.sum <= shortfall + DEMO_SUGGESTION_MARGIN)
+          .sort((a, b) => a.sum - b.sum || (a.id < b.id ? -1 : 1))
+          .slice(0, MAX_SUGGESTIONS);
+
+  const draftLines = [...merged].map(([productId, quantity]) => describe(productId, quantity));
+  const draft: DraftCardData = {
+    status: "draft_needs_human_confirmation",
+    items: draftLines.map(({ id, quantity, unit, price, sum }) => ({ id, quantity, unit, price, sum })),
+    total: priced.total,
+    zone: thresholdZone,
+    zoneAssumed: zone === undefined,
+    threshold,
+    shortfall,
+    suggestions: suggestions.map(({ id, quantity, unit, sum }) => ({ id, quantity, unit, sum })),
+    minUnset: lines.some((line) => !hasMinimum(line.product_id, line.categoryId)),
+    demoRules,
+  };
+
+  return {
+    ok: true,
+    summary: `черновик заявки: ${draftLines.length} поз., итого ${formatPrice(priced.total)}`,
+    meta: { total: priced.total, lines: draftLines.length, ...(demoRules ? { demoRules: true as const } : {}), draft },
+    result: {
+      status: draft.status,
+      items: draftLines,
+      subtotal: priced.subtotal,
+      adjustments: priced.adjustments,
+      bonuses: priced.bonuses,
+      total: priced.total,
+      currency: "KZT",
+      warnings: priced.warnings,
+      delivery_threshold: {
+        zone: thresholdZone,
+        zone_assumed: zone === undefined,
+        threshold,
+        sum: priced.total,
+        shortfall,
+        reached: shortfall === 0,
+      },
+      suggestions,
+      ...(typeof note === "string" && note.trim() !== "" ? { note: note.trim() } : {}),
+      sent: false,
+      instruction:
+        "Черновик НЕ отправлен: заявку отправляет только человек кнопкой «Оформить заявку» под ответом. " +
+        "Не говори, что заявка отправлена или принята; скажи, что черновик готов и его нужно проверить и подтвердить.",
     },
   };
 }
@@ -473,5 +738,6 @@ export async function runTool(
   if (name === "find_products") return findProducts(args, lang);
   if (name === "calculate_total") return calculateTotal(args, lang, siteCurrency);
   if (name === "get_working_hours") return workingHours(args, clientTz, contactsEnv);
+  if (name === "prepare_request") return prepareRequest(args, lang);
   return fail("такой функции нет");
 }

@@ -8,6 +8,7 @@
  */
 
 import type { CategoryId } from "../src/data/products";
+import { ORDER_RULES, UNIT_LABELS, type OrderUnit } from "../src/data/order-rules";
 
 /** ДЕМО, связать с календарём акций (D3): подарок за набор из разных товаров (R4). */
 export const DEMO_SET_GIFT = {
@@ -81,10 +82,9 @@ export const pricingRules: PricingRules = {
     ],
   },
   byCategory: {},
+  // Минимальный отпуск товаров из таблицы автора (шприцы, скальпели, аптечки, набор для переливания, перчатки)
+  // задан в src/data/order-rules.ts (проход 6.5) и берётся оттуда; здесь остальные товары
   byProduct: {
-    "gloves-nitrile": { minQty: 10 },
-    "syringe-5ml": { minQty: 100 },
-    "syringe-insulin-1ml": { minQty: 100 },
     "tonometer-auto": { minQty: 1 },
     "ct-scanner-64": {
       minQty: 1,
@@ -113,8 +113,13 @@ export interface PriceLine {
   name: string;
   categoryId: CategoryId;
   price: number;
+  /** В единицах заказа товара (упаковки или штуки, см. src/data/order-rules.ts) */
   quantity: number;
   sum: number;
+  /** Единица заказа; только у товаров из таблицы order-rules */
+  unit?: OrderUnit;
+  /** Количество в упаковках каталога для лесенки скидок R1; без поля берётся quantity */
+  ladderQuantity?: number;
 }
 
 export interface Adjustment {
@@ -162,9 +167,25 @@ function byProductTotals(lines: PriceLine[]): PriceLine[] {
     if (known) {
       known.quantity += line.quantity;
       known.sum += line.sum;
+      if (known.ladderQuantity !== undefined) known.ladderQuantity += line.ladderQuantity ?? line.quantity;
     } else totals.set(line.product_id, { ...line });
   }
   return [...totals.values()];
+}
+
+/** Задан ли минимальный отпуск товара: в таблице автора (order-rules) или в правилах R2 */
+export function hasMinimum(productId: string, categoryId: CategoryId, rules: PricingRules = pricingRules): boolean {
+  if (ORDER_RULES[productId]) return true;
+  const conditions = { ...rules.byCategory[categoryId], ...rules.byProduct[productId] };
+  return conditions.minQty !== undefined;
+}
+
+/** Есть ли в строках товар с бесплатной доставкой (КТ, МРТ): порог зоны для такого запроса не нужен */
+export function freeDeliveryByProduct(lines: PriceLine[], rules: PricingRules = pricingRules): boolean {
+  return byProductTotals(lines).some((item) => {
+    const conditions = { ...rules.byCategory[item.categoryId], ...rules.byProduct[item.product_id] };
+    return conditions.freeDeliveryFrom !== undefined && item.quantity >= conditions.freeDeliveryFrom;
+  });
 }
 
 /** Чистая функция: по строкам расчёта и правилам возвращает итог, бонусы, доставку и предупреждения. */
@@ -183,16 +204,19 @@ export function applyPricingRules(
   for (const item of items) {
     const conditions = { ...rules.byCategory[item.categoryId], ...rules.byProduct[item.product_id] };
 
-    if (conditions.minQty === undefined) withoutMinimum.push(`«${item.name}»`);
-    else if (item.quantity < conditions.minQty) {
-      warnings.push(
-        `«${item.name}»: минимальный отпуск ${conditions.minQty} уп., в запросе ${item.quantity}; ${STAFF}.`,
-      );
+    // Минимум из таблицы автора важнее прежнего R2; ниже минимума такой запрос до этого места не доходит (ошибка below_min)
+    const orderRule = ORDER_RULES[item.product_id];
+    const minQty = orderRule?.minQty ?? conditions.minQty;
+    const unitLabel = UNIT_LABELS[orderRule?.unit ?? "pack"].ru;
+    if (minQty === undefined) withoutMinimum.push(`«${item.name}»`);
+    else if (item.quantity < minQty) {
+      warnings.push(`«${item.name}»: минимальный отпуск ${minQty} ${unitLabel}, в запросе ${item.quantity}; ${STAFF}.`);
     }
 
     if (rules.categoryType[item.categoryId] === rules.ladder.type) {
+      const ladderQuantity = item.ladderQuantity ?? item.quantity;
       const [step] = rules.ladder.steps
-        .filter((candidate) => item.quantity >= candidate.from)
+        .filter((candidate) => ladderQuantity >= candidate.from)
         .sort((a, b) => b.from - a.from);
       if (step) {
         adjustments.push({

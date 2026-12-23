@@ -4,6 +4,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Currency } from "@/data/currency";
+import type { DraftCardData } from "@/data/order-rules";
 import type { Lang } from "@/i18n";
 
 export const MAX_QUESTION_LENGTH = 500;
@@ -15,7 +16,7 @@ export interface ConsultCall {
   arguments: unknown;
   ok: boolean;
   summary: string;
-  meta?: { count?: number; total?: number; lines?: number; demoRules?: boolean; display?: { currency: Currency; total: number }; hours?: "open" | "closed" | "date"; error?: boolean };
+  meta?: { count?: number; total?: number; lines?: number; demoRules?: boolean; display?: { currency: Currency; total: number }; hours?: "open" | "closed" | "date"; error?: boolean; draft?: DraftCardData };
 }
 
 export interface ConsultResult {
@@ -34,7 +35,7 @@ export type ConsultError =
 export type StubType = "staff" | "claim" | "corporate";
 
 export type ChatEntry = { id: number } & (
-  | { type: "question"; question: string; result?: ConsultResult; error?: ConsultError; cancelled?: true }
+  | { type: "question"; question: string; result?: ConsultResult; error?: ConsultError; cancelled?: true; draftDismissed?: true }
   | { type: "stub"; stub: StubType }
   | { type: "help" }
 );
@@ -148,9 +149,14 @@ export function useConsultantChat(isOpen: () => boolean) {
     setEntries((list) => [...list.filter((entry) => entry.type !== "help"), { id, type: "help" }]);
   }, []);
 
+  /** «Отмена» под карточкой черновика заявки: карточка убирается, заявка не создаётся */
+  const dismissDraft = useCallback((id: number) => {
+    setEntries((list) => list.map((entry) => (entry.id === id && entry.type === "question" ? { ...entry, draftDismissed: true as const } : entry)));
+  }, []);
+
   const markRead = useCallback(() => setUnread(false), []);
 
-  return { entries, draft, setDraft, pending, unread, markRead, ask, cancel, clear, addStub, addHelp };
+  return { entries, draft, setDraft, pending, unread, markRead, ask, cancel, clear, addStub, addHelp, dismissDraft };
 }
 
 export type ConsultantChat = ReturnType<typeof useConsultantChat>;

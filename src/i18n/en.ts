@@ -59,7 +59,7 @@ export const en: Dictionary = {
   "common.close": "Close",
 
   "footer.note": "KazMed is a study project. Products and prices are for demonstration only.",
-  "footer.version": "Demo catalog. Version 0.16 (beta)",
+  "footer.version": "Demo catalog. Version 0.17 (beta)",
   "footer.repo": "GitHub repository",
 
   "consult.open": "Consultant",
@@ -89,6 +89,22 @@ export const en: Dictionary = {
   "consult.rejected": "The call was rejected by validation",
   // На вычитку
   "consult.demoRules": "Demonstration rules applied (volume discount, set gift): these are not real offers.",
+  "draft.title": "Request draft",
+  "draft.notSent": "The request has not been sent yet. Check the items and press “Place request”.",
+  "draft.unit.pcs": "pcs",
+  "draft.unit.pack": "packs",
+  "draft.total": "Total: {total}",
+  "draft.zone.city": "within the city",
+  "draft.zone.region": "region, province, another city",
+  "draft.zone.cis_world": "CIS and worldwide",
+  "draft.shortfall": "{amount} short of the delivery threshold ({zone}, from {threshold}).",
+  "draft.reached": "Delivery threshold ({zone}, from {threshold}) reached.",
+  "draft.freeByProduct": "Delivery is free for this item.",
+  "draft.zoneAssumed": "No zone given: the threshold is counted for the city.",
+  "draft.suggestions": "To reach the threshold you could add:",
+  "draft.minUnset": "The minimum order is not set for some items: staff will confirm the terms.",
+  "draft.confirm": "Place request",
+  "draft.cancel": "Cancel",
   // На вычитку
   "consult.hours.open": "Staff are working at that time",
   "consult.hours.closed": "Staff are not working at that time",

@@ -18,6 +18,7 @@ import { cardProducts, loadSeen, mergeSeen, saveSeen } from "@/lib/consult-steps
 import { useCurrency } from "@/lib/currency";
 import { getProduct } from "@/data/products";
 import { NextSteps } from "./ConsultNextSteps";
+import { DraftRequestCard } from "./DraftRequestCard";
 import { StaffRequestForm } from "./StaffRequestForm";
 import { formatMoney } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -144,6 +145,17 @@ function CallLog({ result }: { result: ConsultResult }) {
   );
 }
 
+/** Последний удачный prepare_request с черновиком: по нему под ответом строится карточка */
+function lastDraft(result: ConsultResult) {
+  for (let index = result.calls.length - 1; index >= 0; index--) {
+    const call = result.calls[index];
+    if (call.name === "prepare_request" && call.ok && call.meta?.draft?.status === "draft_needs_human_confirmation") {
+      return call.meta.draft;
+    }
+  }
+  return undefined;
+}
+
 function Entry({
   entry,
   onExample,
@@ -152,6 +164,7 @@ function Entry({
   onFollowUp,
   onAnother,
   onNavigate,
+  onDismissDraft,
   questions,
   contacts,
 }: {
@@ -162,6 +175,7 @@ function Entry({
   onFollowUp: () => void;
   onAnother: () => void;
   onNavigate: () => void;
+  onDismissDraft: (id: number) => void;
   /** Вопросы посетителя консультанту: до трёх последних уходят вместе с запросом персоналу */
   questions: string[];
   contacts: StaffContactsState;
@@ -200,6 +214,9 @@ function Entry({
             onAnother={onAnother}
             onNavigate={onNavigate}
           />
+          {!entry.draftDismissed && lastDraft(entry.result) && (
+            <DraftRequestCard draft={lastDraft(entry.result)!} questions={questions} onCancel={() => onDismissDraft(entry.id)} />
+          )}
           <CallLog result={entry.result} />
         </>
       )}
@@ -227,7 +244,7 @@ function announcement(t: Translate, entry: ChatEntry | undefined, contacts: Staf
 export function ConsultantWindow({ chat, onClose }: { chat: ConsultantChat; onClose: () => void }) {
   const { t, l, lang } = useI18n();
   const { currency } = useCurrency();
-  const { entries, draft, setDraft, pending, ask, cancel, clear, addStub, addHelp } = chat;
+  const { entries, draft, setDraft, pending, ask, cancel, clear, addStub, addHelp, dismissDraft } = chat;
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const last = entries.at(-1);
@@ -305,6 +322,7 @@ export function ConsultantWindow({ chat, onClose }: { chat: ConsultantChat; onCl
               onFollowUp={() => inputRef.current?.focus()}
               onAnother={another}
               onNavigate={onClose}
+              onDismissDraft={dismissDraft}
               questions={entries.flatMap((item) => (item.type === "question" ? [item.question] : [])).slice(-3)}
               contacts={contacts}
             />
