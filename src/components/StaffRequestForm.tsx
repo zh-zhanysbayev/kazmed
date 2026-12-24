@@ -20,6 +20,8 @@ import { cn } from "@/lib/utils";
 
 export interface RequestItem {
   productId: string;
+  /** Вариант строки (V2а). Нет поля = `default`: тело запроса прежнее */
+  variantId?: string;
   qty: number;
 }
 
@@ -72,7 +74,7 @@ export function StaffRequestForm({
   triggerLabel?: MessageKey;
   className?: string;
   /** Один раз после успешного ответа сервера: отправленные позиции (id и количество, как в форме) и номер заявки */
-  onSubmitted?: (info: { items: { id: string; quantity: number }[]; publicId?: string }) => void;
+  onSubmitted?: (info: { items: { id: string; variantId?: string; quantity: number }[]; publicId?: string }) => void;
   /** Один раз, когда окно успеха закрыто после успешной отправки (не вызывается при закрытии без отправки) */
   onSuccessClosed?: () => void;
 }) {
@@ -176,7 +178,7 @@ export function StaffRequestForm({
           consent: true,
           consentVersion: CONSENT_VERSION,
           website: trap,
-          items: items.map((item) => ({ productId: item.productId, qty: item.qty })),
+          items: items.map((item) => ({ productId: item.productId, ...(item.variantId !== undefined ? { variantId: item.variantId } : {}), qty: item.qty })),
           context: questions.slice(-3),
         }),
         signal: AbortSignal.timeout(15_000),
@@ -186,7 +188,10 @@ export function StaffRequestForm({
         setPublicId(data.public_id);
         setStatus("sent");
         try {
-          onSubmitted?.({ items: items.map((item) => ({ id: item.productId, quantity: item.qty })), publicId: data.public_id });
+          onSubmitted?.({
+            items: items.map((item) => ({ id: item.productId, ...(item.variantId !== undefined ? { variantId: item.variantId } : {}), quantity: item.qty })),
+            publicId: data.public_id,
+          });
         } catch {
           // сбой обратного вызова не должен испортить показ успеха
         }

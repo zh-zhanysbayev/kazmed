@@ -5,8 +5,10 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { useI18n } from "@/i18n";
-import { cartUnitNote } from "@/data/order-rules";
+import { cartUnitNote, catalogPrice } from "@/data/order-rules";
 import { getProduct } from "@/data/products";
+import { getVariant } from "@/data/variant-lookup";
+import { partitionUnconfirmed, wireVariantId, type ConfirmReason } from "@/data/lines";
 import { useCurrency } from "@/lib/currency";
 import { calculateCartTotal, useCart } from "@/lib/cart";
 import { StaffRequestForm } from "@/components/StaffRequestForm";
@@ -37,18 +39,32 @@ export function Cart() {
     );
   }
 
+  // V2а: строка с исчезнувшим вариантом не удаляется молча: она помечена, не входит в итог и блокирует отправку заявки
+  const { unconfirmed } = partitionUnconfirmed(items);
+  const reasons = new Map<(typeof items)[number], ConfirmReason>(unconfirmed.map(({ line, reason }) => [line, reason]));
   const rows = items.flatMap((item) => {
     const product = getProduct(item.productId);
-    return product ? [{ item, product }] : [];
+    if (!product) return [];
+    const variant = getVariant(product, item.variantId);
+    // Подпись варианта только у варианта, отличного от default: строка default выглядит как раньше
+    const variantLabel = variant?.label ? l(variant.label) : null;
+    const reason = reasons.get(item);
+    return [{ item, product, variantLabel, reason, key: `${item.productId}::${item.variantId}` }];
   });
+  const lineNotice = (name: string, item: (typeof items)[number], reason: ConfirmReason | undefined) =>
+    reason && (
+      <p data-variant-unconfirmed={reason} className="mt-1 text-sm font-normal text-destructive">
+        {t(reason === "variant_removed" ? "variant.removed" : "variant.required", { name, variant: item.variantId })}
+      </p>
+    );
 
-  const quantityInput = (productId: string, name: string, quantity: number) => (
+  const quantityInput = (productId: string, name: string, quantity: number, variantId: string) => (
     <Input
       type="number"
       min={1}
       value={quantity}
       aria-label={t("cart.quantityFor", { name })}
-      onChange={(e) => setQuantity(productId, Math.floor(Number(e.target.value)) || 1)}
+      onChange={(e) => setQuantity(productId, Math.floor(Number(e.target.value)) || 1, variantId)}
       className="h-10 w-20"
     />
   );
@@ -69,25 +85,31 @@ export function Cart() {
             </tr>
           </thead>
           <tbody>
-            {rows.map(({ item, product }) => (
-              <tr key={product.id} className="border-b last:border-0">
+            {rows.map(({ item, product, variantLabel, reason, key }) => (
+              <tr key={key} className="border-b last:border-0">
                 <td className="px-5 py-4 font-medium">
                   <Link to={`/product/${product.id}`} className="hover:text-primary">
                     {l(product.name)}
                   </Link>
-                  {cartUnitNote(product.id, lang) && (
-                    <p data-cart-note="" className="mt-1 text-sm font-normal text-muted-foreground">
-                      {cartUnitNote(product.id, lang)}
+                  {variantLabel && (
+                    <p data-cart-variant="" className="mt-1 text-sm font-normal text-muted-foreground">
+                      {variantLabel}
                     </p>
                   )}
+                  {cartUnitNote(product.id, lang, item.variantId) && (
+                    <p data-cart-note="" className="mt-1 text-sm font-normal text-muted-foreground">
+                      {cartUnitNote(product.id, lang, item.variantId)}
+                    </p>
+                  )}
+                  {lineNotice(l(product.name), item, reason)}
                 </td>
-                <td className="px-5 py-4">{price(product.price)}</td>
-                <td className="px-5 py-4">{quantityInput(product.id, l(product.name), item.quantity)}</td>
+                <td className="px-5 py-4">{reason ? "—" : price(catalogPrice(item.productId, item.variantId) ?? product.price)}</td>
+                <td className="px-5 py-4">{quantityInput(product.id, l(product.name), item.quantity, item.variantId)}</td>
                 <td className="px-5 py-4 font-semibold">
-                  {price(product.price * item.quantity)}
+                  {reason ? "—" : price((catalogPrice(item.productId, item.variantId) ?? product.price) * item.quantity)}
                 </td>
                 <td className="px-5 py-4 text-right">
-                  <Button type="button" variant="ghost" size="sm" onClick={() => remove(product.id)}>
+                  <Button type="button" variant="ghost" size="sm" onClick={() => remove(product.id, item.variantId)}>
                     <Trash2 />
                     {t("cart.remove")}
                   </Button>
@@ -99,26 +121,34 @@ export function Cart() {
       </Card>
 
       <div className="space-y-3 md:hidden">
-        {rows.map(({ item, product }) => (
-          <Card key={product.id} className="gap-3 p-5">
+        {rows.map(({ item, product, variantLabel, reason, key }) => (
+          <Card key={key} className="gap-3 p-5">
             <Link to={`/product/${product.id}`} className="font-semibold hover:text-primary">
               {l(product.name)}
             </Link>
-            <p className="text-sm text-muted-foreground">{price(product.price)}</p>
-            {cartUnitNote(product.id, lang) && (
-              <p data-cart-note="" className="text-sm text-muted-foreground">
-                {cartUnitNote(product.id, lang)}
+            {variantLabel && (
+              <p data-cart-variant="" className="text-sm text-muted-foreground">
+                {variantLabel}
               </p>
             )}
+            <p className="text-sm text-muted-foreground">{reason ? "—" : price(catalogPrice(item.productId, item.variantId) ?? product.price)}</p>
+            {cartUnitNote(product.id, lang, item.variantId) && (
+              <p data-cart-note="" className="text-sm text-muted-foreground">
+                {cartUnitNote(product.id, lang, item.variantId)}
+              </p>
+            )}
+            {lineNotice(l(product.name), item, reason)}
             <div className="flex items-center justify-between gap-3">
-              {quantityInput(product.id, l(product.name), item.quantity)}
-              <span className="font-semibold">{price(product.price * item.quantity)}</span>
+              {quantityInput(product.id, l(product.name), item.quantity, item.variantId)}
+              <span className="font-semibold">
+                {reason ? "—" : price((catalogPrice(item.productId, item.variantId) ?? product.price) * item.quantity)}
+              </span>
               <Button
                 type="button"
                 variant="ghost"
                 size="icon"
                 aria-label={t("cart.removeFor", { name: l(product.name) })}
-                onClick={() => remove(product.id)}
+                onClick={() => remove(product.id, item.variantId)}
               >
                 <Trash2 />
               </Button>
@@ -129,9 +159,17 @@ export function Cart() {
 
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex flex-wrap items-center gap-3">
+          {unconfirmed.length > 0 ? (
+            <div data-request-blocked="" className="space-y-2">
+              <Button type="button" variant="secondary" size="sm" disabled aria-disabled="true" className="h-10 px-4">
+                {t("request.button")}
+              </Button>
+              <p className="text-sm text-destructive">{t("variant.blocked")}</p>
+            </div>
+          ) : (
           <StaffRequestForm
             source="request_list"
-            items={items.map((item) => ({ productId: item.productId, qty: item.quantity }))}
+            items={items.map((item) => ({ productId: item.productId, qty: item.quantity, ...wireVariantId(item.productId, item.variantId) }))}
             className="h-10 px-4"
             onSubmitted={({ items: sent }) => {
               // Сначала запоминаем успех (очистка корзины при закрытии окна), потом черновик: сбой хранилища успех не отменяет
@@ -140,6 +178,7 @@ export function Cart() {
             }}
             onSuccessClosed={() => clearAfterSuccess.flush()}
           />
+          )}
           <Button type="button" variant="outline" onClick={clear}>
             {t("cart.clear")}
           </Button>

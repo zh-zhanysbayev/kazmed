@@ -7,40 +7,41 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { getProduct } from "../data/products";
+import { catalogPrice } from "../data/order-rules";
+import { DEFAULT_VARIANT_ID } from "../data/variant-lookup";
+import { addLine, mergeLines, migrateCartV1toV2, normalizeLines, removeLine, setLineQuantity, type CartLine } from "../data/lines";
 
-export interface CartItem {
-  productId: string;
-  quantity: number;
-}
+/** Строка корзины: товар + вариант (V2а, 0.28). Без варианта в данных = `default`. */
+export type CartItem = CartLine;
 
-const STORAGE_KEY = "kazmed-cart";
+/** Корзина v2: строки с вариантом. Прежний ключ `kazmed-cart` не удаляется, при первом чтении переносится, копия лежит рядом. */
+export const CART_KEY = "kazmed-cart-v2";
+export const CART_KEY_V1 = "kazmed-cart";
+export const CART_BACKUP_KEY = "kazmed-cart-v1-backup";
 
-function loadCart(): CartItem[] {
+/** Читает корзину. Нет v2: перенос прежней корзины (копия в CART_BACKUP_KEY, один раз), иначе пусто. Сбой хранилища даёт пустую корзину. */
+export function loadCart(): CartItem[] {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return [];
-    const parsed: unknown = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return [];
-    return parsed.filter(
-      (i): i is CartItem =>
-        typeof i === "object" &&
-        i !== null &&
-        typeof (i as CartItem).productId === "string" &&
-        Number.isInteger((i as CartItem).quantity) &&
-        (i as CartItem).quantity > 0 &&
-        getProduct((i as CartItem).productId) !== undefined,
-    );
+    const stored = localStorage.getItem(CART_KEY);
+    if (stored !== null) {
+      const parsed: unknown = JSON.parse(stored);
+      return mergeLines(normalizeLines(parsed, "cart").lines);
+    }
+    const old = localStorage.getItem(CART_KEY_V1);
+    if (old === null) return [];
+    const { lines } = migrateCartV1toV2(old);
+    if (localStorage.getItem(CART_BACKUP_KEY) === null) localStorage.setItem(CART_BACKUP_KEY, old);
+    return lines;
   } catch {
     return [];
   }
 }
 
-/** Сумма корзины в тенге — считается из цен товаров, а не хранится текстом. */
+/** Сумма корзины в тенге — считается из цен товаров и вариантов, а не хранится текстом. Строка с исчезнувшим вариантом в сумму не входит. */
 export function calculateCartTotal(items: CartItem[]): number {
   return items.reduce((sum, item) => {
-    const product = getProduct(item.productId);
-    return product ? sum + product.price * item.quantity : sum;
+    const price = catalogPrice(item.productId, item.variantId);
+    return price === undefined ? sum : sum + price * item.quantity;
   }, 0);
 }
 
@@ -52,9 +53,9 @@ interface CartContextValue {
   items: CartItem[];
   total: number;
   count: number;
-  add: (productId: string) => void;
-  setQuantity: (productId: string, quantity: number) => void;
-  remove: (productId: string) => void;
+  add: (productId: string, variantId?: string) => void;
+  setQuantity: (productId: string, quantity: number, variantId?: string) => void;
+  remove: (productId: string, variantId?: string) => void;
   clear: () => void;
 }
 
@@ -65,34 +66,22 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+      localStorage.setItem(CART_KEY, JSON.stringify(items));
     } catch {
       // localStorage недоступен — корзина живёт только в памяти
     }
   }, [items]);
 
-  const add = useCallback((productId: string) => {
-    setItems((prev) => {
-      const existing = prev.find((i) => i.productId === productId);
-      if (existing) {
-        return prev.map((i) =>
-          i.productId === productId ? { ...i, quantity: i.quantity + 1 } : i,
-        );
-      }
-      return [...prev, { productId, quantity: 1 }];
-    });
+  const add = useCallback((productId: string, variantId: string = DEFAULT_VARIANT_ID) => {
+    setItems((prev) => addLine(prev, productId, variantId));
   }, []);
 
-  const setQuantity = useCallback((productId: string, quantity: number) => {
-    setItems((prev) =>
-      quantity <= 0
-        ? prev.filter((i) => i.productId !== productId)
-        : prev.map((i) => (i.productId === productId ? { ...i, quantity } : i)),
-    );
+  const setQuantity = useCallback((productId: string, quantity: number, variantId: string = DEFAULT_VARIANT_ID) => {
+    setItems((prev) => setLineQuantity(prev, productId, quantity, variantId));
   }, []);
 
-  const remove = useCallback((productId: string) => {
-    setItems((prev) => prev.filter((i) => i.productId !== productId));
+  const remove = useCallback((productId: string, variantId: string = DEFAULT_VARIANT_ID) => {
+    setItems((prev) => removeLine(prev, productId, variantId));
   }, []);
 
   const clear = useCallback(() => setItems([]), []);

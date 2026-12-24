@@ -31,6 +31,7 @@ export async function handleDraftRecalc(
   }
 
   const outcome = recalcDraft(body);
-  if (!outcome.ok) return json({ ok: false, error: outcome.error }, 400);
+  // Код варианта (unknown_variant, variant_required): тело { ok, error: код, field }, как у ответов формы заявки
+  if (!outcome.ok) return json(outcome.code ? { ok: false, error: outcome.code, field: "items" } : { ok: false, error: outcome.error }, 400);
   return json({ ok: true, ...outcome.body });
 }

@@ -60,7 +60,7 @@ export const en: Dictionary = {
   "common.close": "Close",
 
   "footer.note": "KazMed is a study project. Products and prices are for demonstration only.",
-  "footer.version": "Demo catalog. Version 0.27 (beta)",
+  "footer.version": "Demo catalog. Version 0.28 (beta)",
   "footer.repo": "GitHub repository",
 
   "consult.open": "Consultant",
@@ -123,6 +123,10 @@ export const en: Dictionary = {
   "draft.changed": "Was {was}, now {now}.",
   "draft.rejected": "Not included in the request:",
   "draft.notFound": "“{name}”: this product is no longer in the catalog.",
+  "variant.removed": "“{name}”: the “{variant}” variant is no longer in the catalog. The line needs confirmation and is not in the total.",
+  "variant.required": "“{name}”: the product now has variants, so the old line without a variant needs confirmation and is not in the total.",
+  "variant.removeLine": "Remove line",
+  "variant.blocked": "The request cannot be sent while the list has lines that need confirmation. Remove them.",
   "draft.noValid": "No valid items are left: the request cannot be placed.",
   "draft.storedNote": "The draft is kept only in this browser: products and quantities, no personal data.",
   // На вычитку

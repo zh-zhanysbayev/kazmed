@@ -9,6 +9,10 @@
 import { notifyNewRequest, type NotifyDeps } from "./notify";
 import { isCurrency } from "../src/data/currency";
 import { getProduct } from "../src/data/products";
+import { resolveLineVariant } from "../src/data/lines";
+import { catalogPrice } from "../src/data/order-rules";
+import { DEFAULT_VARIANT_ID, getVariant } from "../src/data/variant-lookup";
+import { lineKey } from "../src/data/variants";
 import {
   CONSENT_VERSION,
   CONTACT_METHODS,
@@ -42,6 +46,8 @@ export type RequestErrorCode =
   | "consent_required"
   | "spam"
   | "unknown_product"
+  | "unknown_variant"
+  | "variant_required"
   | "demo_product"
   | "bad_qty"
   | "too_many_items";
@@ -60,7 +66,12 @@ interface ValidRequest {
   currency: string;
   source: RequestSource;
   context: string | null;
-  items: { productId: string; name: string; qty: number; price: number }[];
+  /**
+   * `variantId` у каждой строки (V2а). В записи (колонка product_id таблицы request_items, схема не менялась) строка с вариантом,
+   * отличным от default, хранится ключом `productId::variantId`, default просто `productId` (как до V2а); подпись варианта
+   * на языке заявки добавлена в name после названия.
+   */
+  items: { productId: string; variantId: string; name: string; qty: number; price: number }[];
 }
 
 function json(body: unknown, status = 200, headers: Record<string, string> = {}): Response {
@@ -128,23 +139,36 @@ export function validateRequest(body: unknown): ValidRequest | Failure {
   const rawItems = body.items === undefined || body.items === null ? [] : body.items;
   if (!Array.isArray(rawItems)) return fail("invalid_value", "items");
   if (rawItems.length > MAX_ITEMS) return fail("too_many_items", "items");
-  const merged = new Map<string, number>();
+  const merged = new Map<string, { productId: string; variantId: string; qty: number }>();
   for (const raw of rawItems) {
     if (!isRecord(raw) || typeof raw.productId !== "string") return fail("invalid_value", "items");
     const product = getProduct(raw.productId);
     if (!product) return fail("unknown_product", "items");
     if (product.demoOnly) return fail("demo_product", "items");
+    // Вариант: не прислан = default только у товара без явных вариантов (иначе variant_required); неизвестный = unknown_variant
+    const resolved = resolveLineVariant(product.id, raw.variantId);
+    if (!resolved.ok) return fail(resolved.error, "items");
     if (typeof raw.qty !== "number" || !Number.isInteger(raw.qty) || raw.qty < 1 || raw.qty > MAX_QTY) {
       return fail("bad_qty", "items");
     }
-    const total = (merged.get(product.id) ?? 0) + raw.qty;
+    // Одинаковый ключ строки (товар + вариант) суммируется; у default ключ прежний: id товара
+    const key = resolved.variantId === DEFAULT_VARIANT_ID ? product.id : lineKey(product.id, resolved.variantId);
+    const known = merged.get(key);
+    const total = (known?.qty ?? 0) + raw.qty;
     if (total > MAX_QTY) return fail("bad_qty", "items");
-    merged.set(product.id, total);
+    merged.set(key, { productId: product.id, variantId: resolved.variantId, qty: total });
   }
-  // Название и цена только из каталога (название на русском: на нём работает персонал)
-  const items = [...merged].map(([productId, qty]) => {
+  // Название и цена только из каталога (название на русском: на нём работает персонал; подпись варианта на языке заявки)
+  const items = [...merged.values()].map(({ productId, variantId, qty }) => {
     const product = getProduct(productId)!;
-    return { productId, name: product.name.ru, qty, price: product.price };
+    const label = variantId === DEFAULT_VARIANT_ID ? undefined : getVariant(product, variantId)?.label?.[lang];
+    return {
+      productId,
+      variantId,
+      name: label ? `${product.name.ru} (${label})` : product.name.ru,
+      qty,
+      price: catalogPrice(productId, variantId) ?? product.price,
+    };
   });
 
   return { method, contact, name, note, lang, currency: body.currency, source, context, items };
@@ -254,7 +278,7 @@ export async function handleStaffRequest(request: Request, env: Env, url: URL, d
               `INSERT INTO request_items (request_id, product_id, name_snapshot, qty, unit_price_kzt)
                VALUES ((SELECT id FROM requests WHERE public_id = ?1), ?2, ?3, ?4, ?5)`,
             )
-            .bind(publicId, item.productId, item.name, item.qty, item.price),
+            .bind(publicId, item.variantId === DEFAULT_VARIANT_ID ? item.productId : lineKey(item.productId, item.variantId), item.name, item.qty, item.price),
         ),
         db
           .prepare(

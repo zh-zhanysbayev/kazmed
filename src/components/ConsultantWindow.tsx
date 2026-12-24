@@ -14,7 +14,8 @@ import {
   type StubType,
 } from "@/lib/consultant";
 import { useStaffContacts, type StaffContactsState } from "@/lib/staff-contacts";
-import { clearDraftAfterSubmit, loadDraft } from "@/lib/draft-storage";
+import { clearDraftAfterSubmit, loadDraft, removeDraft, saveDraft } from "@/lib/draft-storage";
+import { partitionUnconfirmed, type UnconfirmedLine } from "@/data/lines";
 import { recalcSavedDraft, type RecalcResult } from "@/lib/draft-recalc";
 import { cardProducts, loadSeen, mergeSeen, saveSeen } from "@/lib/consult-steps";
 import { useCurrency } from "@/lib/currency";
@@ -278,7 +279,7 @@ export function ConsultantWindow({ chat, onClose }: { chat: ConsultantChat; onCl
   // «Мой черновик»: кнопка видна, пока в этом браузере есть непросроченный сохранённый черновик
   const [hasStored, setHasStored] = useState(() => loadDraft() !== null);
   const [mine, setMine] = useState<
-    { status: "loading" } | { status: "error" } | { status: "ready"; result: RecalcResult; previousTotal: number } | null
+    { status: "loading" } | { status: "error" } | { status: "ready"; result: RecalcResult; previousTotal: number; unconfirmed: UnconfirmedLine[] } | null
   >(null);
   const canSend = !pending && draft.trim() !== "" && draft.length <= MAX_QUESTION_LENGTH;
 
@@ -339,8 +340,22 @@ export function ConsultantWindow({ chat, onClose }: { chat: ConsultantChat; onCl
       return;
     }
     setMine({ status: "loading" });
-    const result = await recalcSavedDraft(stored.items, stored.zone);
-    setMine(result ? { status: "ready", result, previousTotal: stored.total_seen } : { status: "error" });
+    // V2а: строки с исчезнувшим вариантом на сервер не уходят и в итог не входят: их показывает карточка, оформление заблокировано
+    const { ok, unconfirmed } = partitionUnconfirmed(stored.items.map(({ id, variantId, quantity }) => ({ productId: id, variantId, quantity })));
+    const okItems = ok.map(({ productId, variantId, quantity }) => ({ id: productId, variantId, quantity }));
+    const result = okItems.length > 0 ? await recalcSavedDraft(okItems, stored.zone) : { lines: [], draft: null };
+    setMine(result ? { status: "ready", result, previousTotal: stored.total_seen, unconfirmed } : { status: "error" });
+  }
+
+  /** Удаляет из сохранённого черновика строку, требующую подтверждения (явное действие посетителя) */
+  function removeUnconfirmed(line: UnconfirmedLine["line"]) {
+    const stored = loadDraft();
+    if (!stored) return;
+    const rest = stored.items.filter((item) => !(item.id === line.productId && item.variantId === line.variantId));
+    if (rest.length === 0) removeDraft();
+    else saveDraft({ items: rest, zone: stored.zone, total: stored.total_seen }, Date.parse(stored.saved_at));
+    void openMyDraft();
+    refreshStored();
   }
 
   function calculate(question: string) {
@@ -400,6 +415,8 @@ export function ConsultantWindow({ chat, onClose }: { chat: ConsultantChat; onCl
                 questions={entries.flatMap((item) => (item.type === "question" ? [item.question] : [])).slice(-3)}
                 onDelete={() => setMine(null)}
                 onStoredChange={refreshStored}
+                unconfirmed={mine.unconfirmed}
+                onRemoveUnconfirmed={removeUnconfirmed}
               />
             )}
           </div>

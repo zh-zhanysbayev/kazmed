@@ -14,67 +14,25 @@ import {
   unitPriceLineFor,
   type OrderRule,
 } from "./order-rules";
-import type { Product, ProductVariant } from "./products";
+import { DEFAULT_VARIANT_ID, getVariant, getVariants, mergeVariantRules, type VariantSource } from "./variant-lookup";
 
 export { validateVariants } from "./variants-validate";
 
 /** Корзина умеет вариантов? false до прохода V2: кнопки «добавить» у вариантов, отличных от default, скрыты */
 export const VARIANTS_CART_READY = false;
 
-export const DEFAULT_VARIANT_ID = "default";
 export const LINE_KEY_SEPARATOR = "::";
 
 type Lang = "ru" | "kk" | "en";
-type VariantSource = Pick<Product, "id" | "price" | "variants">;
 
-/** Вариант в виде, удобном витрине: у неявного `default` подписи нет (`label: null`) */
-export interface ResolvedVariant {
-  variantId: string;
-  label: ProductVariant["label"] | null;
-  price: number;
-  sortOrder: number;
-  rules?: ProductVariant["rules"];
-  /** true: варианта в данных нет, это единственный неявный `default` товара без `variants` */
-  implicit: boolean;
-}
-
-/** Варианты товара по `sortOrder`, при равенстве по порядку записи. Без `variants` один неявный `default`. */
-export function getVariants(product: VariantSource): ResolvedVariant[] {
-  const list = product.variants;
-  if (!list || list.length === 0) {
-    return [{ variantId: DEFAULT_VARIANT_ID, label: null, price: product.price, sortOrder: 0, implicit: true }];
-  }
-  return list
-    .map((variant, index) => ({ variant, index }))
-    .sort((a, b) => a.variant.sortOrder - b.variant.sortOrder || a.index - b.index)
-    .map(({ variant }) => ({
-      variantId: variant.variantId,
-      label: variant.label,
-      price: variant.price,
-      sortOrder: variant.sortOrder,
-      ...(variant.rules ? { rules: variant.rules } : {}),
-      implicit: false,
-    }));
-}
-
-export function getVariant(product: VariantSource, variantId: string): ResolvedVariant | undefined {
-  return getVariants(product).find((variant) => variant.variantId === variantId);
-}
+export { DEFAULT_VARIANT_ID, getVariant, getVariants, type ResolvedVariant } from "./variant-lookup";
 
 /**
  * Правило отпуска варианта: поля варианта поверх товарных, не заданное берётся у товара.
  * У `default` всегда товарные. Неизвестный вариант или нет данных: undefined (как у товара вне таблицы).
  */
 export function getVariantRules(product: VariantSource, variantId: string): OrderRule | undefined {
-  const variant = getVariant(product, variantId);
-  if (!variant) return undefined;
-  const base = ORDER_RULES[product.id];
-  if (variant.variantId === DEFAULT_VARIANT_ID || !variant.rules) return base;
-  const merged = { ...base, ...variant.rules } as Partial<OrderRule>;
-  if (merged.unit === undefined || merged.priceBasis === undefined || merged.minQty === undefined || merged.step === undefined) {
-    return undefined;
-  }
-  return merged as OrderRule;
+  return mergeVariantRules(ORDER_RULES[product.id], getVariant(product, variantId));
 }
 
 /** Самая низкая цена среди всех вариантов (наличие не моделируется), ₸ в единицах `Product.price` */

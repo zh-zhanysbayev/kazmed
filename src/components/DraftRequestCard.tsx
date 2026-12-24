@@ -3,6 +3,8 @@ import { Check, CircleCheck, ClipboardList, MessageSquareText } from "lucide-rea
 import { Button } from "@/components/ui/button";
 import { formQuantity, type DraftCardData, type OrderUnit, type RecalcLine } from "@/data/order-rules";
 import { getProduct } from "@/data/products";
+import { getVariant } from "@/data/variant-lookup";
+import type { UnconfirmedLine } from "@/data/lines";
 import { useI18n } from "@/i18n";
 import { clearDraftAfterSubmit, removeDraft, saveDraft } from "@/lib/draft-storage";
 import { formatMoney } from "@/lib/format";
@@ -20,13 +22,15 @@ import { StaffRequestForm } from "./StaffRequestForm";
  */
 
 /** Вид карточки по состоянию «отправлена»: чистая функция, чтобы выбор кнопок и надписи проверялся без DOM */
-export function draftCardView(sentPublicId: string | null, hasDraft: boolean) {
+export function draftCardView(sentPublicId: string | null, hasDraft: boolean, unconfirmedCount = 0) {
   const sent = sentPublicId !== null;
+  // Строки, требующие подтверждения (V2а), блокируют отправку и сохранение, пока их не удалят
+  const blocked = unconfirmedCount > 0;
   return {
     sent,
     showNotSent: !sent,
-    confirmDisabled: sent || !hasDraft,
-    saveDisabled: sent || !hasDraft,
+    confirmDisabled: sent || !hasDraft || blocked,
+    saveDisabled: sent || !hasDraft || blocked,
     deleteDisabled: false,
   };
 }
@@ -40,6 +44,8 @@ export function DraftRequestCard({
   onStoredChange,
   initialSentPublicId = null,
   onSent,
+  unconfirmed = [],
+  onRemoveUnconfirmed,
 }: {
   /** null: допустимых позиций нет (после пересчёта) */
   draft: DraftCardData | null;
@@ -54,25 +60,38 @@ export function DraftRequestCard({
   initialSentPublicId?: string | null;
   /** Заявка отправлена: окно запоминает номер выше карточки, чтобы после закрытия и открытия окна карточка осталась «отправлена» */
   onSent?: (publicId: string) => void;
+  /** Строки сохранённого черновика, чей вариант исчез из каталога (V2а): не в итоге, оформление заблокировано, пока их не удалят */
+  unconfirmed?: UnconfirmedLine[];
+  onRemoveUnconfirmed?: (line: UnconfirmedLine["line"]) => void;
 }) {
   const { t, lang } = useI18n();
   const [saveState, setSaveState] = useState<"idle" | "saved" | "failed">("idle");
   const [seenTotal, setSeenTotal] = useState(previousTotal);
   const [sentPublicId, setSentPublicId] = useState<string | null>(initialSentPublicId);
-  const view = draftCardView(sentPublicId, Boolean(draft));
+  const view = draftCardView(sentPublicId, Boolean(draft), unconfirmed.length);
   const money = (value: number) => formatMoney(value, "KZT", lang);
   const unit = (value: OrderUnit) => t(`draft.unit.${value}`);
-  const name = (id: string) => getProduct(id)?.name[lang] ?? id;
+  const name = (id: string, variantId?: string) => {
+    const product = getProduct(id);
+    const base = product?.name[lang] ?? id;
+    // Подпись варианта после названия только у варианта, отличного от default (V2а)
+    const label = product && variantId && variantId !== "default" ? getVariant(product, variantId)?.label?.[lang] : undefined;
+    return label ? `${base} (${label})` : base;
+  };
   const zone = t(`draft.zone.${draft?.zone ?? "city"}`);
 
   // Форма и база хранят количество в упаковках каталога: штуки шприцов переводятся в упаковки по 100 шт.
   const items = draft?.items ?? [];
-  const formItems = items.map((item) => ({ productId: item.id, qty: formQuantity(item.id, item.quantity) }));
+  const formItems = items.map((item) => ({
+    productId: item.id,
+    ...(item.variantId !== undefined ? { variantId: item.variantId } : {}),
+    qty: formQuantity(item.id, item.quantity, item.variantId),
+  }));
 
   function save() {
     if (!draft || view.sent) return;
     const ok = saveDraft({
-      items: draft.items.map(({ id, quantity }) => ({ id, quantity })),
+      items: draft.items.map(({ id, variantId, quantity }) => ({ id, ...(variantId !== undefined ? { variantId } : {}), quantity })),
       zone: draft.zoneAssumed ? null : draft.zone,
       total: draft.total,
     });
@@ -103,8 +122,8 @@ export function DraftRequestCard({
         <>
           <ul className="space-y-1">
             {draft.items.map((item) => (
-              <li key={item.id} data-draft-item={item.id} className="break-words">
-                {name(item.id)}: {item.quantity} {unit(item.unit)} × {money(item.price)} = {money(item.sum)}
+              <li key={item.variantId ? `${item.id}::${item.variantId}` : item.id} data-draft-item={item.id} className="break-words">
+                {name(item.id, item.variantId)}: {item.quantity} {unit(item.unit)} × {money(item.price)} = {money(item.sum)}
               </li>
             ))}
           </ul>
@@ -154,6 +173,23 @@ export function DraftRequestCard({
           </ul>
         </div>
       )}
+      {unconfirmed.length > 0 && (
+        <div data-draft-unconfirmed="" className="space-y-1">
+          <ul className="list-disc space-y-0.5 pl-5">
+            {unconfirmed.map(({ line, reason }) => (
+              <li key={`${line.productId}::${line.variantId}`} data-draft-unconfirmed-item={line.productId} data-reason={reason} className="break-words text-destructive">
+                {t(reason === "variant_removed" ? "variant.removed" : "variant.required", { name: name(line.productId), variant: line.variantId })}{" "}
+                <Button type="button" variant="outline" size="sm" onClick={() => onRemoveUnconfirmed?.(line)}>
+                  {t("variant.removeLine")}
+                </Button>
+              </li>
+            ))}
+          </ul>
+          <p data-draft-blocked="" className="font-medium text-destructive">
+            {t("variant.blocked")}
+          </p>
+        </div>
+      )}
       {!draft && <p data-draft-novalid="">{t("draft.noValid")}</p>}
       {view.showNotSent ? (
         <p className="text-muted-foreground">{t("draft.notSent")}</p>
@@ -168,7 +204,7 @@ export function DraftRequestCard({
         </div>
       )}
       <div className="flex flex-wrap items-center gap-2">
-        {draft ? (
+        {draft && unconfirmed.length === 0 ? (
           <>
             {/* Форма остаётся смонтированной и после успеха: в ней окно с номером заявки. Её кнопка скрыта, вместо неё отключённая */}
             <span hidden={view.sent} data-draft-form="">

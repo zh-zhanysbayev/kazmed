@@ -15,7 +15,8 @@
  * «цена за единицу» — поле показа, его считает код (`unitPrice`).
  */
 import { formatMoney } from "../lib/format";
-import { getProduct } from "./products";
+import { DEFAULT_VARIANT_ID, getVariant, mergeVariantRules } from "./variant-lookup";
+import { getProduct, type Product } from "./products";
 
 /** Как предел формы заявки (MAX_QTY в src/lib/request-rules.ts): больше форма не принимает */
 export const MAX_ORDER_QTY = 10_000;
@@ -115,9 +116,45 @@ export const DISPLAY_ONLY: Record<string, Packaging & { unit: SaleUnit }> = {
   },
 };
 
+/** Строка без варианта и строка `default` — одно и то же: товарные цена и правила, как до V2а */
+function isDefaultVariant(variantId: string | undefined): boolean {
+  return variantId === undefined || variantId === DEFAULT_VARIANT_ID;
+}
+
+/**
+ * Цена каталога и правило отпуска строки: товара (для `default` и без `variantId`, значения и объекты те же, что раньше)
+ * или его варианта (V2а). Неизвестный товар или вариант: undefined.
+ */
+function lineData(productId: string, variantId?: string): { product: Product; rule: OrderRule | undefined; price: number } | undefined {
+  const product = getProduct(productId);
+  if (!product) return undefined;
+  if (isDefaultVariant(variantId)) {
+    const explicit = product.variants?.length ? getVariant(product, DEFAULT_VARIANT_ID) : undefined;
+    return { product, rule: ORDER_RULES[productId], price: explicit?.price ?? product.price };
+  }
+  const variant = getVariant(product, variantId as string);
+  if (!variant) return undefined;
+  return { product, rule: mergeVariantRules(ORDER_RULES[productId], variant), price: variant.price };
+}
+
+/** Цена каталога строки, ₸ (за единицу каталога): товарная для `default`, цена варианта для остальных. Неизвестная строка: undefined */
+export function catalogPrice(productId: string, variantId?: string): number | undefined {
+  return lineData(productId, variantId)?.price;
+}
+
+/** Название строки для сообщений: у варианта, отличного от `default`, подпись в скобках после названия */
+export function lineName(productId: string, lang: Lang, variantId?: string): string {
+  const product = getProduct(productId);
+  const base = product?.name[lang] ?? productId;
+  if (isDefaultVariant(variantId) || !product) return base;
+  const label = getVariant(product, variantId as string)?.label?.[lang];
+  return label ? `${base} (${label})` : base;
+}
+
 /** Единица и упаковка товара для показа: из правил отпуска или из списка только для показа */
-function packagingOf(productId: string): (Packaging & { unit: SaleUnit }) | undefined {
-  return ORDER_RULES[productId] ?? DISPLAY_ONLY[productId];
+function packagingOf(productId: string, variantId?: string): (Packaging & { unit: SaleUnit }) | undefined {
+  if (isDefaultVariant(variantId)) return ORDER_RULES[productId] ?? DISPLAY_ONLY[productId];
+  return lineData(productId, variantId)?.rule;
 }
 
 /** Число после числа: «5000 шт.», «10 уп.» */
@@ -221,9 +258,9 @@ function boxesText(count: number, lang: Lang): string {
  * Пустой результат: количество допустимо. Не бросает исключений на любых входных значениях.
  * Сообщения называют минимум, шаг, размер коробки (в единицах продажи и в коробках) и единицу.
  */
-export function checkOrderQuantity(productId: string, quantity: unknown): QuantityError | null {
+export function checkOrderQuantity(productId: string, quantity: unknown, variantId?: string): QuantityError | null {
   const product = getProduct(productId);
-  const rule = ORDER_RULES[productId];
+  const rule = isDefaultVariant(variantId) ? ORDER_RULES[productId] : lineData(productId, variantId)?.rule;
   const boxed = rule !== undefined && rule.step > 1;
   const build = (
     code: QuantityErrorCode,
@@ -240,7 +277,7 @@ export function checkOrderQuantity(productId: string, quantity: unknown): Quanti
         min: rule?.minQty ?? 1,
         step: rule?.step ?? 1,
         ...extra,
-        name: product?.name[lang] ?? productId,
+        name: isDefaultVariant(variantId) ? (product?.name[lang] ?? productId) : lineName(productId, lang, variantId),
         unit,
         box: BOX_WORD[lang],
         near: near.map((n) => `${n} ${unit} (${boxesText(n / (rule?.step ?? 1), lang)})`).join(NEAR_JOIN[lang]),
@@ -271,27 +308,27 @@ export function checkOrderQuantity(productId: string, quantity: unknown): Quanti
 }
 
 /** Цена за единицу продажи в тенге: у шприцов каталожная цена за 100 шт., здесь за штуку */
-export function unitPrice(productId: string): number | undefined {
-  const product = getProduct(productId);
-  if (!product) return undefined;
-  const basis = ORDER_RULES[productId]?.priceBasis ?? 1;
-  return product.price / basis;
+export function unitPrice(productId: string, variantId?: string): number | undefined {
+  const data = lineData(productId, variantId);
+  if (!data) return undefined;
+  const basis = data.rule?.priceBasis ?? 1;
+  return data.price / basis;
 }
 
 /** Сумма строки в тенге, целое */
-export function lineSum(productId: string, quantity: number): number {
-  const product = getProduct(productId);
-  if (!product) return 0;
-  const basis = ORDER_RULES[productId]?.priceBasis ?? 1;
-  return Math.round((product.price * quantity) / basis);
+export function lineSum(productId: string, quantity: number, variantId?: string): number {
+  const data = lineData(productId, variantId);
+  if (!data) return 0;
+  const basis = data.rule?.priceBasis ?? 1;
+  return Math.round((data.price * quantity) / basis);
 }
 
 /**
  * Количество для формы заявки: форма и база хранят количество в упаковках каталога
  * (цена записи — цена каталога), поэтому штуки шприцов переводятся в упаковки по 100 шт.
  */
-export function formQuantity(productId: string, quantity: number): number {
-  const basis = ORDER_RULES[productId]?.priceBasis ?? 1;
+export function formQuantity(productId: string, quantity: number, variantId?: string): number {
+  const basis = (isDefaultVariant(variantId) ? ORDER_RULES[productId] : lineData(productId, variantId)?.rule)?.priceBasis ?? 1;
   return Math.max(1, Math.round(quantity / basis));
 }
 
@@ -299,16 +336,16 @@ export function formQuantity(productId: string, quantity: number): number {
  * Количество в упаковках для лесенки скидок R1 (демо): у товаров, проданных штуками из упаковки,
  * штуки делятся на число штук в упаковке (бинты 1000 шт. = 10 уп.), иначе на основу цены каталога.
  */
-export function ladderQuantity(productId: string, quantity: number): number {
-  const rule = ORDER_RULES[productId];
+export function ladderQuantity(productId: string, quantity: number, variantId?: string): number {
+  const rule = isDefaultVariant(variantId) ? ORDER_RULES[productId] : lineData(productId, variantId)?.rule;
   if (!rule) return quantity;
   const perPack = rule.unit === "pcs" && rule.inPack?.unit === "pcs" ? rule.inPack.qty : rule.priceBasis;
   return quantity / perPack;
 }
 
 /** Минимальное допустимое количество товара: по таблице, иначе 1 */
-export function minimumQuantity(productId: string): number {
-  return ORDER_RULES[productId]?.minQty ?? 1;
+export function minimumQuantity(productId: string, variantId?: string): number {
+  return (isDefaultVariant(variantId) ? ORDER_RULES[productId] : lineData(productId, variantId)?.rule)?.minQty ?? 1;
 }
 
 /** Сколько единиц продажи в коробке (для отпуска коробкой), если число выводится из таблицы */
@@ -321,7 +358,8 @@ export function unitsInBox(rule: OrderRule): number | undefined {
 }
 
 /** Цена за единицу продажи для показа, ₸: у товаров с данными, иначе undefined (подписей нет, как раньше) */
-export function displayUnitPrice(productId: string): number | undefined {
+export function displayUnitPrice(productId: string, variantId?: string): number | undefined {
+  if (!isDefaultVariant(variantId)) return lineData(productId, variantId)?.rule ? unitPrice(productId, variantId) : undefined;
   if (ORDER_RULES[productId]) return unitPrice(productId);
   if (DISPLAY_ONLY[productId]) return getProduct(productId)?.price;
   return undefined;
@@ -334,8 +372,8 @@ export const PRICE_PER: Localized = {
   en: "{price} per {unit}{size}",
 };
 
-export function unitPriceLine(productId: string, lang: Lang, format: (tenge: number) => string): string | undefined {
-  return unitPriceLineFor(packagingOf(productId), displayUnitPrice(productId), lang, format);
+export function unitPriceLine(productId: string, lang: Lang, format: (tenge: number) => string, variantId?: string): string | undefined {
+  return unitPriceLineFor(packagingOf(productId, variantId), displayUnitPrice(productId, variantId), lang, format);
 }
 
 /** То же по готовым данным упаковки и цене за единицу продажи (общий код для товара и его варианта, V1) */
@@ -367,8 +405,8 @@ function amountText(amount: Amount, lang: Lang, inPack?: Amount): string {
 }
 
 /** «В упаковке: 100 шт. · В коробке: 5000 шт.» — только то, что есть; undefined, если данных нет */
-export function packLabel(productId: string, lang: Lang): string | undefined {
-  return packLabelFor(packagingOf(productId), lang);
+export function packLabel(productId: string, lang: Lang, variantId?: string): string | undefined {
+  return packLabelFor(packagingOf(productId, variantId), lang);
 }
 
 /** То же по готовым данным упаковки (общий код для товара и его варианта, V1) */
@@ -408,11 +446,11 @@ export interface OrderRuleData {
  * Данные товара для консультанта: правило отпуска из таблицы или единица и упаковка «только для показа».
  * Для остальных товаров undefined.
  */
-export function orderRuleData(productId: string, lang: Lang): OrderRuleData | undefined {
-  const rule = ORDER_RULES[productId];
-  const display = DISPLAY_ONLY[productId];
-  const price = displayUnitPrice(productId);
-  const packaging = packagingOf(productId);
+export function orderRuleData(productId: string, lang: Lang, variantId?: string): OrderRuleData | undefined {
+  const rule = isDefaultVariant(variantId) ? ORDER_RULES[productId] : lineData(productId, variantId)?.rule;
+  const display = isDefaultVariant(variantId) ? DISPLAY_ONLY[productId] : undefined;
+  const price = displayUnitPrice(productId, variantId);
+  const packaging = packagingOf(productId, variantId);
   if (!packaging || price === undefined) return undefined;
   const amount = (value: Amount) => ({ qty: value.qty, unit: CONTENT_LABELS[value.unit][lang] });
   const common = {
@@ -429,10 +467,10 @@ export function orderRuleData(productId: string, lang: Lang): OrderRuleData | un
       ...(common.container ? { container: common.container } : {}),
     };
   }
-  const total = lineSum(productId, rule.minQty);
+  const total = lineSum(productId, rule.minQty, variantId);
   const inBoxUnits = unitsInBox(rule);
-  const unitLine = unitPriceLine(productId, lang, (n) => formatMoney(n, "KZT", lang)) ?? "";
-  const ruleLine = orderRuleLabel(productId, lang) ?? "";
+  const unitLine = unitPriceLine(productId, lang, (n) => formatMoney(n, "KZT", lang), variantId) ?? "";
+  const ruleLine = orderRuleLabel(productId, lang, variantId) ?? "";
   return {
     unit: rule.unit,
     sale_unit: common.sale_unit,
@@ -480,11 +518,11 @@ export const ORDER_LABELS: Record<"box" | "from" | "single", Localized> = {
  * Подпись правила отпуска под ценой: строится из таблицы ORDER_RULES, руками в карточках не набирается.
  * Содержит сумму минимального отпуска. Для товара вне таблицы подписи нет (undefined).
  */
-export function orderRuleLabel(productId: string, lang: Lang): string | undefined {
-  const rule = ORDER_RULES[productId];
-  const product = getProduct(productId);
-  if (!rule || product === undefined) return undefined;
-  return orderRuleLabelFor(rule, product.price, lang);
+export function orderRuleLabel(productId: string, lang: Lang, variantId?: string): string | undefined {
+  const data = lineData(productId, variantId);
+  const rule = isDefaultVariant(variantId) ? ORDER_RULES[productId] : data?.rule;
+  if (!rule || data === undefined) return undefined;
+  return orderRuleLabelFor(rule, data.price, lang);
 }
 
 /** То же по готовому правилу и каталожной цене (общий код для товара и его варианта, V1); сумма = lineSum */
@@ -501,8 +539,8 @@ export function orderRuleLabelFor(rule: OrderRule, catalogPrice: number, lang: L
  * Единица в вопросе «Посчитать» (карточка консультанта): у товаров таблицы своя единица продажи (уп., фл., бут.),
  * у остальных прежняя «шт» (как до 6.5г).
  */
-export function questionUnit(productId: string, lang: Lang): string {
-  const rule = ORDER_RULES[productId];
+export function questionUnit(productId: string, lang: Lang, variantId?: string): string {
+  const rule = isDefaultVariant(variantId) ? ORDER_RULES[productId] : lineData(productId, variantId)?.rule;
   if (rule) return UNIT_LABELS[rule.unit][lang];
   return { ru: "шт", kk: "дана", en: "pcs" }[lang];
 }
@@ -514,8 +552,8 @@ export const CART_NOTES: Localized = {
   en: "Cart price and quantity are per pack of {n} pcs",
 };
 
-export function cartUnitNote(productId: string, lang: Lang): string | undefined {
-  const rule = ORDER_RULES[productId];
+export function cartUnitNote(productId: string, lang: Lang, variantId?: string): string | undefined {
+  const rule = isDefaultVariant(variantId) ? ORDER_RULES[productId] : lineData(productId, variantId)?.rule;
   if (!rule || rule.priceBasis <= 1) return undefined;
   return fill(CART_NOTES[lang], { n: rule.priceBasis });
 }
@@ -526,7 +564,8 @@ export function cartUnitNote(productId: string, lang: Lang): string | undefined 
  */
 export interface DraftCardData {
   status: "draft_needs_human_confirmation";
-  items: { id: string; quantity: number; unit: OrderUnit; price: number; sum: number }[];
+  /** `variantId` есть только у строки с вариантом, отличным от `default` (V2а) */
+  items: { id: string; variantId?: string; quantity: number; unit: OrderUnit; price: number; sum: number }[];
   /** Итог после скидок, ₸ */
   total: number;
   /** Зона порога: названная покупателем или город по умолчанию */
@@ -547,6 +586,8 @@ export type RecalcStatus = "ok" | "below_min" | "not_multiple" | "invalid_quanti
 
 export interface RecalcLine {
   id: string;
+  /** Есть, если клиент прислал `variantId` или вариант не `default` (V2а); старое тело без него даёт прежний ответ */
+  variantId?: string;
   quantity: number;
   status: RecalcStatus;
   min?: number;

@@ -7,6 +7,7 @@ import { staffContacts, type StaffContactsEnv } from "../src/data/contacts";
 import {
   checkOrderQuantity,
   ladderQuantity,
+  lineName,
   lineSum,
   MAX_ORDER_QTY,
   minimumQuantity,
@@ -21,7 +22,9 @@ import {
   type QuantityError,
 } from "../src/data/order-rules";
 import { categories, getProduct, products, type CategoryId } from "../src/data/products";
-import { getVariants, hasExplicitVariants, variantLabels } from "../src/data/variants";
+import { getVariantRules, getVariants, hasExplicitVariants, variantLabels } from "../src/data/variants";
+import { DEFAULT_VARIANT_ID } from "../src/data/variant-lookup";
+import { resolveLineVariant } from "../src/data/lines";
 import { formatForeign, formatPrice } from "../src/lib/format";
 import type { Lang } from "../src/i18n/lang";
 import { CURRENCIES, getRate, isStaleRate, toDisplay, type Currency } from "./currency";
@@ -30,7 +33,7 @@ import {
   DELIVERY_MODES,
   DELIVERY_ZONES,
   freeDeliveryByProduct,
-  hasMinimum,
+  lineHasMinimum,
   pricingRules,
   type DeliveryMode,
   type DeliveryZone,
@@ -437,6 +440,8 @@ function findProducts(args: unknown, lang: Lang): ToolOutcome {
 type InvalidRow = {
   line: number;
   product_id: unknown;
+  /** Только у строки с вариантом, отличным от default (V2а) */
+  variantId?: string;
   reason: string;
   code?: QuantityError["code"];
   min?: number;
@@ -449,7 +454,7 @@ type InvalidRow = {
 };
 
 /** Причина для модели и текст для посетителя: одна форма для calculate_total и prepare_request */
-function quantityRejection(index: number, productId: string, error: QuantityError): InvalidRow {
+function quantityRejection(index: number, productId: string, error: QuantityError, variantId: string = DEFAULT_VARIANT_ID): InvalidRow {
   const unit = error.unit ? UNIT_LABELS[error.unit].ru : "уп.";
   const reason =
     error.code === "invalid_quantity"
@@ -460,6 +465,7 @@ function quantityRejection(index: number, productId: string, error: QuantityErro
   return {
     line: index + 1,
     product_id: productId,
+    ...(variantId !== DEFAULT_VARIANT_ID ? { variantId } : {}),
     reason,
     code: error.code,
     ...(error.min !== undefined ? { min: error.min } : {}),
@@ -471,33 +477,45 @@ function quantityRejection(index: number, productId: string, error: QuantityErro
 }
 
 /** Строка расчёта: цена и сумма за единицу заказа (у шприцов каталожная цена за 100 шт. пересчитана на штуку) */
-function makeLine(product: (typeof products)[number], lang: Lang, quantity: number): PriceLine & { name: string; demo?: true } {
-  const rule = ORDER_RULES[product.id];
+function makeLine(
+  product: (typeof products)[number],
+  lang: Lang,
+  quantity: number,
+  variantId: string = DEFAULT_VARIANT_ID,
+): PriceLine & { name: string; demo?: true } {
+  const isDefault = variantId === DEFAULT_VARIANT_ID;
+  const rule = isDefault ? ORDER_RULES[product.id] : getVariantRules(product, variantId);
   return {
     product_id: product.id,
-    name: product.name[lang],
+    ...(isDefault ? {} : { variantId }),
+    name: isDefault ? product.name[lang] : lineName(product.id, lang, variantId),
     categoryId: product.categoryId,
-    price: unitPrice(product.id) ?? product.price,
+    price: unitPrice(product.id, variantId) ?? product.price,
     quantity,
-    sum: lineSum(product.id, quantity),
-    ...(rule ? { unit: rule.unit, ladderQuantity: ladderQuantity(product.id, quantity) } : {}),
+    sum: lineSum(product.id, quantity, variantId),
+    ...(rule ? { unit: rule.unit, ladderQuantity: ladderQuantity(product.id, quantity, variantId) } : {}),
     ...(product.demoOnly ? { demo: true as const } : {}),
   };
 }
 
 /** Минимальный отпуск и шаг для товаров из таблицы order-rules по общему количеству товара в запросе */
-function orderRuleRejections(rows: { index: number; product_id: string; quantity: number }[]): InvalidRow[] {
-  const totals = new Map<string, { index: number; quantity: number }>();
+function orderRuleRejections(rows: { index: number; product_id: string; variantId?: string; quantity: number }[]): InvalidRow[] {
+  // Общее количество считается по строке «товар + вариант» (V2а); у default ключ прежний: id товара
+  const totals = new Map<string, { index: number; productId: string; variantId: string; quantity: number }>();
   for (const row of rows) {
-    const known = totals.get(row.product_id);
+    const variantId = row.variantId ?? DEFAULT_VARIANT_ID;
+    const key = variantId === DEFAULT_VARIANT_ID ? row.product_id : `${row.product_id}::${variantId}`;
+    const known = totals.get(key);
     if (known) known.quantity += row.quantity;
-    else totals.set(row.product_id, { index: row.index, quantity: row.quantity });
+    else totals.set(key, { index: row.index, productId: row.product_id, variantId, quantity: row.quantity });
   }
   const found: InvalidRow[] = [];
-  for (const [productId, { index, quantity }] of totals) {
-    if (!ORDER_RULES[productId]) continue;
-    const bad = checkOrderQuantity(productId, quantity);
-    if (bad) found.push(quantityRejection(index, productId, bad));
+  for (const { index, productId, variantId, quantity } of totals.values()) {
+    const product = getProduct(productId);
+    const rule = variantId === DEFAULT_VARIANT_ID ? ORDER_RULES[productId] : product && getVariantRules(product, variantId);
+    if (!rule) continue;
+    const bad = checkOrderQuantity(productId, quantity, variantId);
+    if (bad) found.push(quantityRejection(index, productId, bad, variantId));
   }
   return found;
 }
@@ -599,11 +617,17 @@ async function calculateTotal(args: unknown, lang: Lang, siteCurrency?: Currency
  * Общий расчёт черновика для prepare_request и POST /api/draft/recalc: одна функция, не копия.
  * Строки уже проверены (id из каталога, не демо, количество допустимо).
  */
-export function composeDraft(rows: { product_id: string; quantity: number }[], zone: DeliveryZone | undefined, lang: Lang) {
-  // Один товар в нескольких позициях сливается в одну строку (так же делает форма заявки)
-  const merged = new Map<string, number>();
-  for (const row of rows) merged.set(row.product_id, (merged.get(row.product_id) ?? 0) + row.quantity);
-  const lines = [...merged].map(([productId, quantity]) => makeLine(getProduct(productId)!, lang, quantity));
+export function composeDraft(rows: { product_id: string; variantId?: string; quantity: number }[], zone: DeliveryZone | undefined, lang: Lang) {
+  // Один товар (и вариант) в нескольких позициях сливается в одну строку (так же делает форма заявки)
+  const merged = new Map<string, { productId: string; variantId: string; quantity: number }>();
+  for (const row of rows) {
+    const variantId = row.variantId ?? DEFAULT_VARIANT_ID;
+    const key = variantId === DEFAULT_VARIANT_ID ? row.product_id : `${row.product_id}::${variantId}`;
+    const known = merged.get(key);
+    if (known) known.quantity += row.quantity;
+    else merged.set(key, { productId: row.product_id, variantId, quantity: row.quantity });
+  }
+  const lines = [...merged.values()].map(({ productId, variantId, quantity }) => makeLine(getProduct(productId)!, lang, quantity, variantId));
 
   const priced = applyPricingRules(lines, { zone });
   const demoRules = [...priced.adjustments, ...priced.bonuses].some((entry) => entry.demo);
@@ -614,16 +638,19 @@ export function composeDraft(rows: { product_id: string; quantity: number }[], z
   const threshold = freeByProduct ? null : pricingRules.zones[thresholdZone].minSum;
   const shortfall = threshold === null ? 0 : Math.max(0, threshold - priced.total);
 
-  const draftIds = new Set(merged.keys());
-  const describe = (productId: string, quantity: number) => {
+  const draftIds = new Set([...merged.values()].map(({ productId }) => productId));
+  const describe = (productId: string, quantity: number, variantId: string = DEFAULT_VARIANT_ID) => {
     const product = getProduct(productId)!;
+    const isDefault = variantId === DEFAULT_VARIANT_ID;
+    const rule = isDefault ? ORDER_RULES[productId] : getVariantRules(product, variantId);
     return {
       id: productId,
-      name: product.name[lang],
+      ...(isDefault ? {} : { variantId }),
+      name: isDefault ? product.name[lang] : lineName(productId, lang, variantId),
       quantity,
-      unit: ORDER_RULES[productId]?.unit ?? ("pack" as OrderUnit),
-      price: unitPrice(productId) ?? product.price,
-      sum: lineSum(productId, quantity),
+      unit: rule?.unit ?? ("pack" as OrderUnit),
+      price: unitPrice(productId, variantId) ?? product.price,
+      sum: lineSum(productId, quantity, variantId),
     };
   };
   // Подсказки считает код: не из черновика, не демо, не КТ и МРТ, минимальное допустимое количество;
@@ -645,17 +672,17 @@ export function composeDraft(rows: { product_id: string; quantity: number }[], z
           .sort((a, b) => a.sum - b.sum || (a.id < b.id ? -1 : 1))
           .slice(0, MAX_SUGGESTIONS);
 
-  const draftLines = [...merged].map(([productId, quantity]) => describe(productId, quantity));
+  const draftLines = [...merged.values()].map(({ productId, variantId, quantity }) => describe(productId, quantity, variantId));
   const draft: DraftCardData = {
     status: "draft_needs_human_confirmation",
-    items: draftLines.map(({ id, quantity, unit, price, sum }) => ({ id, quantity, unit, price, sum })),
+    items: draftLines.map(({ id, variantId, quantity, unit, price, sum }) => ({ id, ...(variantId !== undefined ? { variantId } : {}), quantity, unit, price, sum })),
     total: priced.total,
     zone: thresholdZone,
     zoneAssumed: zone === undefined,
     threshold,
     shortfall,
     suggestions: suggestions.map(({ id, quantity, unit, sum }) => ({ id, quantity, unit, sum })),
-    minUnset: lines.some((line) => !hasMinimum(line.product_id, line.categoryId)),
+    minUnset: lines.some((line) => !lineHasMinimum(line)),
     demoRules,
   };
   return { priced, draft, draftLines, suggestions, thresholdZone };
@@ -670,7 +697,7 @@ const RECALC_MAX_ID_LENGTH = 64;
  * Ничего не пишет и модель не вызывает. Структурные ошибки входа: { error }; строки, которые больше не проходят,
  * возвращаются со статусом, а допустимые считаются в черновик.
  */
-export function recalcDraft(args: unknown): { ok: false; error: string } | { ok: true; body: Record<string, unknown> } {
+export function recalcDraft(args: unknown): { ok: false; error: string; code?: "unknown_variant" | "variant_required" } | { ok: true; body: Record<string, unknown> } {
   const bad = (error: string) => ({ ok: false as const, error });
   if (!isRecord(args)) return bad("тело должно быть объектом { items, zone? }");
   if (extraKeys(args, ["items", "zone"]).length > 0) return bad("лишние поля: допустимы только items и zone");
@@ -681,36 +708,42 @@ export function recalcDraft(args: unknown): { ok: false; error: string } | { ok:
   if (!Array.isArray(items) || items.length < 1 || items.length > PREPARE_MAX_ITEMS) {
     return bad(`items должен быть списком от 1 до ${PREPARE_MAX_ITEMS} позиций`);
   }
-  const parsed: { id: string; quantity: number }[] = [];
+  // `variantId` необязателен (V2а): без него строка `default`; у товара с явными вариантами без него ошибка variant_required
+  const parsed: { id: string; variantId?: unknown; hasVariant: boolean; quantity: number }[] = [];
   for (const item of items) {
     if (!isRecord(item)) return bad("позиция должна быть объектом");
-    if (extraKeys(item, ["id", "quantity"]).length > 0) return bad("лишние поля в позиции");
+    if (extraKeys(item, ["id", "variantId", "quantity"]).length > 0) return bad("лишние поля в позиции");
     if (typeof item.id !== "string" || item.id === "" || item.id.length > RECALC_MAX_ID_LENGTH) return bad("id должен быть непустой строкой");
     if (typeof item.quantity !== "number") return bad("quantity должно быть числом");
-    parsed.push({ id: item.id, quantity: item.quantity });
+    parsed.push({ id: item.id, variantId: item.variantId, hasVariant: "variantId" in item, quantity: item.quantity });
   }
 
   const lines: RecalcLine[] = [];
-  const passed: { index: number; product_id: string; quantity: number }[] = [];
-  parsed.forEach(({ id, quantity }, index) => {
+  const passed: { index: number; product_id: string; variantId: string; quantity: number }[] = [];
+  for (const [index, { id, variantId: sentVariant, hasVariant, quantity }] of parsed.entries()) {
     const product = getProduct(id);
     // Демо-карточки не продаются: для черновика такого товара больше нет
     if (!product || product.demoOnly) {
-      lines.push({ id, quantity, status: "product_not_found" });
-      return;
+      lines.push({ id, ...(hasVariant && typeof sentVariant === "string" ? { variantId: sentVariant } : {}), quantity, status: "product_not_found" });
+      continue;
     }
-    const error = checkOrderQuantity(id, quantity);
+    const resolved = resolveLineVariant(id, sentVariant);
+    if (!resolved.ok) return { ok: false as const, error: resolved.error, code: resolved.error };
+    const variantId = resolved.variantId;
+    // В ответе `variantId` есть, если клиент его прислал или вариант не default: старое тело без него даёт прежний ответ побайтно
+    const echo = hasVariant || variantId !== DEFAULT_VARIANT_ID ? { variantId } : {};
+    const error = checkOrderQuantity(id, quantity, variantId);
     if (error?.code === "invalid_quantity") {
-      lines.push({ id, quantity, status: "invalid_quantity", ...(error.unit ? { unit: error.unit } : {}), message: error.message });
-      return;
+      lines.push({ id, ...echo, quantity, status: "invalid_quantity", ...(error.unit ? { unit: error.unit } : {}), message: error.message });
+      continue;
     }
-    lines.push({ id, quantity, status: "ok" });
-    passed.push({ index, product_id: id, quantity });
-  });
-  // Минимум и шаг по общему количеству товара (как в calculate_total и prepare_request)
+    lines.push({ id, ...echo, quantity, status: "ok" });
+    passed.push({ index, product_id: id, variantId, quantity });
+  }
+  // Минимум и шаг по общему количеству строки «товар + вариант» (как в calculate_total и prepare_request)
   for (const rejection of orderRuleRejections(passed)) {
     for (const line of lines) {
-      if (line.id !== rejection.product_id || line.status !== "ok") continue;
+      if (line.id !== rejection.product_id || (line.variantId ?? DEFAULT_VARIANT_ID) !== (rejection.variantId ?? DEFAULT_VARIANT_ID) || line.status !== "ok") continue;
       line.status = rejection.code as RecalcStatus;
       if (rejection.min !== undefined) line.min = rejection.min;
       if (rejection.step !== undefined) line.step = rejection.step;
@@ -719,7 +752,9 @@ export function recalcDraft(args: unknown): { ok: false; error: string } | { ok:
     }
   }
 
-  const valid = lines.flatMap((line) => (line.status === "ok" ? [{ product_id: line.id, quantity: line.quantity }] : []));
+  const valid = lines.flatMap((line) =>
+    line.status === "ok" ? [{ product_id: line.id, ...(line.variantId !== undefined ? { variantId: line.variantId } : {}), quantity: line.quantity }] : [],
+  );
   if (valid.length === 0) return { ok: true, body: { lines, draft: null, currency: "KZT" } };
   const { priced, draft } = composeDraft(valid, (zone ?? undefined) as DeliveryZone | undefined, "ru");
   return {

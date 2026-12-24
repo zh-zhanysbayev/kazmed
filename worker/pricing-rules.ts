@@ -7,8 +7,10 @@
  * Значения с пометкой «демо» заменяются настоящими без переписывания логики.
  */
 
-import type { CategoryId } from "../src/data/products";
-import { ORDER_RULES, UNIT_LABELS, type OrderUnit } from "../src/data/order-rules";
+import { getProduct, type CategoryId } from "../src/data/products";
+import { ORDER_RULES, UNIT_LABELS, type OrderRule, type OrderUnit } from "../src/data/order-rules";
+import { DEFAULT_VARIANT_ID } from "../src/data/variant-lookup";
+import { getVariantRules } from "../src/data/variants";
 
 /** ДЕМО, связать с календарём акций (D3): подарок за набор из разных товаров (R4). */
 export const DEMO_SET_GIFT = {
@@ -110,6 +112,8 @@ export const pricingRules: PricingRules = {
 /** Строка расчёта: то, что уже посчитал код по каталогу. */
 export interface PriceLine {
   product_id: string;
+  /** Вариант строки (V2а); нет поля = `default`. Скидки считаются по строке (варианту) с теми же товарными правилами */
+  variantId?: string;
   name: string;
   categoryId: CategoryId;
   price: number;
@@ -159,16 +163,28 @@ const STAFF = "условия уточняются персоналом";
 
 const tenge = (value: number) => `${new Intl.NumberFormat("ru-RU").format(value)} ₸`;
 
-/** Одна строка на товар: пороги считаются по всему его количеству, даже если он назван дважды. */
+/** Ключ строки: у `default` просто id товара (как раньше), у варианта `id::вариант` */
+function lineId(line: Pick<PriceLine, "product_id" | "variantId">): string {
+  return line.variantId === undefined || line.variantId === DEFAULT_VARIANT_ID ? line.product_id : `${line.product_id}::${line.variantId}`;
+}
+
+/** Правило отпуска строки: товарное для `default`, правило варианта для остальных */
+function orderRuleOf(line: Pick<PriceLine, "product_id" | "variantId">): OrderRule | undefined {
+  if (line.variantId === undefined || line.variantId === DEFAULT_VARIANT_ID) return ORDER_RULES[line.product_id];
+  const product = getProduct(line.product_id);
+  return product ? getVariantRules(product, line.variantId) : undefined;
+}
+
+/** Одна строка на товар и вариант: пороги считаются по всему количеству строки, даже если она названа дважды. */
 function byProductTotals(lines: PriceLine[]): PriceLine[] {
   const totals = new Map<string, PriceLine>();
   for (const line of lines) {
-    const known = totals.get(line.product_id);
+    const known = totals.get(lineId(line));
     if (known) {
       known.quantity += line.quantity;
       known.sum += line.sum;
       if (known.ladderQuantity !== undefined) known.ladderQuantity += line.ladderQuantity ?? line.quantity;
-    } else totals.set(line.product_id, { ...line });
+    } else totals.set(lineId(line), { ...line });
   }
   return [...totals.values()];
 }
@@ -177,6 +193,13 @@ function byProductTotals(lines: PriceLine[]): PriceLine[] {
 export function hasMinimum(productId: string, categoryId: CategoryId, rules: PricingRules = pricingRules): boolean {
   if (ORDER_RULES[productId]) return true;
   const conditions = { ...rules.byCategory[categoryId], ...rules.byProduct[productId] };
+  return conditions.minQty !== undefined;
+}
+
+/** То же для строки с вариантом: правило отпуска варианта или товарные условия (V2а). Для `default` совпадает с `hasMinimum` */
+export function lineHasMinimum(line: PriceLine, rules: PricingRules = pricingRules): boolean {
+  if (orderRuleOf(line)) return true;
+  const conditions = { ...rules.byCategory[line.categoryId], ...rules.byProduct[line.product_id] };
   return conditions.minQty !== undefined;
 }
 
@@ -205,7 +228,7 @@ export function applyPricingRules(
     const conditions = { ...rules.byCategory[item.categoryId], ...rules.byProduct[item.product_id] };
 
     // Минимум из таблицы автора важнее прежнего R2; ниже минимума такой запрос до этого места не доходит (ошибка below_min)
-    const orderRule = ORDER_RULES[item.product_id];
+    const orderRule = orderRuleOf(item);
     const minQty = orderRule?.minQty ?? conditions.minQty;
     const unitLabel = UNIT_LABELS[orderRule?.unit ?? "pack"].ru;
     if (minQty === undefined) withoutMinimum.push(`«${item.name}»`);
@@ -221,7 +244,7 @@ export function applyPricingRules(
       if (step) {
         adjustments.push({
           type: "discount",
-          ruleId: `ladder-${step.from}:${item.product_id}`,
+          ruleId: `ladder-${step.from}:${lineId(item)}`,
           title: `Скидка за объём ${step.percent} % (демо): «${item.name}», от ${step.from} уп.`,
           amount: -Math.round((item.sum * step.percent) / 100),
           demo: true,
@@ -231,7 +254,7 @@ export function applyPricingRules(
 
     if (conditions.bonusPackage !== undefined) {
       bonuses.push({
-        ruleId: `package:${item.product_id}`,
+        ruleId: `package:${lineId(item)}`,
         title: `Бонус-пакет «${item.name}»: ${conditions.bonusPackage}`,
       });
     }
@@ -245,7 +268,7 @@ export function applyPricingRules(
     warnings.push(`Минимальный отпуск не задан (${withoutMinimum.join(", ")}): ${STAFF}.`);
   }
 
-  if (items.length >= rules.setGift.minDistinctProducts) {
+  if (new Set(items.map((item) => item.product_id)).size >= rules.setGift.minDistinctProducts) {
     bonuses.push({
       ruleId: "set-gift",
       title: `Подарок за набор из ${rules.setGift.minDistinctProducts} и более разных товаров (демо): ${rules.setGift.text}`,
