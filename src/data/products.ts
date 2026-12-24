@@ -65,6 +65,11 @@ export interface Product {
    * У товара с вариантами `price` остаётся полем совместимости; цену варианта берёт `getVariants`.
    */
   variants?: ProductVariant[];
+  /**
+   * Псевдонимы для запасного поиска консультанта (проход S1, 0.29): слова, которыми клиент называет товар, но которых нет в названиях
+   * («гризли», «медведь»). Ищутся только когда обычный поиск и транслитерация дали 0; клиенту не показываются и в ответ find_products не попадают.
+   */
+  aliases?: string[];
 }
 
 export const categories: Category[] = [
@@ -823,6 +828,7 @@ export const products: Product[] = [
       kk: "Grizzly дәрі қобдишасы",
       en: "Grizzly first aid kit",
     },
+    aliases: ["гризли", "медведь", "медвежий", "медвежья"],
     categoryId: "first-aid",
     price: 9800,
     description: {

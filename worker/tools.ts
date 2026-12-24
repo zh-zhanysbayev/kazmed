@@ -39,6 +39,7 @@ import {
   type DeliveryZone,
   type PriceLine,
 } from "./pricing-rules";
+import { transliterations } from "./search-translit";
 import { getWorkingHours, isTimeZone } from "./working-hours";
 
 const MAX_RESULTS = 8;
@@ -345,6 +346,31 @@ function foldedSearch(needle: string, names: (product: (typeof products)[number]
   });
 }
 
+/** Обычный поиск (все три шага findProducts подряд) для запасного поиска: тот же порядок и те же правила нормализации, не мягче */
+function ordinarySearch(needle: string, names: (product: (typeof products)[number]) => string[], filtered: typeof products) {
+  let found = filtered.filter((product) => names(product).some((name) => name.includes(needle)));
+  if (found.length === 0) {
+    const stems = needle.split(/\s+/).map(stem);
+    found = filtered.filter((product) => names(product).some((name) => stems.every((part) => name.includes(part))));
+  }
+  if (found.length === 0) found = foldedSearch(needle, names, filtered);
+  return found;
+}
+
+/**
+ * Запасной поиск (проход S1, 0.29), только когда обычный дал 0 (в findProducts он вызывается после foldedSearch).
+ * Шаги по очереди, останавливаемся на первом, давшем результат: 1) транслитерация запроса в другой алфавит
+ * («салева» → «salewa», «tonometr» → «тонометр») и повтор обычного поиска; 2) псевдонимы товара (`aliases`) целиком и по словам запроса.
+ * Фильтры (category, max_price) уже применены в `filtered`; число записей в ответе ограничивает findProducts тем же MAX_RESULTS.
+ */
+function fallbackSearch(needle: string, names: (product: (typeof products)[number]) => string[], filtered: typeof products) {
+  for (const candidate of transliterations(needle)) {
+    const found = ordinarySearch(candidate, names, filtered);
+    if (found.length > 0) return found;
+  }
+  return ordinarySearch(needle, (product) => (product.aliases ?? []).map(normalize), filtered);
+}
+
 /**
  * Строки поиска по вариантам (V1): подпись варианта и «название + подпись» на каждом языке, чтобы нашлись «5 мл»,
  * «M», «шприц 5 мл». У товара без вариантов пусто: поиск по нему не меняется.
@@ -408,6 +434,8 @@ function findProducts(args: unknown, lang: Lang): ToolOutcome {
       );
     }
     if (found.length === 0) found = foldedSearch(needle, names, filtered);
+    // Запасной поиск S1: транслитерация, затем псевдонимы; только при 0 результатов обычного
+    if (found.length === 0) found = fallbackSearch(needle, names, filtered);
   }
 
   return {
