@@ -12,6 +12,13 @@ import type { Lang } from "../src/i18n/lang";
 import { REPLY_LANGUAGE_NOTE, withLanguageRule, withReplyLanguage } from "./answer-language";
 import { buildSystemPrompt } from "./catalog-hint";
 import { DEEPEN_INSTRUCTION, NOT_FOUND_ANSWER, pickCards } from "./cards";
+import {
+  buildContextNote,
+  fitHistoryToModel,
+  MAX_BODY_BYTES_WITH_HISTORY,
+  parseHistory,
+  type TurnResult,
+} from "./consult-memory";
 import { getSiteRates } from "./currency";
 import { handleDraftRecalc } from "./draft";
 import { isOwnSite } from "./origin";
@@ -26,6 +33,7 @@ import {
   type ParsedArgs,
 } from "./model-output";
 import { runTool, toolDefinitions, type CallMeta } from "./tools";
+import type { HistoryMessage } from "../src/lib/consult-history";
 
 const MODEL = "@cf/google/gemma-4-26b-a4b-it";
 /** Модели для сравнения: выбираются параметром ?model=, только на localhost */
@@ -42,6 +50,7 @@ const MODEL_TIMEOUT_MS = 20_000;
 const CHAIN_TIMEOUT_MS = 28_000;
 const MAX_TOKENS = 400;
 const MAX_QUESTION_LENGTH = 500;
+/** Тело запроса без history; с history предел выше (MAX_BODY_BYTES_WITH_HISTORY): 12 реплик по 1500 знаков в 8 КБ не помещаются */
 const MAX_BODY_BYTES = 8_192;
 const RATE_LIMIT = 6;
 const RATE_PERIOD_SECONDS = 60;
@@ -125,36 +134,48 @@ interface ConsultInput {
   tz?: string;
   /** Валюта, выбранная на сайте; неверная игнорируется, как отсутствующая */
   currency?: Currency;
+  /** Прошлые реплики диалога (память страницы): до 12, проверены и обрезаны в parseHistory */
+  history?: HistoryMessage[];
 }
 
 async function readInput(request: Request): Promise<ConsultInput | { error: string }> {
+  const tooLarge = { error: "Слишком большое тело запроса" };
   const declared = Number(request.headers.get("Content-Length") ?? 0);
-  if (declared > MAX_BODY_BYTES) return { error: "Слишком большое тело запроса" };
+  if (declared > MAX_BODY_BYTES_WITH_HISTORY) return tooLarge;
 
   let body: unknown;
+  let big = declared > MAX_BODY_BYTES;
   try {
     const text = await request.text();
-    if (text.length > MAX_BODY_BYTES) return { error: "Слишком большое тело запроса" };
+    if (text.length > MAX_BODY_BYTES_WITH_HISTORY) return tooLarge;
+    big = big || text.length > MAX_BODY_BYTES;
     body = JSON.parse(text);
   } catch {
-    return { error: "Тело запроса должно быть JSON" };
+    // Тело больше прежнего предела, но не JSON: прежний ответ «слишком большое», history в нём доказать нельзя
+    return big ? tooLarge : { error: "Тело запроса должно быть JSON" };
   }
+
+  // Больше 8 КБ допустимо только с полем history; без него поведение прежнее
+  if (big && !(typeof body === "object" && body !== null && !Array.isArray(body) && "history" in body)) return tooLarge;
 
   if (typeof body !== "object" || body === null || Array.isArray(body)) {
     return { error: "Ожидается объект { question, lang }" };
   }
-  const { question, lang, tz, currency, ...rest } = body as Record<string, unknown>;
+  const { question, lang, tz, currency, history, ...rest } = body as Record<string, unknown>;
   if (Object.keys(rest).length > 0) return { error: "Лишние поля: допустимы только question, lang, tz и currency" };
   if (lang !== "ru" && lang !== "kk" && lang !== "en") return { error: "lang должен быть ru, kk или en" };
   if (typeof question !== "string" || question.trim() === "") return { error: "question должен быть непустой строкой" };
   if (question.length > MAX_QUESTION_LENGTH) {
     return { error: `Вопрос длиннее ${MAX_QUESTION_LENGTH} символов` };
   }
+  const parsedHistory = "history" in body ? parseHistory(history) : undefined;
+  if (parsedHistory && "error" in parsedHistory) return { error: parsedHistory.error };
   return {
     question: question.trim(),
     lang,
     ...(typeof tz === "string" ? { tz } : {}),
     ...(isCurrency(currency) ? { currency } : {}),
+    ...(parsedHistory ? { history: parsedHistory.history } : {}),
   };
 }
 
@@ -265,9 +286,14 @@ async function consult(
   candidates: string[],
   tz: string | undefined,
   currency: Currency | undefined,
+  /** Результаты функций этого хода: из них код строит context_note для следующего вопроса */
+  turnResults: TurnResult[],
+  /** Память страницы: прошлые реплики между system prompt и текущим вопросом */
+  history: HistoryMessage[],
 ): Promise<string> {
   const messages: unknown[] = [
     { role: "system", content: withLanguageRule(buildSystemPrompt(SYSTEM_PROMPT, lang), lang) },
+    ...fitHistoryToModel(history),
     { role: "user", content: question },
   ];
 
@@ -347,6 +373,7 @@ async function consult(
       calls.push({ name, arguments: args.value, ok: outcome.ok, summary: outcome.summary, meta: outcome.meta });
       argsKinds.push(args.kind);
       collectCandidates(name, args, outcome, candidates);
+      turnResults.push({ name, ok: outcome.ok && args.kind !== "invalid", result: outcome.result });
       toolMessages.push({
         id,
         result: outcome.result,
@@ -387,13 +414,14 @@ async function handleConsult(request: Request, env: Env, url: URL): Promise<Resp
     });
   }
 
-  const { question, lang, tz, currency } = input;
+  const { question, lang, tz, currency, history } = input;
   const model = pickModel(url);
   const started = Date.now();
   const calls: CallLogEntry[] = [];
   const argsKinds: ArgsKind[] = [];
   const trace: { retry?: "empty" | "markup"; deepened?: true; notFound?: true } = {};
   const candidates: string[] = [];
+  const turnResults: TurnResult[] = [];
   // Текст вопроса в журнал не пишется: только длина, язык, имена функций, вид аргументов и время
   const log = (status: number, extra: Record<string, unknown> = {}) =>
     console.log(
@@ -402,6 +430,7 @@ async function handleConsult(request: Request, env: Env, url: URL): Promise<Resp
         status,
         lang,
         length: question.length,
+        ...(history ? { history: history.length } : {}),
         calls: calls.map((call) => call.name),
         argsKind: argsKinds,
         ms: Date.now() - started,
@@ -411,11 +440,13 @@ async function handleConsult(request: Request, env: Env, url: URL): Promise<Resp
     );
 
   try {
-    const answer = await consult(env, model, question, lang, calls, argsKinds, trace, candidates, tz, currency);
+    const answer = await consult(env, model, question, lang, calls, argsKinds, trace, candidates, tz, currency, turnResults, history ?? []);
     log(200);
     // Карточки только если ответ не «не нашлось»: после пустого повтора товаров под ответом нет
     const cards = trace.notFound ? [] : pickCards(candidates, answer);
-    return json({ answer, calls, products: cards, model, ms: Date.now() - started });
+    // context_note строит код из результатов функций; после «не нашлось» ответ кодом и данных хода нет
+    const contextNote = trace.notFound ? undefined : buildContextNote(turnResults);
+    return json({ answer, calls, products: cards, model, ms: Date.now() - started, ...(contextNote ? { context_note: contextNote } : {}) });
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error);
     const { code, aiCode } = classifyError(reason);

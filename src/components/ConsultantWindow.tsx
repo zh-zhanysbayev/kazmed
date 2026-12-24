@@ -168,6 +168,8 @@ function Entry({
   onNavigate,
   onDismissDraft,
   onStoredChange,
+  sentPublicId,
+  onSent,
   questions,
   contacts,
 }: {
@@ -180,6 +182,9 @@ function Entry({
   onNavigate: () => void;
   onDismissDraft: (id: number) => void;
   onStoredChange: () => void;
+  /** Номер уже отправленной заявки из карточки ("" — номер неизвестен): состояние живёт выше окна и переживает его закрытие */
+  sentPublicId: string | null;
+  onSent: (id: number, publicId: string) => void;
   /** Вопросы посетителя консультанту: до трёх последних уходят вместе с запросом персоналу */
   questions: string[];
   contacts: StaffContactsState;
@@ -228,7 +233,14 @@ function Entry({
             onNavigate={onNavigate}
           />
           {!entry.draftDismissed && lastDraft(entry.result) && (
-            <DraftRequestCard draft={lastDraft(entry.result)!} questions={questions} onDelete={() => onDismissDraft(entry.id)} onStoredChange={onStoredChange} />
+            <DraftRequestCard
+              draft={lastDraft(entry.result)!}
+              questions={questions}
+              onDelete={() => onDismissDraft(entry.id)}
+              onStoredChange={onStoredChange}
+              initialSentPublicId={sentPublicId}
+              onSent={(publicId) => onSent(entry.id, publicId)}
+            />
           )}
           <CallLog result={entry.result} />
         </>
@@ -257,7 +269,7 @@ function announcement(t: Translate, entry: ChatEntry | undefined, contacts: Staf
 export function ConsultantWindow({ chat, onClose }: { chat: ConsultantChat; onClose: () => void }) {
   const { t, l, lang } = useI18n();
   const { currency } = useCurrency();
-  const { entries, draft, setDraft, pending, ask, cancel, clear, addStub, addHelp, dismissDraft } = chat;
+  const { entries, draft, setDraft, pending, ask, cancel, clear, addStub, addHelp, dismissDraft, sent, markSent } = chat;
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const last = entries.at(-1);
@@ -359,6 +371,8 @@ export function ConsultantWindow({ chat, onClose }: { chat: ConsultantChat; onCl
               onNavigate={onClose}
               onDismissDraft={dismissDraft}
               onStoredChange={refreshStored}
+              sentPublicId={sent[entry.id] ?? null}
+              onSent={markSent}
               questions={entries.flatMap((item) => (item.type === "question" ? [item.question] : [])).slice(-3)}
               contacts={contacts}
             />
@@ -457,6 +471,10 @@ export function ConsultantWindow({ chat, onClose }: { chat: ConsultantChat; onCl
           </section>
         )}
 
+        <p data-memory-note="" className="text-xs text-muted-foreground">
+          {t("consult.memoryNote")}
+        </p>
+
         <form onSubmit={send} className="space-y-2">
           <textarea
             ref={inputRef}
@@ -478,15 +496,20 @@ export function ConsultantWindow({ chat, onClose }: { chat: ConsultantChat; onCl
               {draft.length} / {MAX_QUESTION_LENGTH}
             </span>
             {entries.length > 0 && (
+              // «Новый разговор»: стирает реплики, карточки, историю и поле ввода, прерывает идущий запрос; на сервер ничего не шлёт,
+              // сохранённый в браузере черновик заявки не трогает
               <Button
                 type="button"
                 variant="ghost"
+                className="h-10 min-w-10"
+                data-new-chat=""
+                aria-label={t("consult.newChatAria")}
                 onClick={() => {
                   clear();
                   inputRef.current?.focus();
                 }}
               >
-                {t("consult.clear")}
+                {t("consult.newChat")}
               </Button>
             )}
             {pending && (

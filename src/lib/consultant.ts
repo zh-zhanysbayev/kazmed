@@ -1,11 +1,14 @@
 /**
  * Состояние чата консультанта и запрос к /api/consult. Живёт в кнопке, а не в окне:
- * закрытие окна не отменяет запрос. Всё в памяти, после перезагрузки чат пуст.
+ * закрытие окна не отменяет запрос и ничего не сбрасывает (реплики, карточки, «заявка отправлена», поле ввода, ошибки).
+ * Всё в памяти страницы, после перезагрузки или «Нового разговора» чат пуст. Память диалога (проход 0.24): с каждым
+ * вопросом уходят последние реплики (buildHistory), на сервере они не хранятся.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Currency } from "@/data/currency";
 import type { DraftCardData } from "@/data/order-rules";
 import type { Lang } from "@/i18n";
+import { buildHistory } from "./consult-history";
 
 export const MAX_QUESTION_LENGTH = 500;
 const TIMEOUT_MS = 35_000;
@@ -26,6 +29,8 @@ export interface ConsultResult {
   products?: string[];
   model: string;
   ms: number;
+  /** Данные хода, которые построил код воркера (id найденных товаров, строки черновика): уходят в историю, в окне не показываются */
+  context_note?: string;
 }
 
 export type ConsultError =
@@ -64,6 +69,11 @@ export function useConsultantChat(isOpen: () => boolean) {
   const [entries, setEntries] = useState<ChatEntry[]>([]);
   const [draft, setDraft] = useState("");
   const [pending, setPending] = useState(false);
+  /** Номер отправленной заявки по записи чата ("" — номер неизвестен): карточка черновика переживает закрытие окна */
+  const [sent, setSent] = useState<Record<number, string>>({});
+  // Свежий список записей для запроса: ask не пересоздаётся при каждом ответе
+  const entriesRef = useRef<ChatEntry[]>([]);
+  entriesRef.current = entries;
   /** Ответ пришёл при закрытом окне */
   const [unread, setUnread] = useState(false);
   const controller = useRef<AbortController | null>(null);
@@ -84,6 +94,8 @@ export function useConsultantChat(isOpen: () => boolean) {
         abort.abort();
       }, TIMEOUT_MS);
 
+      // История берётся до добавления нового вопроса: только законченные ходы
+      const history = buildHistory(entriesRef.current);
       const id = nextId.current++;
       setEntries((list) => [...list, { id, type: "question", question }]);
       setPending(true);
@@ -93,7 +105,13 @@ export function useConsultantChat(isOpen: () => boolean) {
         const response = await fetch("/api/consult", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ question, lang, currency, tz: Intl.DateTimeFormat().resolvedOptions().timeZone }),
+          body: JSON.stringify({
+            question,
+            lang,
+            currency,
+            tz: Intl.DateTimeFormat().resolvedOptions().timeZone,
+            ...(history.length > 0 ? { history } : {}),
+          }),
           signal: abort.signal,
         });
         if (response.ok) {
@@ -135,6 +153,7 @@ export function useConsultantChat(isOpen: () => boolean) {
     controller.current = null;
     setPending(false);
     setEntries([]);
+    setSent({});
     setDraft("");
   }, []);
 
@@ -154,9 +173,14 @@ export function useConsultantChat(isOpen: () => boolean) {
     setEntries((list) => list.map((entry) => (entry.id === id && entry.type === "question" ? { ...entry, draftDismissed: true as const } : entry)));
   }, []);
 
+  /** Заявка из карточки отправлена: состояние хранится здесь, а не в карточке, которая исчезает вместе с окном */
+  const markSent = useCallback((id: number, publicId: string) => {
+    setSent((map) => ({ ...map, [id]: publicId }));
+  }, []);
+
   const markRead = useCallback(() => setUnread(false), []);
 
-  return { entries, draft, setDraft, pending, unread, markRead, ask, cancel, clear, addStub, addHelp, dismissDraft };
+  return { entries, draft, setDraft, pending, unread, markRead, ask, cancel, clear, addStub, addHelp, dismissDraft, sent, markSent };
 }
 
 export type ConsultantChat = ReturnType<typeof useConsultantChat>;

@@ -39,6 +39,7 @@ export function DraftRequestCard({
   onDelete,
   onStoredChange,
   initialSentPublicId = null,
+  onSent,
 }: {
   /** null: допустимых позиций нет (после пересчёта) */
   draft: DraftCardData | null;
@@ -51,6 +52,8 @@ export function DraftRequestCard({
   onStoredChange?: () => void;
   /** Только для проверок серверным рендером: карточка сразу в состоянии «отправлена» ("" = номер неизвестен) */
   initialSentPublicId?: string | null;
+  /** Заявка отправлена: окно запоминает номер выше карточки, чтобы после закрытия и открытия окна карточка осталась «отправлена» */
+  onSent?: (publicId: string) => void;
 }) {
   const { t, lang } = useI18n();
   const [saveState, setSaveState] = useState<"idle" | "saved" | "failed">("idle");
@@ -177,6 +180,7 @@ export function DraftRequestCard({
                 onSubmitted={({ items: sent, publicId }) => {
                   // Сначала состояние «отправлена»: оно не зависит от хранилища (его сбой не возвращает карточку в «не отправлена»)
                   setSentPublicId(publicId ?? "");
+                  onSent?.(publicId ?? "");
                   // Сохранённый черновик больше не нужен. Карточка остаётся на месте, чтобы не убрать окно с номером заявки
                   if (clearDraftAfterSubmit(sent, true)) onStoredChange?.();
                 }}
