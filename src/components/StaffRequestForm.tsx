@@ -61,6 +61,7 @@ export function StaffRequestForm({
   triggerLabel,
   className,
   onSubmitted,
+  onSuccessClosed,
 }: {
   source: Exclude<RequestSource, "smoke">;
   /** Позиции списка запроса: уходят только id и количество, цену и название берёт сервер */
@@ -72,6 +73,8 @@ export function StaffRequestForm({
   className?: string;
   /** Один раз после успешного ответа сервера: отправленные позиции (id и количество, как в форме) и номер заявки */
   onSubmitted?: (info: { items: { id: string; quantity: number }[]; publicId?: string }) => void;
+  /** Один раз, когда окно успеха закрыто после успешной отправки (не вызывается при закрытии без отправки) */
+  onSuccessClosed?: () => void;
 }) {
   const { t, lang } = useI18n();
   const { currency } = useCurrency();
@@ -106,6 +109,11 @@ export function StaffRequestForm({
       setName("");
       setNote("");
       setConsent(false);
+      try {
+        onSuccessClosed?.();
+      } catch {
+        // сбой обратного вызова не должен испортить закрытие окна
+      }
     }
     setErrors({});
     setFormError("");

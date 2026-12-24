@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { ShoppingCart, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -10,11 +11,16 @@ import { useCurrency } from "@/lib/currency";
 import { calculateCartTotal, useCart } from "@/lib/cart";
 import { StaffRequestForm } from "@/components/StaffRequestForm";
 import { clearDraftAfterSubmit } from "@/lib/draft-storage";
+import { createCartClearAfterSuccess } from "@/lib/cart-clear";
 
 export function Cart() {
   const { items, setQuantity, remove, clear } = useCart();
   const { t, l, lang } = useI18n();
   const { price } = useCurrency();
+  // 0.25: после успешной отправки корзина очищается, но не сразу (пустая корзина размонтирует форму и окно с номером):
+  // при закрытии окна успеха или при уходе со страницы
+  const [clearAfterSuccess] = useState(() => createCartClearAfterSuccess(clear));
+  useEffect(() => () => void clearAfterSuccess.flush(), [clearAfterSuccess]);
 
   if (items.length === 0) {
     return (
@@ -127,7 +133,12 @@ export function Cart() {
             source="request_list"
             items={items.map((item) => ({ productId: item.productId, qty: item.quantity }))}
             className="h-10 px-4"
-            onSubmitted={({ items: sent }) => clearDraftAfterSubmit(sent, false)}
+            onSubmitted={({ items: sent }) => {
+              // Сначала запоминаем успех (очистка корзины при закрытии окна), потом черновик: сбой хранилища успех не отменяет
+              clearAfterSuccess.markSent();
+              clearDraftAfterSubmit(sent, false);
+            }}
+            onSuccessClosed={() => clearAfterSuccess.flush()}
           />
           <Button type="button" variant="outline" onClick={clear}>
             {t("cart.clear")}
