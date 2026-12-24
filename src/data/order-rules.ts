@@ -335,8 +335,16 @@ export const PRICE_PER: Localized = {
 };
 
 export function unitPriceLine(productId: string, lang: Lang, format: (tenge: number) => string): string | undefined {
-  const packaging = packagingOf(productId);
-  const value = displayUnitPrice(productId);
+  return unitPriceLineFor(packagingOf(productId), displayUnitPrice(productId), lang, format);
+}
+
+/** То же по готовым данным упаковки и цене за единицу продажи (общий код для товара и его варианта, V1) */
+export function unitPriceLineFor(
+  packaging: (Packaging & { unit: SaleUnit }) | undefined,
+  value: number | undefined,
+  lang: Lang,
+  format: (tenge: number) => string,
+): string | undefined {
   if (!packaging || value === undefined) return undefined;
   return fill(PRICE_PER[lang], {
     price: format(value),
@@ -360,7 +368,11 @@ function amountText(amount: Amount, lang: Lang, inPack?: Amount): string {
 
 /** «В упаковке: 100 шт. · В коробке: 5000 шт.» — только то, что есть; undefined, если данных нет */
 export function packLabel(productId: string, lang: Lang): string | undefined {
-  const packaging = packagingOf(productId);
+  return packLabelFor(packagingOf(productId), lang);
+}
+
+/** То же по готовым данным упаковки (общий код для товара и его варианта, V1) */
+export function packLabelFor(packaging: Packaging | undefined, lang: Lang): string | undefined {
   if (!packaging) return undefined;
   const parts: string[] = [];
   if (packaging.inPack) parts.push(fill(PACK_LABELS.inPack[lang], { amount: amountText(packaging.inPack, lang) }));
@@ -470,9 +482,15 @@ export const ORDER_LABELS: Record<"box" | "from" | "single", Localized> = {
  */
 export function orderRuleLabel(productId: string, lang: Lang): string | undefined {
   const rule = ORDER_RULES[productId];
-  if (!rule || getProduct(productId) === undefined) return undefined;
+  const product = getProduct(productId);
+  if (!rule || product === undefined) return undefined;
+  return orderRuleLabelFor(rule, product.price, lang);
+}
+
+/** То же по готовому правилу и каталожной цене (общий код для товара и его варианта, V1); сумма = lineSum */
+export function orderRuleLabelFor(rule: OrderRule, catalogPrice: number, lang: Lang): string {
   const unit = UNIT_LABELS[rule.unit][lang];
-  const total = formatMoney(lineSum(productId, rule.minQty), "KZT", lang);
+  const total = formatMoney(Math.round((catalogPrice * rule.minQty) / rule.priceBasis), "KZT", lang);
   if (rule.step > 1) return fill(ORDER_LABELS.box[lang], { box: rule.step, unit, total });
   if (rule.minQty === 1) return fill(ORDER_LABELS.single[lang], { min: rule.minQty, unit, total });
   const from = lang === "kk" ? `${rule.minQty} ${FROM_KK[rule.unit]}` : `${rule.minQty} ${unit}`;

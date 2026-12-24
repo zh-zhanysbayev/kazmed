@@ -6,6 +6,7 @@ import { en } from "../src/i18n/en.ts";
 import { kk } from "../src/i18n/kk.ts";
 import { ru } from "../src/i18n/ru.ts";
 import { categories, products } from "../src/data/products.ts";
+import { validateVariants } from "../src/data/variants-validate.ts";
 
 const errors = [];
 const forms = (value) => (typeof value === "string" ? [value] : Object.values(value ?? {}));
@@ -35,6 +36,12 @@ for (const key of keys) check(key, { ru: ru[key], kk: kk[key], en: en[key] });
 const entries = [...categories, ...products];
 for (const item of entries) {
   for (const field of ["name", "description"]) check(`data ${item.id}.${field}`, item[field]);
+}
+
+// Варианты товаров (V1, 0.26): уникальные variantId без «::», подписи ru/kk/en, sortOrder, цены, поля rules
+errors.push(...validateVariants(products));
+for (const item of products) {
+  for (const [index, variant] of (item.variants ?? []).entries()) check(`data ${item.id}.variants[${index}].label`, variant.label);
 }
 
 if (errors.length > 0) {

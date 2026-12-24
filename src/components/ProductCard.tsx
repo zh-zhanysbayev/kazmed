@@ -5,6 +5,7 @@ import { Card, CardContent, CardFooter } from "@/components/ui/card";
 import { useI18n } from "@/i18n";
 import { orderRuleLabel, packLabel, unitPriceLine } from "@/data/order-rules";
 import { getCategory, type Product } from "@/data/products";
+import { canAddToCart, getFromPrice, hasExplicitVariants, hasPriceSpread } from "@/data/variants";
 import { getCategoryStyle } from "@/lib/category-style";
 import { useCurrency } from "@/lib/currency";
 import { useCart } from "@/lib/cart";
@@ -19,10 +20,16 @@ export function ProductCard({ product }: { product: Product }) {
   const category = getCategory(product.categoryId);
   const style = getCategoryStyle(product.categoryId);
   const Icon = style.icon;
-  const rule = product.demoOnly ? undefined : orderRuleLabel(product.id, lang);
+  // Товар с вариантами (V1): «от X ₸», если цены вариантов разные, иначе точная; упаковка и отпуск показаны в таблице вариантов на странице товара
+  const withVariants = hasExplicitVariants(product);
+  const rule = product.demoOnly || withVariants ? undefined : orderRuleLabel(product.id, lang);
   // Цена за единицу продажи и упаковка: только у товаров с данными (проход 6.5г), у остальных цена каталога как раньше
-  const priceText = unitPriceLine(product.id, lang, price) ?? price(product.price);
-  const pack = packLabel(product.id, lang);
+  const priceText = withVariants
+    ? hasPriceSpread(product)
+      ? t("product.priceFrom", { price: price(getFromPrice(product)) })
+      : price(getFromPrice(product))
+    : (unitPriceLine(product.id, lang, price) ?? price(product.price));
+  const pack = withVariants ? undefined : packLabel(product.id, lang);
 
   return (
     <Card className={cn("inv h-full gap-0 py-0", style.hover)}>
@@ -56,16 +63,18 @@ export function ProductCard({ product }: { product: Product }) {
           )}
         </div>
       </CardContent>
-      <CardFooter className="border-0 bg-transparent p-5 pt-0">
-        {product.demoOnly ? (
-          <DisabledCartButton noteId={`demo-${product.id}`} className="w-full" />
-        ) : (
-          <Button type="button" className="w-full" onClick={() => add(product.id)}>
-            <ShoppingCart />
-            {t("product.addToCart")}
-          </Button>
-        )}
-      </CardFooter>
+      {(product.demoOnly || canAddToCart(product)) && (
+        <CardFooter className="border-0 bg-transparent p-5 pt-0">
+          {product.demoOnly ? (
+            <DisabledCartButton noteId={`demo-${product.id}`} className="w-full" />
+          ) : (
+            <Button type="button" className="w-full" onClick={() => add(product.id)}>
+              <ShoppingCart />
+              {t("product.addToCart")}
+            </Button>
+          )}
+        </CardFooter>
+      )}
     </Card>
   );
 }

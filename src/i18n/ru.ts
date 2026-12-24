@@ -63,7 +63,7 @@ export const ru = {
   "common.close": "Закрыть",
 
   "footer.note": "KazMed — учебный проект. Товары и цены демонстрационные.",
-  "footer.version": "Демо-каталог. Версия 0.25 (бета)",
+  "footer.version": "Демо-каталог. Версия 0.26 (бета)",
   "footer.repo": "Репозиторий на GitHub",
 
   "consult.open": "Консультант",
@@ -183,6 +183,12 @@ export const ru = {
   "product.returnToCatalog": "Вернуться в каталог",
   "product.back": "Назад в каталог",
   "product.demoOnly": "Демо-карточка: товар не продаётся",
+  "product.priceFrom": "от {price}",
+  "product.variantsCaption": "Варианты товара: цена и правило отпуска каждого",
+  "product.variantName": "Вариант",
+  "product.variantPrice": "Цена",
+  "product.variantRule": "Отпуск",
+  "product.variantsSoon": "Выбор варианта в списке запроса скоро появится.",
 
   "catalog.filters": "Фильтры",
   "catalog.filtersDescription": "Поиск по названию и категория.",

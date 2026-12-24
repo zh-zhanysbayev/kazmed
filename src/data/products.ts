@@ -2,6 +2,7 @@
 // и не являются реальным прайс-листом. Цены указаны в тенге (KZT), целыми числами.
 
 import type { Localized } from "../i18n/lang";
+import type { OrderRule } from "./order-rules";
 
 export type CategoryId =
   | "consumables"
@@ -19,6 +20,33 @@ export interface Category {
   description: Localized;
 }
 
+/**
+ * Поля правила отпуска, которые вариант может переопределить (проход V1, 0.26). Не заданное берётся у товара
+ * (`ORDER_RULES[product.id]`); у варианта `default` правила всегда товарные.
+ * Если у товара правила отпуска нет, `rules` варианта должно быть полным (unit, priceBasis, minQty, step).
+ */
+export type VariantRules = Partial<Pick<OrderRule, "unit" | "priceBasis" | "minQty" | "step" | "inPack" | "inBox" | "container">>;
+
+/** Поля, допустимые в `ProductVariant.rules` (проверка данных: лишнее поле = ошибка) */
+export const VARIANT_RULE_FIELDS = ["unit", "priceBasis", "minQty", "step", "inPack", "inBox", "container"] as const;
+
+/**
+ * Вариант товара: размер, объём, модификация (S/M/L/XL, 1/2/5 мл, КТ 16/64 среза).
+ * Товар без `variants` ведёт себя как с единственным неявным вариантом `default` без подписи.
+ */
+export interface ProductVariant {
+  /** Латиница, цифры, дефис; без `::` (разделитель ключа строки `productId::variantId`) */
+  variantId: string;
+  /** Чёткая подпись на трёх языках: «КТ, 64 среза», а не «64» */
+  label: Localized;
+  /** Цена в тенге в тех же единицах, что `Product.price` (за единицу каталога), целое число */
+  price: number;
+  /** Явный порядок показа (не алфавитный): S=10, M=20, L=30, XL=40 */
+  sortOrder: number;
+  /** Частичное переопределение правила отпуска товара */
+  rules?: VariantRules;
+}
+
 export interface Product {
   id: string;
   name: Localized;
@@ -32,6 +60,11 @@ export interface Product {
   images?: string[];
   /** Демо-карточка: товар не продаётся, в корзину не добавляется */
   demoOnly?: boolean;
+  /**
+   * Варианты товара (проход V1, 0.26). Нет поля = один неявный вариант `default`.
+   * У товара с вариантами `price` остаётся полем совместимости; цену варианта берёт `getVariants`.
+   */
+  variants?: ProductVariant[];
 }
 
 export const categories: Category[] = [

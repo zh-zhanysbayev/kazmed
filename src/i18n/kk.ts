@@ -61,7 +61,7 @@ export const kk: Dictionary = {
   "common.close": "Жабу",
 
   "footer.note": "KazMed — оқу жобасы. Тауарлар мен бағалар көрсетілім үшін берілген.",
-  "footer.version": "Демо-каталог. Нұсқа 0.25 (бета)",
+  "footer.version": "Демо-каталог. Нұсқа 0.26 (бета)",
   "footer.repo": "GitHub репозиторийі",
 
   "consult.open": "Кеңесші",
@@ -185,6 +185,12 @@ export const kk: Dictionary = {
   "product.returnToCatalog": "Каталогқа оралу",
   "product.back": "Каталогқа қайту",
   "product.demoOnly": "Демо-карточка: тауар сатылмайды",
+  "product.priceFrom": "{price} бастап",
+  "product.variantsCaption": "Тауар нұсқалары: әрқайсысының бағасы мен босату ережесі",
+  "product.variantName": "Нұсқа",
+  "product.variantPrice": "Баға",
+  "product.variantRule": "Босату",
+  "product.variantsSoon": "Сұрау тізімінде нұсқаны таңдау жақында қосылады.",
 
   "catalog.filters": "Сүзгілер",
   "catalog.filtersDescription": "Атауы бойынша іздеу және санат.",

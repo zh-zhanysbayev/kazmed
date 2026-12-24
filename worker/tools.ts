@@ -21,6 +21,7 @@ import {
   type QuantityError,
 } from "../src/data/order-rules";
 import { categories, getProduct, products, type CategoryId } from "../src/data/products";
+import { getVariants, hasExplicitVariants, variantLabels } from "../src/data/variants";
 import { formatForeign, formatPrice } from "../src/lib/format";
 import type { Lang } from "../src/i18n/lang";
 import { CURRENCIES, getRate, isStaleRate, toDisplay, type Currency } from "./currency";
@@ -341,6 +342,34 @@ function foldedSearch(needle: string, names: (product: (typeof products)[number]
   });
 }
 
+/**
+ * Строки поиска по вариантам (V1): подпись варианта и «название + подпись» на каждом языке, чтобы нашлись «5 мл»,
+ * «M», «шприц 5 мл». У товара без вариантов пусто: поиск по нему не меняется.
+ */
+function variantSearchNames(product: (typeof products)[number]): string[] {
+  if (!hasExplicitVariants(product)) return [];
+  const out: string[] = [];
+  for (const variant of getVariants(product)) {
+    if (!variant.label) continue;
+    for (const key of ["ru", "kk", "en"] as const) {
+      out.push(normalize(variant.label[key]), normalize(`${product.name[key]} ${variant.label[key]}`));
+    }
+  }
+  return out;
+}
+
+/** Вариант, подпись которого названа в запросе целиком («5 мл», «шприц 5 мл», «M»): для matched_variant */
+function matchedVariant(product: (typeof products)[number], needle: string, lang: Lang) {
+  if (!needle || !hasExplicitVariants(product)) return undefined;
+  const padded = ` ${needle.replace(/\s+/g, " ")} `;
+  for (const variant of getVariants(product)) {
+    if (!variant.label) continue;
+    const hit = (["ru", "kk", "en"] as const).some((key) => padded.includes(` ${normalize(variant.label![key])} `));
+    if (hit) return { variant_id: variant.variantId, label: variant.label[lang] };
+  }
+  return undefined;
+}
+
 function findProducts(args: unknown, lang: Lang): ToolOutcome {
   if (!isRecord(args)) return fail("аргументы должны быть объектом");
   const extra = extraKeys(args, ["category", "max_price", "query"]);
@@ -366,7 +395,7 @@ function findProducts(args: unknown, lang: Lang): ToolOutcome {
   let found = filtered;
   const needle = normalize((query as string | undefined) ?? "");
   if (needle) {
-    const names = (product: (typeof products)[number]) => Object.values(product.name).map(normalize);
+    const names = (product: (typeof products)[number]) => [...Object.values(product.name).map(normalize), ...variantSearchNames(product)];
     found = filtered.filter((product) => names(product).some((name) => name.includes(needle)));
     if (found.length === 0) {
       // Запасной поиск: все основы слов запроса есть в названии на одном из языков
@@ -386,6 +415,8 @@ function findProducts(args: unknown, lang: Lang): ToolOutcome {
       total_found: found.length,
       products: found.slice(0, MAX_RESULTS).map((product) => {
         const orderRule = orderRuleData(product.id, lang);
+        const withVariants = hasExplicitVariants(product);
+        const matched = matchedVariant(product, needle, lang);
         return {
           id: product.id,
           name: product.name[lang],
@@ -394,6 +425,9 @@ function findProducts(args: unknown, lang: Lang): ToolOutcome {
           // Единица продажи, упаковка и правило отпуска для товаров из таблицы: числа и фразу считает код
           // (проходы 6.5б и 6.5г); order_hint уже на языке ответа (lang этого же запроса)
           ...(orderRule ? { order_rule: orderRule } : {}),
+          // Варианты (V1): число и подписи без цен; matched_variant — вариант, названный в запросе. У товаров без вариантов полей нет
+          ...(withVariants ? { variant_count: getVariants(product).length, variant_labels: variantLabels(product, lang) } : {}),
+          ...(matched ? { matched_variant: matched } : {}),
         };
       }),
     },

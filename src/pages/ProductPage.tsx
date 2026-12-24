@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { useI18n } from "@/i18n";
 import { orderRuleLabel, packLabel, unitPriceLine } from "@/data/order-rules";
 import { getCategory, getProduct } from "@/data/products";
+import { canAddToCart, getFromPrice, hasExplicitVariants, hasPriceSpread, variantRows } from "@/data/variants";
 import { getCategoryStyle } from "@/lib/category-style";
 import { useCurrency } from "@/lib/currency";
 import { cn } from "@/lib/utils";
@@ -35,6 +36,19 @@ export function ProductPage() {
   const category = getCategory(product.categoryId);
   const style = getCategoryStyle(product.categoryId);
   const Icon = style.icon;
+  // Товар с вариантами (V1): таблица вариантов с точной ценой и правилом отпуска каждого; без вариантов страница как раньше
+  const withVariants = hasExplicitVariants(product);
+  const rows = withVariants ? variantRows(product, lang, price) : [];
+  const single = rows.length === 1 ? rows[0] : undefined;
+  const headlinePrice = !withVariants
+    ? (unitPriceLine(product.id, lang, price) ?? price(product.price))
+    : single
+      ? single.priceLine
+      : hasPriceSpread(product)
+        ? t("product.priceFrom", { price: price(getFromPrice(product)) })
+        : price(getFromPrice(product));
+  const packText = withVariants ? single?.pack : packLabel(product.id, lang);
+  const ruleText = product.demoOnly ? undefined : withVariants ? single?.rule : orderRuleLabel(product.id, lang);
 
   return (
     <div className="space-y-6">
@@ -55,15 +69,46 @@ export function ProductPage() {
           )}
           <h1 className="text-3xl">{l(product.name)}</h1>
           <p className="text-base text-muted-foreground">{l(product.description)}</p>
-          <p className="text-3xl font-bold">{unitPriceLine(product.id, lang, price) ?? price(product.price)}</p>
-          {packLabel(product.id, lang) && (
+          <p className="text-3xl font-bold">{headlinePrice}</p>
+          {packText && (
             <p data-pack-info="" className="text-base text-muted-foreground">
-              {packLabel(product.id, lang)}
+              {packText}
             </p>
           )}
-          {!product.demoOnly && orderRuleLabel(product.id, lang) && (
+          {ruleText && (
             <p data-order-rule="" className="text-base text-muted-foreground">
-              {orderRuleLabel(product.id, lang)}
+              {ruleText}
+            </p>
+          )}
+          {rows.length > 1 && (
+            <div data-variants="" className="w-full overflow-x-auto rounded-lg border">
+              <table className="w-full text-left text-sm">
+                <caption className="sr-only">{t("product.variantsCaption")}</caption>
+                <thead className="border-b bg-muted/50 text-muted-foreground">
+                  <tr>
+                    <th scope="col" className="px-4 py-3 font-medium">{t("product.variantName")}</th>
+                    <th scope="col" className="px-4 py-3 font-medium">{t("product.variantPrice")}</th>
+                    <th scope="col" className="px-4 py-3 font-medium">{t("product.variantRule")}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((row) => (
+                    <tr key={row.variantId} data-variant={row.variantId} className="border-b last:border-0">
+                      <th scope="row" className="px-4 py-3 font-medium">{row.label}</th>
+                      <td className="px-4 py-3">{row.priceLine}</td>
+                      <td className="px-4 py-3 text-muted-foreground">
+                        {row.rule}
+                        {row.pack && <span className="block">{row.pack}</span>}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+          {withVariants && !canAddToCart(product) && (
+            <p data-variants-soon="" className="text-sm text-muted-foreground">
+              {t("product.variantsSoon")}
             </p>
           )}
           {product.demoOnly ? (
@@ -72,10 +117,12 @@ export function ProductPage() {
               <DisabledCartButton noteId={`demo-${product.id}`} size="lg" />
             </>
           ) : (
-            <Button type="button" size="lg" onClick={() => add(product.id)}>
-              <ShoppingCart />
-              {t("product.addToCart")}
-            </Button>
+            canAddToCart(product) && (
+              <Button type="button" size="lg" onClick={() => add(product.id)}>
+                <ShoppingCart />
+                {t("product.addToCart")}
+              </Button>
+            )
           )}
         </div>
       </div>
