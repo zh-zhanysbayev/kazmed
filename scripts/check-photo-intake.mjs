@@ -1,4 +1,4 @@
-// Проверки приёма фото (проходы 0.36 и 0.37: pholab и загрузка файла с компьютера) и студии (0.38). Без зависимостей и без сети: подставные KV, D1 и fetch.
+// Проверки приёма фото (проходы 0.36 и 0.37: pholab и загрузка файла с компьютера) и студии (0.38, диагностика 0.38.1). Без зависимостей и без сети: подставные KV, D1 и fetch.
 //   node scripts/check-photo-intake.mjs        — код выхода 1, если хоть одна проверка не прошла
 // Только Node (22.18+: сам читает .ts). Файлы worker/ импортируют друг друга без расширения, поэтому ниже подключается разбор путей.
 import { registerHooks } from "node:module";
@@ -1229,6 +1229,197 @@ const SECRET_NOTE = "СЕКРЕТНАЯ-СТРОКА-ABC-777";
   check("не ослаблено: список замен открыт только по-старому, 200 у владельца", list.status === 200);
   const unknownAction = await staff(env, "POST", "/api/staff/photos/generate-all", { body: {} });
   check("не ослаблено: неизвестное действие — 404", unknownAction.status === 404);
+}
+
+// =====================================================================
+// 9. Диагностика студии (0.38.1): этапы отказа, журнал без утечек, бюджет только при начатом вызове
+// =====================================================================
+{
+  const FAIL_EVENT = '"event":"photo_generate_fail"';
+  const failLogsSince = (from) => logs.slice(from).filter((line) => line.includes(FAIL_EVENT));
+  const lastFail = (from) => {
+    const lines = failLogsSince(from);
+    return lines.length === 0 ? null : JSON.parse(lines[lines.length - 1]);
+  };
+  const RULES_HEAD = studio.GENERAL_RULES.slice(0, 40);
+  const IMAGE_B64 = b64(RESULT_BYTES).slice(0, 60);
+  /** Общая проверка «в журнале и в ответе нет лишнего» для одного отказа */
+  const clean = (res, from) => {
+    const lines = failLogsSince(from).join("\n");
+    const all = `${res.text}\n${lines}`;
+    return lines !== "" && !all.includes("@") && !all.includes("example.com") && !all.includes("203.0.113.7") && !all.includes(SECRET_NOTE) && !all.includes(RULES_HEAD) && !all.includes(IMAGE_B64) && !all.includes(TOKEN);
+  };
+
+  // --- чистая часть: перечисление этапов и помощники ---
+  check("этапы: девять, в порядке ai_binding, source, build_input, model_call, model_output_shape, decode, type, size, pending_write", studio.STUDIO_STAGES.join() === "ai_binding,source,build_input,model_call,model_output_shape,decode,type,size,pending_write");
+  const longRaw = `Ошибка по адресу https://api.cloudflare.com/client/v4/accounts/abc123/ai/run?x=1 для owner@example.com ${"A1b2".repeat(40)} ${"f".repeat(64)} ${"слово ".repeat(80)}`;
+  const cut = studio.sanitizeErrorMessage(longRaw);
+  check("сообщение ошибки: не длиннее 200 знаков", cut.length <= 200 && studio.STUDIO_LOG_MESSAGE_MAX === 200);
+  check("сообщение ошибки: адрес, почта, длинный base64 и hex заменены на «…»", !cut.includes("https://") && !cut.includes("cloudflare.com") && !cut.includes("owner@") && !cut.includes("A1b2A1b2A1b2") && !cut.includes("ffffffff") && cut.includes("…"));
+  check("сообщение ошибки: пробелы и переводы строк схлопнуты, не-строка = пусто", studio.sanitizeErrorMessage("a \n\n  b\t c") === "a b c" && studio.sanitizeErrorMessage(undefined) === "" && studio.sanitizeErrorMessage({ a: 1 }) === "");
+  check("сообщение ошибки: переданные фрагменты (промпт, строка автора) вырезаются", !studio.sanitizeErrorMessage(`echo ${SECRET_NOTE} done`, [SECRET_NOTE]).includes(SECRET_NOTE) && studio.sanitizeErrorMessage("коротко ab ok", ["ab"]).includes("ab"));
+  check("код Cloudflare: из поля code (число и строка из 4 цифр), из начала сообщения «AiError: 3036: …»", studio.extractCfCode(Object.assign(new Error("x"), { code: 3036 })) === 3036 && studio.extractCfCode(Object.assign(new Error("x"), { code: "3030" })) === 3030 && studio.extractCfCode(new Error("AiError: 3036: out of allocation")) === 3036 && studio.extractCfCode(new Error("3040: busy")) === 3040);
+  check("код Cloudflare: число в середине текста и мусорные значения кодом не считаются", studio.extractCfCode(new Error("что-то 3036 daily")) === null && studio.extractCfCode(Object.assign(new Error("x"), { code: 12 })) === null && studio.extractCfCode(Object.assign(new Error("x"), { code: "ETIMEDOUT" })) === null && studio.extractCfCode("3036") === null && studio.extractCfCode(null) === null);
+  check("имя ошибки: только безопасные знаки, не длиннее 40; не-ошибка — её тип", studio.safeErrorName(Object.assign(new Error("x"), { name: "Ai Error\n<>" })) === "AiError" && studio.safeErrorName(new Error("x")) === "Error" && studio.safeErrorName("строка") === "string" && studio.safeErrorName(Object.assign(new Error("x"), { name: "N".repeat(90) })).length === 40);
+  const shape = studio.describeModelOutput({ image: "QUJD", extra: 1, "плохой ключ": 2 });
+  check("форма ответа: имена ключей, тип и длина image, без самого содержимого", shape.type === "object" && shape.keys.join() === "image,extra,?" && shape.imageType === "string" && shape.imageLength === 4 && !JSON.stringify(shape).includes("QUJD"));
+  check("форма ответа: null, массив, байты, поток, число", studio.describeModelOutput(null).type === "null" && studio.describeModelOutput([1, 2]).type === "array" && studio.describeModelOutput(new Uint8Array(5)).length === 5 && studio.describeModelOutput(new ReadableStream()).type === "stream" && studio.describeModelOutput(7).type === "number" && studio.describeModelOutput("abc").length === 3);
+
+  // --- каждый этап даёт свой reason, 502 (или 503/422), запись в журнале и правильный расчёт бюджета ---
+  {
+    const noAi = makeEnv({ ASSETS: makeAssets() });
+    const from = logs.length;
+    const res = await gen(noAi, { productId: PRODUCT, presets: ["gray_bg"], note: SECRET_NOTE });
+    const entry = lastFail(from);
+    check("этап ai_binding: 503, reason ai_binding, бюджет не потрачен", res.status === 503 && res.json.reason === "ai_binding" && res.json.error === "model_failed" && noAi.PHOTOS_KV.map.get(BUDGET_KEY) === undefined);
+    check("этап ai_binding: запись photo_generate_fail с товаром, правками, этапом, нейроны 0", entry?.stage === "ai_binding" && entry.productId === PRODUCT && entry.presets.join() === "gray_bg" && entry.neurons === 0 && /^\d+$/.test(String(entry.ms)) && clean(res, from));
+  }
+  {
+    const env = studioEnv(undefined, 404);
+    const from = logs.length;
+    const res = await gen(env, { productId: PRODUCT, presets: ["gray_bg"], note: SECRET_NOTE });
+    const entry = lastFail(from);
+    check("этап source (нет файла): 422 no_source, reason source, модель не вызвана, бюджет не потрачен", res.status === 422 && res.json.error === "no_source" && res.json.reason === "source" && env.AI.calls.length === 0 && env.PHOTOS_KV.map.get(BUDGET_KEY) === undefined);
+    check("этап source: запись в журнале, длина входа 0, нейроны 0, без лишнего", entry?.stage === "source" && entry.inputBytes === 0 && entry.neurons === 0 && clean(res, from));
+    const throwing = studioEnv();
+    throwing.ASSETS = { fetch: async () => { throw new Error(`обрыв https://assets.example.com/x ${SECRET_NOTE}`); } };
+    const from2 = logs.length;
+    const res2 = await gen(throwing, { productId: PRODUCT, presets: ["gray_bg"], note: SECRET_NOTE });
+    check("этап source (исключение статики): 503 storage_unavailable, reason source, бюджет не потрачен, модель не вызвана", res2.status === 503 && res2.json.reason === "source" && throwing.AI.calls.length === 0 && throwing.PHOTOS_KV.map.get(BUDGET_KEY) === undefined && lastFail(from2)?.errorName === "Error" && clean(res2, from2));
+  }
+  {
+    const env = studioEnv();
+    const RealFormData = globalThis.FormData;
+    globalThis.FormData = class {
+      append() {
+        throw new Error(`не собрался вход ${SECRET_NOTE}`);
+      }
+    };
+    const from = logs.length;
+    let res;
+    try {
+      res = await gen(env, { productId: PRODUCT, presets: ["gray_bg"], note: SECRET_NOTE });
+    } finally {
+      globalThis.FormData = RealFormData;
+    }
+    const entry = lastFail(from);
+    check("этап build_input: 502 model_failed, reason build_input, модель не вызвана", res.status === 502 && res.json.error === "model_failed" && res.json.reason === "build_input" && env.AI.calls.length === 0);
+    check("этап build_input: бюджет НЕ потрачен, в журнале нейроны 0 и длина входа", env.PHOTOS_KV.map.get(BUDGET_KEY) === undefined && entry?.stage === "build_input" && entry.neurons === 0 && entry.inputBytes === ORIGINAL_BYTES.length && clean(res, from));
+  }
+  {
+    const failing = studioEnv(() => {
+      throw Object.assign(new Error(`AiError: 3036: Account is out of allocation. ${SECRET_NOTE} see https://developers.cloudflare.com/x?token=abc ${"Z9y8".repeat(30)}`), { name: "AiError" });
+    });
+    const from = logs.length;
+    const res = await gen(failing, { productId: PRODUCT, presets: ["gray_bg", "no_glare"], note: SECRET_NOTE });
+    const entry = lastFail(from);
+    check("этап model_call: 502 model_failed, reason model_call, числовой код 3036 в ответе", res.status === 502 && res.json.error === "model_failed" && res.json.reason === "model_call" && res.json.code === 3036);
+    check("этап model_call: текст ошибки модели в ответ не попал (ни слова, ни адреса, ни строки автора)", !res.text.includes("Account is out") && !res.text.includes("allocation") && !res.text.includes("developers.cloudflare") && !res.text.includes(SECRET_NOTE) && !res.text.includes("Z9y8Z9y8"));
+    check("этап model_call: бюджет потрачен (110), в журнале нейроны 110", failing.PHOTOS_KV.map.get(BUDGET_KEY)?.value === "110" && entry?.neurons === 110);
+    check("этап model_call: журнал — этап, имя ошибки, код, длина входа, правки, время", entry?.stage === "model_call" && entry.errorName === "AiError" && entry.code === 3036 && entry.inputBytes === ORIGINAL_BYTES.length && entry.presets.join() === "gray_bg,no_glare" && typeof entry.ms === "number");
+    check("этап model_call: сокращённое сообщение в журнале ≤ 200 знаков, адрес и длинная цепочка заменены, строки автора нет", typeof entry.message === "string" && entry.message.length <= 200 && entry.message.includes("3036") && entry.message.includes("…") && !entry.message.includes("https://") && !entry.message.includes("Z9y8Z9y8") && !entry.message.includes(SECRET_NOTE) && clean(res, from));
+    const odd = studioEnv(() => {
+      throw new Error("СЕКРЕТНАЯ-ОШИБКА 3036 daily");
+    });
+    const oddRes = await gen(odd);
+    check("этап model_call: число 3036 в середине текста кодом не считается: в ответе нет поля code и нет «3036»", oddRes.status === 502 && oddRes.json.reason === "model_call" && !("code" in oddRes.json) && !oddRes.text.includes("3036") && !oddRes.text.includes("СЕКРЕТНАЯ"));
+    const codeProp = studioEnv(() => {
+      throw Object.assign(new Error("плохо"), { code: 3030 });
+    });
+    check("этап model_call: код из поля code ошибки тоже попадает в ответ", (await gen(codeProp)).json.code === 3030);
+  }
+
+  // этапы после вызова: каждый тратит бюджет и даёт свой reason
+  const afterCall = [
+    ["пустой ответ (null)", () => null, "model_output_shape", "bad_result"],
+    ["пустой объект", () => ({}), "model_output_shape", "bad_result"],
+    ["image пустая строка", () => ({ image: "" }), "model_output_shape", "bad_result"],
+    ["image не строка", () => ({ image: 5 }), "model_output_shape", "bad_result"],
+    ["байты вместо объекта (форма, которую pholab не принимает)", () => RESULT_BYTES, "model_output_shape", "bad_result"],
+    ["не base64", () => ({ image: "***не-base64***" }), "decode", "bad_result"],
+    ["data-URL (pholab такое не принимает)", () => ({ image: `data:image/png;base64,${b64(RESULT_BYTES)}` }), "decode", "bad_result"],
+    ["текст вместо картинки", () => ({ image: b64(TEXT) }), "type", "bad_result"],
+    ["GIF", () => ({ image: b64(filler(2000, 0x47, 0x49, 0x46, 0x38, 0x39, 0x61)) }), "type", "bad_result"],
+    ["больше 5 МБ", () => ({ image: b64(JPEG(5 * 1024 * 1024 + 1)) }), "size", "result_too_large"],
+  ];
+  for (const [name, handler, stage, error] of afterCall) {
+    const env = studioEnv(handler);
+    const from = logs.length;
+    const res = await gen(env, { productId: PRODUCT, presets: ["gray_bg"], note: SECRET_NOTE });
+    const entry = lastFail(from);
+    check(`этап ${stage} («${name}»): 502 ${error}, reason ${stage}, pending нет`, res.status === 502 && res.json.error === error && res.json.reason === stage && env.PHOTOS_KV.keys("pending:").length === 0);
+    check(`этап ${stage} («${name}»): бюджет потрачен, журнал с формой ответа, без почты, строки автора, промпта и картинки`, env.PHOTOS_KV.map.get(BUDGET_KEY)?.value === "110" && entry?.stage === stage && entry.neurons === 110 && typeof entry.output?.type === "string" && clean(res, from));
+  }
+  {
+    const env = studioEnv(() => ({ image: b64(TEXT), extra: { a: 1 } }));
+    const from = logs.length;
+    await gen(env);
+    const entry = lastFail(from);
+    check("журнал: форма ответа — имена ключей, тип и длина image, содержимого нет", entry.output.type === "object" && entry.output.keys.join() === "image,extra" && entry.output.imageType === "string" && entry.output.imageLength === b64(TEXT).length && !JSON.stringify(entry).includes(b64(TEXT).slice(0, 30)));
+  }
+  {
+    const env = studioEnv();
+    const realPut = env.PHOTOS_KV.put.bind(env.PHOTOS_KV);
+    env.PHOTOS_KV.put = async (key, ...rest) => {
+      if (key.startsWith("pending:")) throw new Error(`KV pending недоступен ${SECRET_NOTE}`);
+      return realPut(key, ...rest);
+    };
+    const from = logs.length;
+    const res = await gen(env, { productId: PRODUCT, presets: ["gray_bg"], note: SECRET_NOTE });
+    const entry = lastFail(from);
+    check("этап pending_write: 503 storage_unavailable, reason pending_write, бюджет потрачен", res.status === 503 && res.json.error === "storage_unavailable" && res.json.reason === "pending_write" && env.PHOTOS_KV.map.get(BUDGET_KEY)?.value === "110");
+    check("этап pending_write: журнал с этапом и именем ошибки, без лишнего", entry?.stage === "pending_write" && entry.errorName === "Error" && entry.neurons === 110 && clean(res, from));
+  }
+
+  // --- принимаются все формы ответа, которые принимает pholab: объект {image: строка base64}, тип только по байтам ---
+  for (const [name, handler] of [
+    ["{image: base64}", () => ({ image: b64(RESULT_BYTES) })],
+    ["{image: base64} с лишними полями", () => ({ image: b64(RESULT_BYTES), width: 1024, seed: 1 })],
+    ["base64 с переводами строк (atob их пропускает, как в pholab)", () => ({ image: b64(RESULT_BYTES).replace(/(.{76})/g, "$1\n") })],
+    ["объект с прототипом-классом", () => Object.assign(Object.create({ marker: 1 }), { image: b64(RESULT_BYTES) })],
+  ]) {
+    const env = studioEnv(handler);
+    const res = await gen(env);
+    check(`форма ответа «${name}»: принимается, превью лежит в pending`, genOk(res) && res.json.type === "image/png" && res.json.size === RESULT_BYTES.length && env.PHOTOS_KV.keys("pending:").length === 1);
+  }
+  {
+    const env = studioEnv(async () => ({ image: b64(WEBP(3000)) }));
+    const res = await gen(env);
+    check("форма ответа: обещание (async-ответ) принимается, WebP определяется по байтам", genOk(res) && res.json.type === "image/webp");
+  }
+
+  // --- успешный запуск не пишет photo_generate_fail ---
+  {
+    const env = studioEnv();
+    const from = logs.length;
+    const res = await gen(env);
+    check("успешный запуск: записи photo_generate_fail нет, ответ без reason", genOk(res) && failLogsSince(from).length === 0 && !("reason" in res.json) && !("code" in res.json));
+  }
+
+  // --- бюджет: сбой до вызова не тратит, сбой самого вызова тратит ---
+  {
+    const env = studioEnv(() => {
+      throw new Error("упал");
+    });
+    await gen(env);
+    await gen(env);
+    check("бюджет: два упавших вызова модели потратили 220 (консервативно)", env.PHOTOS_KV.map.get(BUDGET_KEY)?.value === "220");
+    const status = await staff(env, "GET", "/api/staff/photos/studio");
+    check("бюджет: кабинет видит потраченное после упавших вызовов (220 из 3000)", status.json.spent === 220 && status.json.cap === 3000);
+    const before = studioEnv(undefined, 404);
+    await gen(before);
+    await gen(before);
+    check("бюджет: два сбоя до вызова (нет источника) не потратили ничего", before.PHOTOS_KV.map.get(BUDGET_KEY) === undefined && before.AI.calls.length === 0);
+  }
+
+  // --- кабинет: код сбоя ---
+  {
+    const ui = readFileSync(new URL("../src/components/staff/PhotoManager.tsx", import.meta.url), "utf8");
+    const texts = readFileSync(new URL("../src/lib/staff-texts.ts", import.meta.url), "utf8");
+    const api = readFileSync(new URL("../src/lib/staff-api.ts", import.meta.url), "utf8");
+    check("кабинет: строка «Код сбоя» берётся из staff-texts.ts и показывается под текстом ошибки", texts.includes("Код сбоя: ") && /T\.studioFailCode\(result\.reason/.test(ui) && ui.includes("failCode.forText === error"));
+    check("кабинет: клиент API передаёт reason и code, текст ошибки модели не запрашивает", api.includes("failure.reason = body.reason") && api.includes("failure.code = body.code") && !/body\.message/.test(api));
+  }
 }
 
 globalThis.fetch = realFetch;

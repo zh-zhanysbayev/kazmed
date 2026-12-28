@@ -105,3 +105,93 @@ export function studioBudgetAllows(spent: number, estimate: number = STUDIO_NEUR
 export function studioBudgetKey(nowMs: number): string {
   return `studio:neurons:${new Date(nowMs).toISOString().slice(0, 10)}`;
 }
+
+// ---------- диагностика сбоев (0.38.1) ----------
+
+/**
+ * Этапы запуска студии. В ответ 502 уходит только код этапа (поле reason): по нему видно, где остановилось, без текста ошибки модели.
+ * Бюджет списывается только перед этапом model_call: ai_binding, source и build_input бюджет не тратят; model_call и всё после него тратят.
+ */
+export const STUDIO_STAGES = [
+  "ai_binding",
+  "source",
+  "build_input",
+  "model_call",
+  "model_output_shape",
+  "decode",
+  "type",
+  "size",
+  "pending_write",
+] as const;
+export type StudioStage = (typeof STUDIO_STAGES)[number];
+
+/** Сколько знаков сокращённого сообщения ошибки допускается в журнале */
+export const STUDIO_LOG_MESSAGE_MAX = 200;
+
+/**
+ * Сокращённое сообщение ошибки для журнала: пробелы схлопнуты, адреса (URL), почта, длинные цепочки base64 и hex заменены на «…»,
+ * переданные фрагменты (промпт, строка автора) вырезаны, не длиннее STUDIO_LOG_MESSAGE_MAX знаков.
+ */
+export function sanitizeErrorMessage(raw: unknown, redact: readonly string[] = []): string {
+  let text = typeof raw === "string" ? raw : "";
+  for (const part of redact) {
+    if (part.length >= 6) text = text.split(part).join("…");
+  }
+  text = text
+    .replace(/[a-z][a-z0-9+.-]*:\/\/\S+/gi, "…")
+    .replace(/\S+@\S+/g, "…")
+    .replace(/[A-Za-z0-9+/_-]{32,}={0,2}/g, "…")
+    .replace(/\s+/g, " ")
+    .trim();
+  return text.slice(0, STUDIO_LOG_MESSAGE_MAX);
+}
+
+/** Числовой код ошибки Cloudflare (например 3036): из поля code или из начала сообщения вида «AiError: 3036: …»; иначе null */
+export function extractCfCode(error: unknown): number | null {
+  if (typeof error !== "object" || error === null) return null;
+  const direct = (error as { code?: unknown }).code;
+  if (typeof direct === "number" && Number.isInteger(direct) && direct >= 1000 && direct <= 9999) return direct;
+  if (typeof direct === "string" && /^\d{4}$/.test(direct)) return Number(direct);
+  const message = (error as { message?: unknown }).message;
+  const match = typeof message === "string" ? /^\s*(?:[A-Za-z]*Error:?\s*)?(?:ERROR\s+)?(\d{4})\b/i.exec(message) : null;
+  return match ? Number(match[1]) : null;
+}
+
+/** Безопасное имя ошибки: только буквы, цифры, точка, подчёркивание, знак доллара; не длиннее 40 */
+export function safeErrorName(error: unknown): string {
+  if (!(error instanceof Error)) return typeof error;
+  const name = error.name.replace(/[^\w.$-]/g, "").slice(0, 40);
+  return name === "" ? "Error" : name;
+}
+
+export interface ModelOutputShape {
+  /** null, string, array, uint8array, arraybuffer, stream, object, number, boolean, undefined */
+  type: string;
+  /** Имена ключей объекта ответа (не значения): до 10, каждое до 30 знаков */
+  keys?: string[];
+  /** Тип поля image и длина, если это строка */
+  imageType?: string;
+  imageLength?: number;
+  /** Длина строки или число байтов самого ответа */
+  length?: number;
+}
+
+/** Форма ответа модели без содержимого: тип, имена ключей, длины. Картинка и текст ответа сюда не попадают */
+export function describeModelOutput(value: unknown): ModelOutputShape {
+  if (value === null) return { type: "null" };
+  if (value === undefined) return { type: "undefined" };
+  if (typeof value === "string") return { type: "string", length: value.length };
+  if (Array.isArray(value)) return { type: "array", length: value.length };
+  if (value instanceof Uint8Array) return { type: "uint8array", length: value.byteLength };
+  if (value instanceof ArrayBuffer) return { type: "arraybuffer", length: value.byteLength };
+  if (typeof ReadableStream !== "undefined" && value instanceof ReadableStream) return { type: "stream" };
+  if (typeof value !== "object") return { type: typeof value };
+  const record = value as Record<string, unknown>;
+  const keys = Object.keys(record)
+    .slice(0, 10)
+    .map((key) => (/^[\w$-]{1,30}$/.test(key) ? key : "?"));
+  const image = record.image;
+  const shape: ModelOutputShape = { type: "object", keys, imageType: image === null ? "null" : Array.isArray(image) ? "array" : typeof image };
+  if (typeof image === "string") shape.imageLength = image.length;
+  return shape;
+}

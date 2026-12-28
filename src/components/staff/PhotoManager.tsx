@@ -57,6 +57,8 @@ export function PhotoManager({ onExpired, onMessage }: Props) {
   const [pending, setPending] = useState<PhotoPending | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  /** Код сбоя студии (0.38.1) относится к тексту ошибки, с которым пришёл: другая ошибка его не наследует */
+  const [failCode, setFailCode] = useState<{ forText: string; text: string } | null>(null);
   const [replaced, setReplaced] = useState<ReplacedPhoto[]>([]);
   const [listFailed, setListFailed] = useState(false);
   const [file, setFile] = useState<File | null>(null);
@@ -172,7 +174,9 @@ export function PhotoManager({ onExpired, onMessage }: Props) {
       if (result.status === 401) return onExpired();
       // Лимит студии или запуск, который мог что-то потратить: счётчик обновляется с сервера
       void loadStudio();
-      return setError(describe(result));
+      const text = describe(result);
+      setFailCode(result.reason ? { forText: text, text: T.studioFailCode(result.reason, result.code) } : null);
+      return setError(text);
     }
     setStudio((old) => ({ ...old, spent: result.data.spent }));
     setPending(result.data);
@@ -339,6 +343,7 @@ export function PhotoManager({ onExpired, onMessage }: Props) {
           {error !== "" && (
             <p role="alert" className="rounded-lg border border-destructive px-3 py-2 font-medium">
               {error}
+              {failCode && failCode.forText === error && <span className="mt-1 block text-sm font-normal text-muted-foreground">{failCode.text}</span>}
             </p>
           )}
           <div className="flex flex-wrap gap-3">

@@ -137,6 +137,7 @@ export const staffText = {
   studioSpent: (spent: number, cap: number) => `Сегодня потрачено ${spent} из ${cap}`,
   studioNeedProduct: "Выберите товар в списке",
   studioNeedEdit: "Выберите правку или напишите свою",
+  studioFailCode: (stage: string, code?: number) => `Код сбоя: ${stage}${code === undefined ? "" : ` (${code})`}`,
 } as const;
 
 export const STATUS_LABEL: Record<string, string> = {

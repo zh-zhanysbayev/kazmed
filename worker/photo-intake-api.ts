@@ -32,10 +32,17 @@ import {
   STUDIO_OUTPUT_WIDTH,
   buildStudioPrompt,
   checkStudioRun,
+  cleanStudioNote,
+  describeModelOutput,
+  extractCfCode,
   hasStudioEdits,
   normalizePresetIds,
+  safeErrorName,
+  sanitizeErrorMessage,
   studioBudgetAllows,
   studioBudgetKey,
+  type ModelOutputShape,
+  type StudioStage,
 } from "./studio-rules";
 import { getProduct } from "../src/data/products";
 import type { StaffSession } from "./staff-auth";
@@ -99,6 +106,13 @@ function json(body: unknown, status = 200): Response {
 
 function fail(status: number, error: string): Response {
   return json({ ok: false, error, message: MESSAGES[error] ?? error }, status);
+}
+
+/** Отказ студии (0.38.1): к ответу добавляется reason (только код этапа) и, если есть, числовой код Cloudflare; текста ошибки модели в ответе нет */
+function failStage(status: number, error: string, reason: StudioStage, code: number | null = null): Response {
+  const body: Record<string, unknown> = { ok: false, error, message: MESSAGES[error] ?? error, reason };
+  if (code !== null) body.code = code;
+  return json(body, status);
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -272,9 +286,10 @@ async function studioStatus(env: Env, nowMs: number): Promise<Response> {
 /**
  * POST /api/staff/photos/generate (0.38): {productId, presets: [id], note?}. Результат модели ложится в тот же pending:<id>, что и
  * загрузка с ПК, и подтверждается существующим confirm. Сессия, Origin, Content-Type и роль owner уже проверены в handlePhotosApi.
- * Порядок: тело и товар и набор правок (лимит не тратят) -> лимит запусков -> суточный бюджет -> источник -> бюджет списывается -> модель.
- * Бюджет списывается ДО вызова и не возвращается, если вызов упал (консервативно). KV не атомарен: два запуска одновременно могут
- * перебрать лимит на один запуск (для одного владельца допустимо).
+ * Порядок: тело и товар и набор правок (лимит не тратят) -> лимит запусков -> суточный бюджет -> привязка AI -> источник -> сборка входа ->
+ * бюджет списывается -> вызов модели (0.38.1: сбой до вызова бюджет не тратит; упавший сам вызов и всё после него тратят, консервативно).
+ * Каждый отказ после проверок несёт код этапа reason (StudioStage) и пишется в журнал photo_generate_fail без почты, строки автора,
+ * промпта и содержимого картинок. KV не атомарен: два запуска одновременно могут перебрать лимит на один запуск (для одного владельца допустимо).
  */
 async function generatePhoto(request: Request, env: Env, url: URL, nowMs: number, deps: PhotoDeps): Promise<Response> {
   const started = Date.now();
@@ -289,17 +304,45 @@ async function generatePhoto(request: Request, env: Env, url: URL, nowMs: number
   const spentBefore = await readStudioSpent(kv, nowMs);
   if (!studioBudgetAllows(spentBefore)) return fail(429, "studio_limit");
   if (!checkStudioRun(STUDIO_MODEL, STUDIO_NEURONS_ESTIMATE)) return fail(500, "model_forbidden");
-  if (!env.AI) return fail(503, "model_failed");
-
-  const source = await loadCurrentPhoto(env, url, productId);
-  if (!source) return fail(422, "no_source");
 
   const presets = normalizePresetIds(body.presets);
   const prompt = buildStudioPrompt(presets, body.note);
-  const spent = spentBefore + STUDIO_NEURONS_ESTIMATE;
-  await kv.put(studioBudgetKey(nowMs), String(spent), { expirationTtl: STUDIO_COUNTER_TTL_SECONDS });
+  const note = cleanStudioNote(body.note);
+  let inputBytes = 0;
+  let neurons = 0;
+  /** Журнал отказа: без почты, адреса, промпта, строки автора и содержимого картинок; сообщение ошибки сокращено и очищено */
+  const logFail = (stage: StudioStage, extra: { error?: unknown; code?: number | null; output?: ModelOutputShape } = {}): void => {
+    const entry: Record<string, unknown> = { event: "photo_generate_fail", productId, presets, stage, inputBytes, neurons, ms: Date.now() - started };
+    if (extra.error !== undefined) {
+      entry.errorName = safeErrorName(extra.error);
+      const message = extra.error instanceof Error ? extra.error.message : "";
+      entry.message = sanitizeErrorMessage(message, [prompt, note]);
+    }
+    if (extra.code != null) entry.code = extra.code;
+    if (extra.output) entry.output = extra.output;
+    console.log(JSON.stringify(entry));
+  };
 
-  let resultBase64: unknown;
+  if (!env.AI) {
+    logFail("ai_binding");
+    return failStage(503, "model_failed", "ai_binding");
+  }
+
+  let source: Awaited<ReturnType<typeof loadCurrentPhoto>>;
+  try {
+    source = await loadCurrentPhoto(env, url, productId);
+  } catch (error) {
+    logFail("source", { error });
+    return failStage(503, "storage_unavailable", "source");
+  }
+  if (!source) {
+    logFail("source");
+    return failStage(422, "no_source", "source");
+  }
+  inputBytes = source.bytes.byteLength;
+
+  // Вход собирается ДО списания бюджета: если он не собрался, модель не вызывалась и нейроны не тратятся
+  let multipart: { body: ReadableStream<Uint8Array> | null; contentType: string };
   try {
     const form = new FormData();
     form.append("prompt", prompt);
@@ -307,28 +350,61 @@ async function generatePhoto(request: Request, env: Env, url: URL, nowMs: number
     form.append("height", String(STUDIO_OUTPUT_HEIGHT));
     form.append("input_image_0", new Blob([source.bytes], { type: source.type }), "photo");
     const encoded = new Response(form);
-    const result = (await env.AI.run(STUDIO_MODEL as keyof AiModels, {
-      multipart: { body: encoded.body, contentType: encoded.headers.get("content-type") ?? "" },
-    } as never)) as { image?: unknown } | null;
-    resultBase64 = result?.image;
+    multipart = { body: encoded.body, contentType: encoded.headers.get("content-type") ?? "" };
   } catch (error) {
-    // Текст ошибки модели ни в ответ, ни в журнал: только тип
-    console.log(JSON.stringify({ event: "photo_generate", ok: false, productId, presets, neurons: STUDIO_NEURONS_ESTIMATE, errorType: error instanceof Error ? error.name.slice(0, 40) : typeof error, ms: Date.now() - started }));
-    return fail(502, "model_failed");
+    logFail("build_input", { error });
+    return failStage(502, "model_failed", "build_input");
   }
-  if (typeof resultBase64 !== "string" || resultBase64 === "") return fail(502, "bad_result");
+
+  const spent = spentBefore + STUDIO_NEURONS_ESTIMATE;
+  await kv.put(studioBudgetKey(nowMs), String(spent), { expirationTtl: STUDIO_COUNTER_TTL_SECONDS });
+  neurons = STUDIO_NEURONS_ESTIMATE;
+
+  let result: unknown;
+  try {
+    result = await env.AI.run(STUDIO_MODEL as keyof AiModels, { multipart } as never);
+  } catch (error) {
+    // Текст ошибки модели в ответ не попадает; в журнал только сокращённый и очищенный
+    const code = extractCfCode(error);
+    logFail("model_call", { error, code });
+    return failStage(502, "model_failed", "model_call", code);
+  }
+  const output = describeModelOutput(result);
+  const resultBase64 = (result as { image?: unknown } | null)?.image;
+  if (typeof resultBase64 !== "string" || resultBase64 === "") {
+    logFail("model_output_shape", { output });
+    return failStage(502, "bad_result", "model_output_shape");
+  }
   // Размер оценивается по длине base64 до разбора: 4 знака = 3 байта
-  if (Math.floor((resultBase64.length * 3) / 4) > MAX_BYTES + 3) return fail(502, "result_too_large");
+  if (Math.floor((resultBase64.length * 3) / 4) > MAX_BYTES + 3) {
+    logFail("size", { output });
+    return failStage(502, "result_too_large", "size");
+  }
   const bytes = base64ToBytes(resultBase64);
-  if (!bytes || bytes.byteLength === 0) return fail(502, "bad_result");
-  if (bytes.byteLength > MAX_BYTES) return fail(502, "result_too_large");
+  if (!bytes || bytes.byteLength === 0) {
+    logFail("decode", { output });
+    return failStage(502, "bad_result", "decode");
+  }
+  if (bytes.byteLength > MAX_BYTES) {
+    logFail("size", { output });
+    return failStage(502, "result_too_large", "size");
+  }
   // Тип только по первым байтам: ответу модели не верим
   const type = detectImageType(bytes);
-  if (!type) return fail(502, "bad_result");
+  if (!type) {
+    logFail("type", { output });
+    return failStage(502, "bad_result", "type");
+  }
 
   const pendingId = newPendingId();
   const meta: PendingMeta = { productId, type, size: bytes.byteLength };
-  await kv.put(`pending:${pendingId}`, bytes, { expirationTtl: PENDING_TTL_SECONDS, metadata: meta });
+  try {
+    await kv.put(`pending:${pendingId}`, bytes, { expirationTtl: PENDING_TTL_SECONDS, metadata: meta });
+  } catch (error) {
+    // Результат оплачен, но не сохранён: владелец видит «хранилище недоступно», в журнале этап pending_write
+    logFail("pending_write", { error });
+    return failStage(503, "storage_unavailable", "pending_write");
+  }
   // Без почты и без текста строки автора
   console.log(JSON.stringify({ event: "photo_generate", ok: true, productId, presets, neurons: STUDIO_NEURONS_ESTIMATE, size: meta.size, type, ms: Date.now() - started }));
   return json({ ok: true, pendingId, productId, type, size: meta.size, spent, left: Math.max(0, STUDIO_DAILY_CAP - spent) });

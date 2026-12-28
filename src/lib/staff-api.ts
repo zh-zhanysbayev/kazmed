@@ -52,7 +52,8 @@ export interface RequestCard {
   events: { at: string; actor: string; type: string; note: string | null }[];
 }
 
-export type ApiResult<T> = { ok: true; data: T } | { ok: false; status: number; error: string };
+/** reason и code есть только у отказов студии (0.38.1): код этапа и числовой код Cloudflare; текста ошибки модели сервер не присылает */
+export type ApiResult<T> = { ok: true; data: T } | { ok: false; status: number; error: string; reason?: string; code?: number };
 
 /** Приём фото из pholab (проход 0.36): ответы /api/staff/photos/* */
 export interface PhotoPending {
@@ -88,7 +89,14 @@ async function call<T>(path: string, init?: RequestInit): Promise<ApiResult<T>> 
     const response = await fetch(path, { credentials: "same-origin", ...init });
     const body = (await response.json().catch(() => null)) as (Record<string, unknown> & { ok?: boolean; error?: string }) | null;
     if (!response.ok || !body || body.ok !== true) {
-      return { ok: false, status: response.status, error: typeof body?.error === "string" ? body.error : "failed" };
+      const failure: { ok: false; status: number; error: string; reason?: string; code?: number } = {
+        ok: false,
+        status: response.status,
+        error: typeof body?.error === "string" ? body.error : "failed",
+      };
+      if (typeof body?.reason === "string") failure.reason = body.reason;
+      if (typeof body?.code === "number") failure.code = body.code;
+      return failure;
     }
     return { ok: true, data: body as T };
   } catch {
