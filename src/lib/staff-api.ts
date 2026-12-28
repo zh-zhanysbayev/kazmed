@@ -67,6 +67,8 @@ export interface ReplacedPhoto {
   version: number;
   versions: number;
   canPrevious: boolean;
+  /** Тип текущей версии (для имени файла при скачивании); null — не удалось определить */
+  type: string | null;
 }
 
 async function call<T>(path: string, init?: RequestInit): Promise<ApiResult<T>> {
@@ -97,6 +99,13 @@ export const staffApi = {
   logout: () => post<object>("/api/staff/auth/logout", {}),
   photosList: () => call<{ photos: ReplacedPhoto[] }>("/api/staff/photos"),
   photoFetch: (url: string, productId: string) => post<PhotoPending>("/api/staff/photos/fetch", { url, productId }),
+  /** Файл с компьютера: сырые байты, Content-Type: application/octet-stream (0.37) */
+  photoUpload: (file: File, productId: string) =>
+    call<PhotoPending>(`/api/staff/photos/upload?productId=${encodeURIComponent(productId)}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/octet-stream" },
+      body: file,
+    }),
   photoConfirm: (pendingId: string, productId: string) =>
     post<{ productId: string; version: number }>("/api/staff/photos/confirm", { pendingId, productId }),
   photoCancel: (pendingId: string) => post<object>("/api/staff/photos/cancel", { pendingId }),

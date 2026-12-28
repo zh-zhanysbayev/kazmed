@@ -12,6 +12,21 @@ interface Props {
 
 const TYPE_LABEL: Record<string, string> = { "image/jpeg": "JPEG", "image/png": "PNG", "image/webp": "WebP" };
 
+/** Предел размера в браузере; сервер проверяет его сам */
+const MAX_FILE_BYTES = 5 * 1024 * 1024;
+const EXTENSION: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
+
+/** Имя файла для скачивания: id товара (только a-z, 0-9, дефис) и расширение по типу; без типа расширение не ставится */
+function downloadName(productId: string, ext: string | null): string {
+  const safe = productId.replace(/[^a-z0-9-]/gi, "");
+  return ext ? `${safe}.${ext}` : safe;
+}
+
+function extensionOfPath(path: string): string | null {
+  const match = /\.([a-z0-9]{2,5})$/i.exec(path);
+  return match ? match[1].toLowerCase() : null;
+}
+
 const listbox =
   "w-full rounded-lg border border-input bg-transparent px-2.5 py-2 text-base shadow-xs outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50";
 
@@ -33,6 +48,8 @@ export function PhotoManager({ onExpired, onMessage }: Props) {
   const [error, setError] = useState("");
   const [replaced, setReplaced] = useState<ReplacedPhoto[]>([]);
   const [listFailed, setListFailed] = useState(false);
+  const [file, setFile] = useState<File | null>(null);
+  const [fileKey, setFileKey] = useState(0);
 
   const found = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -54,6 +71,25 @@ export function PhotoManager({ onExpired, onMessage }: Props) {
     void loadList();
   }, [loadList]);
 
+  /** Что сейчас видно у выбранного товара: заменённое фото из KV или исходный файл из каталога */
+  const current = useMemo(() => {
+    if (productId === "") return null;
+    const item = replaced.find((entry) => entry.productId === productId);
+    if (item) {
+      return {
+        src: `/api/photo/${encodeURIComponent(productId)}?v=${item.version}`,
+        caption: T.photoCurrentReplaced(item.version, item.versions),
+        fileName: downloadName(productId, item.type ? (EXTENSION[item.type] ?? null) : null),
+      };
+    }
+    const original = getProduct(productId)?.image ?? null;
+    return {
+      src: original,
+      caption: T.photoCurrentOriginal,
+      fileName: downloadName(productId, original ? extensionOfPath(original) : null),
+    };
+  }, [productId, replaced]);
+
   function describe(result: { status: number; error: string }): string {
     return ERROR_TEXT[result.error] ?? T.photoFailed;
   }
@@ -68,6 +104,26 @@ export function PhotoManager({ onExpired, onMessage }: Props) {
     setLink("");
     setBusy(true);
     const result = await staffApi.photoFetch(sent, productId);
+    setBusy(false);
+    if (!result.ok) {
+      if (result.status === 401) return onExpired();
+      return setError(describe(result));
+    }
+    setPending(result.data);
+  }
+
+  async function onUpload() {
+    setError("");
+    if (!file) return setError(T.photoNeedFile);
+    if (productId === "") return setError(T.photoNeedProduct);
+    if (file.size === 0) return setError(T.photoFileEmpty);
+    if (file.size > MAX_FILE_BYTES) return setError(T.photoFileTooLarge);
+    const sent = file;
+    // Файл стирается из поля сразу после отправки; сервер проверяет размер и тип по байтам сам
+    setFile(null);
+    setFileKey((key) => key + 1);
+    setBusy(true);
+    const result = await staffApi.photoUpload(sent, productId);
     setBusy(false);
     if (!result.ok) {
       if (result.status === 401) return onExpired();
@@ -133,6 +189,21 @@ export function PhotoManager({ onExpired, onMessage }: Props) {
             <p className="text-sm text-muted-foreground">{T.photoLinkHint}</p>
           </div>
           <div className="space-y-1">
+            <label htmlFor="photo-file" className="block font-medium">
+              {T.photoFileLabel}
+            </label>
+            <Input
+              key={fileKey}
+              id="photo-file"
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              onChange={(event) => setFile(event.target.files?.[0] ?? null)}
+              className="h-auto cursor-pointer py-2 text-base file:mr-3 file:h-9 file:text-base"
+            />
+            <p className="text-sm text-muted-foreground">{T.photoFileHint}</p>
+            {file && <p className="font-medium">{T.photoFileChosen(file.name)}</p>}
+          </div>
+          <div className="space-y-1">
             <label htmlFor="photo-search" className="block font-medium">
               {T.photoSearchLabel}
             </label>
@@ -158,14 +229,41 @@ export function PhotoManager({ onExpired, onMessage }: Props) {
               </select>
             )}
           </div>
+          {current !== null && (
+            <div className="space-y-3 rounded-lg border p-4" aria-live="polite">
+              <h3 className="text-lg font-semibold">{T.photoCurrentTitle}</h3>
+              {current.src === null ? (
+                <p className="text-muted-foreground">{T.photoCurrentNone}</p>
+              ) : (
+                <>
+                  <img
+                    src={current.src}
+                    alt={T.photoCurrentAlt(productName(productId))}
+                    className="max-h-80 w-full max-w-md rounded-lg border object-contain"
+                  />
+                  <p className="font-medium">{current.caption}</p>
+                  <Button asChild variant="outline" size="lg">
+                    <a href={current.src} download={current.fileName}>
+                      {T.photoDownload}
+                    </a>
+                  </Button>
+                </>
+              )}
+            </div>
+          )}
           {error !== "" && (
             <p role="alert" className="rounded-lg border border-destructive px-3 py-2 font-medium">
               {error}
             </p>
           )}
-          <Button type="submit" disabled={busy}>
-            {busy ? T.photoGetting : T.photoGet}
-          </Button>
+          <div className="flex flex-wrap gap-3">
+            <Button type="submit" size="lg" disabled={busy}>
+              {busy ? T.photoGetting : T.photoGet}
+            </Button>
+            <Button type="button" size="lg" variant="outline" disabled={busy} onClick={() => void onUpload()}>
+              {busy ? T.photoUploading : T.photoUpload}
+            </Button>
+          </div>
         </form>
       ) : (
         <div className="max-w-3xl space-y-4 rounded-lg border bg-card p-5 text-card-foreground">

@@ -1,5 +1,6 @@
 /**
- * Приём фото из pholab (проход 0.36): API кабинета /api/staff/photos/* (только владелец) и публичные /api/photos, /api/photo/<id>.
+ * Приём фото (проходы 0.36 и 0.37): API кабинета /api/staff/photos/* (только владелец) и публичные /api/photos, /api/photo/<id>.
+ * Два пути приёма (fetch из pholab и upload файла с ПК) сходятся в одном месте: запись pending:<id>; дальше превью, confirm, revert, cancel общие.
  * Хранилище: KV PHOTOS_KV. Ключи и сроки:
  *   pending:<32 hex>        байты превью; метаданные {productId, type, size}; живёт 10 минут (expirationTtl 600)
  *   img:<productId>:<n>     байты версии n; метаданные {type, size}; хранится до 3 последних версий товара
@@ -32,6 +33,8 @@ export const FETCH_TIMEOUT_MS = 10_000;
 export const PHOTO_LIMIT = 10;
 export const PHOTO_WINDOW_SECONDS = 600;
 const MAX_BODY_CHARS = 2_000;
+/** Тип тела только у маршрута загрузки файла (0.37) */
+export const UPLOAD_CONTENT_TYPE = "application/octet-stream";
 
 export interface PhotoDeps {
   isOwnSite: (request: Request, url: URL) => boolean;
@@ -48,6 +51,7 @@ const MESSAGES: Record<string, string> = {
   link_invalid: "Ссылка недействительна или устарела",
   fetch_failed: "Не удалось получить фото из pholab. Попробуйте ещё раз",
   too_large: "Файл больше 5 МБ",
+  empty_file: "Файл пустой. Выберите фото ещё раз",
   bad_type: "Это не фото в формате JPEG, PNG или WebP",
   pending_gone: "Время превью вышло. Получите фото заново",
   product_mismatch: "Превью относится к другому товару. Получите фото заново",
@@ -158,6 +162,36 @@ async function receivePhoto(request: Request, env: Env, nowMs: number, deps: Pho
   return json({ ok: true, pendingId, productId, type, size: meta.size });
 }
 
+/**
+ * Загрузка файла с компьютера (0.37): POST /api/staff/photos/upload?productId=<id>, тело — сырые байты (Content-Type: application/octet-stream).
+ * Размер ограничивается потоком (readLimited), Content-Length не используется; тип определяется по первым байтам, заголовок и расширение не важны.
+ */
+async function uploadPhoto(request: Request, env: Env, url: URL, nowMs: number, deps: PhotoDeps): Promise<Response> {
+  const started = Date.now();
+  const productId = url.searchParams.get("productId");
+  if (!isProductId(productId)) return fail(400, "unknown_product");
+  if (!(await deps.rateAllowed(request, env, nowMs))) return fail(429, "rate_limited");
+
+  let bytes: Uint8Array;
+  try {
+    const read = await readLimited(request.body, MAX_BYTES);
+    if (!read.ok) return read.reason === "too_large" ? fail(413, "too_large") : fail(400, "empty_file");
+    bytes = read.bytes;
+  } catch {
+    return fail(400, "empty_file");
+  }
+  if (bytes.byteLength === 0) return fail(400, "empty_file");
+
+  const type = detectImageType(bytes);
+  if (!type) return fail(415, "bad_type");
+
+  const pendingId = newPendingId();
+  const meta: PendingMeta = { productId, type, size: bytes.byteLength };
+  await env.PHOTOS_KV.put(`pending:${pendingId}`, bytes, { expirationTtl: PENDING_TTL_SECONDS, metadata: meta });
+  console.log(JSON.stringify({ event: "photo_upload", productId, size: meta.size, type, ms: Date.now() - started }));
+  return json({ ok: true, pendingId, productId, type, size: meta.size });
+}
+
 async function previewPending(env: Env, pendingId: string): Promise<Response> {
   if (!PENDING_ID_PATTERN.test(pendingId)) return fail(400, "invalid_id");
   const found = await env.PHOTOS_KV.getWithMetadata<PendingMeta>(`pending:${pendingId}`, "arrayBuffer");
@@ -248,14 +282,23 @@ async function listReplaced(env: Env): Promise<Response> {
   const photos = await Promise.all(
     Object.keys(index).map(async (productId) => {
       const meta = await readMeta(kv, productId);
-      return { productId, version: index[productId], versions: meta.versions.length, canPrevious: previousVersion(meta) !== null };
+      // Тип текущей версии нужен кабинету для имени файла при скачивании; читаются только метаданные, поток не разбирается
+      let type: ImageType | null = null;
+      try {
+        const found = await kv.getWithMetadata<{ type?: unknown }>(imgKey(productId, index[productId]), "stream");
+        if (isImageType(found.metadata?.type)) type = found.metadata.type;
+        await (found.value as ReadableStream | null)?.cancel?.().catch(() => undefined);
+      } catch {
+        type = null;
+      }
+      return { productId, version: index[productId], versions: meta.versions.length, canPrevious: previousVersion(meta) !== null, type };
     }),
   );
   return json({ ok: true, photos });
 }
 
 /**
- * Маршруты /api/staff/photos/*. Сессию (401) уже проверил handleStaffApi. Здесь: Origin и JSON для POST, роль owner, затем действие.
+ * Маршруты /api/staff/photos/*. Сессию (401) уже проверил handleStaffApi. Здесь: Origin и Content-Type для POST (JSON; у upload — octet-stream), роль owner, затем действие.
  * parts: ["api", "staff", "photos", действие, id].
  */
 export async function handlePhotosApi(
@@ -271,15 +314,18 @@ export async function handlePhotosApi(
   const isPost = request.method === "POST";
   const known =
     (parts.length === 3 && request.method === "GET") ||
-    (parts.length === 4 && ["fetch", "confirm", "revert", "cancel"].includes(action) && isPost) ||
+    (parts.length === 4 && ["fetch", "upload", "confirm", "revert", "cancel"].includes(action) && isPost) ||
     (parts.length === 5 && action === "pending" && request.method === "GET");
   if (!known) {
-    const exists = parts.length === 3 || (parts.length === 4 && ["fetch", "confirm", "revert", "cancel"].includes(action)) || (parts.length === 5 && action === "pending");
+    const exists = parts.length === 3 || (parts.length === 4 && ["fetch", "upload", "confirm", "revert", "cancel"].includes(action)) || (parts.length === 5 && action === "pending");
     return exists ? fail(405, "method_not_allowed") : fail(404, "not_found");
   }
   if (isPost) {
     if (!deps.isOwnSite(request, url)) return fail(403, "forbidden_origin");
-    if (!(request.headers.get("Content-Type") ?? "").toLowerCase().startsWith("application/json")) return fail(403, "bad_content_type");
+    // Исключение из правила «только JSON» одно: маршрут upload и только значение application/octet-stream (сырые байты файла)
+    const contentType = (request.headers.get("Content-Type") ?? "").toLowerCase();
+    const typeOk = action === "upload" ? contentType.split(";")[0].trim() === UPLOAD_CONTENT_TYPE : contentType.startsWith("application/json");
+    if (!typeOk) return fail(403, "bad_content_type");
   }
   // Строгое сравнение: «Owner», «OWNER», «manager» и пустая роль не проходят
   if (member.role !== OWNER_ROLE) return fail(403, "owner_only");
@@ -288,6 +334,7 @@ export async function handlePhotosApi(
   try {
     if (parts.length === 3) return await listReplaced(env);
     if (action === "fetch") return await receivePhoto(request, env, nowMs, deps);
+    if (action === "upload") return await uploadPhoto(request, env, url, nowMs, deps);
     if (action === "confirm") return await confirmPending(request, env);
     if (action === "revert") return await revertPhoto(request, env);
     if (action === "cancel") return await cancelPending(request, env);
