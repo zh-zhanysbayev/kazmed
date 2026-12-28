@@ -62,6 +62,18 @@ export interface PhotoPending {
   size: number;
 }
 
+/** Ответ студии (0.38): превью кладётся в тот же pending, что и загрузка; spent и left — суточный бюджет студии */
+export interface StudioResult extends PhotoPending {
+  spent: number;
+  left: number;
+}
+
+export interface StudioStatus {
+  spent: number;
+  cap: number;
+  estimate: number;
+}
+
 export interface ReplacedPhoto {
   productId: string;
   version: number;
@@ -106,6 +118,9 @@ export const staffApi = {
       headers: { "Content-Type": "application/octet-stream" },
       body: file,
     }),
+  studioStatus: () => call<StudioStatus>("/api/staff/photos/studio"),
+  studioGenerate: (productId: string, presets: string[], note: string) =>
+    post<StudioResult>("/api/staff/photos/generate", { productId, presets, note }),
   photoConfirm: (pendingId: string, productId: string) =>
     post<{ productId: string; version: number }>("/api/staff/photos/confirm", { pendingId, productId }),
   photoCancel: (pendingId: string) => post<object>("/api/staff/photos/cancel", { pendingId }),

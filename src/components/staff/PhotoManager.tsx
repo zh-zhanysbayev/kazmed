@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { getProduct, products } from "@/data/products";
-import { staffApi, type PhotoPending, type ReplacedPhoto } from "@/lib/staff-api";
+import { staffApi, type PhotoPending, type ReplacedPhoto, type StudioStatus } from "@/lib/staff-api";
 import { ERROR_TEXT, staffText as T } from "@/lib/staff-texts";
 
 interface Props {
@@ -27,6 +27,17 @@ function extensionOfPath(path: string): string | null {
   return match ? match[1].toLowerCase() : null;
 }
 
+/** Правки студии: id такие же, как в worker/studio-rules.ts (проверка сверяет их); по умолчанию отмечены все */
+const STUDIO_PRESETS: readonly { id: string; label: string }[] = [
+  { id: "gray_bg", label: T.studioPresetGrayBg },
+  { id: "no_glare", label: T.studioPresetNoGlare },
+  { id: "even_light", label: T.studioPresetEvenLight },
+  { id: "clean_debris", label: T.studioPresetCleanDebris },
+];
+const STUDIO_NOTE_MAX = 300;
+const STUDIO_ESTIMATE_FALLBACK = 110;
+const STUDIO_CAP_FALLBACK = 3000;
+
 const listbox =
   "w-full rounded-lg border border-input bg-transparent px-2.5 py-2 text-base shadow-xs outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50";
 
@@ -50,6 +61,9 @@ export function PhotoManager({ onExpired, onMessage }: Props) {
   const [listFailed, setListFailed] = useState(false);
   const [file, setFile] = useState<File | null>(null);
   const [fileKey, setFileKey] = useState(0);
+  const [studioIds, setStudioIds] = useState<string[]>(() => STUDIO_PRESETS.map((preset) => preset.id));
+  const [studioNote, setStudioNote] = useState("");
+  const [studio, setStudio] = useState<StudioStatus>({ spent: 0, cap: STUDIO_CAP_FALLBACK, estimate: STUDIO_ESTIMATE_FALLBACK });
 
   const found = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -70,6 +84,15 @@ export function PhotoManager({ onExpired, onMessage }: Props) {
   useEffect(() => {
     void loadList();
   }, [loadList]);
+
+  const loadStudio = useCallback(async () => {
+    const result = await staffApi.studioStatus();
+    if (result.ok) setStudio(result.data);
+  }, []);
+
+  useEffect(() => {
+    void loadStudio();
+  }, [loadStudio]);
 
   /** Что сейчас видно у выбранного товара: заменённое фото из KV или исходный файл из каталога */
   const current = useMemo(() => {
@@ -129,6 +152,29 @@ export function PhotoManager({ onExpired, onMessage }: Props) {
       if (result.status === 401) return onExpired();
       return setError(describe(result));
     }
+    setPending(result.data);
+  }
+
+  function toggleStudioPreset(id: string) {
+    setStudioIds((ids) => (ids.includes(id) ? ids.filter((item) => item !== id) : [...ids, id]));
+  }
+
+  /** Одно нажатие = один запуск: пока идёт запрос, busy блокирует кнопку */
+  async function onStudio() {
+    if (busy) return;
+    setError("");
+    if (productId === "") return setError(T.studioNeedProduct);
+    if (studioIds.length === 0 && studioNote.trim() === "") return setError(T.studioNeedEdit);
+    setBusy(true);
+    const result = await staffApi.studioGenerate(productId, studioIds, studioNote.trim());
+    setBusy(false);
+    if (!result.ok) {
+      if (result.status === 401) return onExpired();
+      // Лимит студии или запуск, который мог что-то потратить: счётчик обновляется с сервера
+      void loadStudio();
+      return setError(describe(result));
+    }
+    setStudio((old) => ({ ...old, spent: result.data.spent }));
     setPending(result.data);
   }
 
@@ -250,6 +296,45 @@ export function PhotoManager({ onExpired, onMessage }: Props) {
                 </>
               )}
             </div>
+          )}
+          {current !== null && current.src !== null && (
+            <fieldset className="space-y-3 rounded-lg border p-4" disabled={busy}>
+              <legend className="px-1 text-lg font-semibold">{T.studioTitle}</legend>
+              <p className="text-muted-foreground">{T.studioIntro}</p>
+              <div className="space-y-2" role="group" aria-label={T.studioPresetsLegend}>
+                <p className="font-medium">{T.studioPresetsLegend}</p>
+                {STUDIO_PRESETS.map((preset) => (
+                  <label key={preset.id} className="flex cursor-pointer items-center gap-3 text-base">
+                    <input
+                      type="checkbox"
+                      checked={studioIds.includes(preset.id)}
+                      onChange={() => toggleStudioPreset(preset.id)}
+                      className="size-5 accent-primary"
+                    />
+                    {preset.label}
+                  </label>
+                ))}
+              </div>
+              <div className="space-y-1">
+                <label htmlFor="studio-note" className="block font-medium">
+                  {T.studioNoteLabel}
+                </label>
+                <Input
+                  id="studio-note"
+                  value={studioNote}
+                  onChange={(event) => setStudioNote(event.target.value)}
+                  maxLength={STUDIO_NOTE_MAX}
+                  autoComplete="off"
+                />
+                <p className="text-sm text-muted-foreground">{T.studioNoteHint}</p>
+              </div>
+              <Button type="button" size="lg" disabled={busy} onClick={() => void onStudio()}>
+                {busy ? T.studioRunning : T.studioRun(studio.estimate)}
+              </Button>
+              <p className="font-medium" aria-live="polite">
+                {T.studioSpent(studio.spent, studio.cap)}
+              </p>
+            </fieldset>
           )}
           {error !== "" && (
             <p role="alert" className="rounded-lg border border-destructive px-3 py-2 font-medium">

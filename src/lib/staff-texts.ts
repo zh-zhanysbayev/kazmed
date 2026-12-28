@@ -123,6 +123,20 @@ export const staffText = {
   photoOriginalConfirm: "Вернуть исходное фото? Все сохранённые версии замены будут удалены.",
   photoCurrentAlt: (name: string) => `Текущее фото: ${name}`,
   photoOwnerOnly: "Менять фото может только владелец",
+  studioTitle: "Студия",
+  studioIntro: "Модель нарисует новое фото из текущего. Форма, надписи и шкалы товара не меняются. Результат сначала показывается как превью.",
+  studioPresetsLegend: "Что исправить",
+  studioPresetGrayBg: "Светло-серый фон",
+  studioPresetNoGlare: "Убрать блики",
+  studioPresetEvenLight: "Выровнять свет",
+  studioPresetCleanDebris: "Убрать мелкий мусор",
+  studioNoteLabel: "Своя строка (необязательно)",
+  studioNoteHint: "По-английски или по-русски, до 300 знаков. Общие правила (не менять товар, надписи, шкалы) она отменить не может.",
+  studioRun: (neurons: number) => `Нарисовать (≈ ${neurons} нейронов)`,
+  studioRunning: "Рисую… это до минуты",
+  studioSpent: (spent: number, cap: number) => `Сегодня потрачено ${spent} из ${cap}`,
+  studioNeedProduct: "Выберите товар в списке",
+  studioNeedEdit: "Выберите правку или напишите свою",
 } as const;
 
 export const STATUS_LABEL: Record<string, string> = {
@@ -179,4 +193,11 @@ export const ERROR_TEXT: Record<string, string> = {
   product_mismatch: "Превью относится к другому товару. Получите фото заново",
   no_previous: "Предыдущей версии нет",
   storage_unavailable: "Хранилище фото сейчас недоступно",
+  choose_edit: "Выберите правку или напишите свою",
+  studio_limit: "На сегодня лимит студии исчерпан",
+  no_source: "У этого товара нет фото, которое можно править",
+  model_failed: "Модель сейчас недоступна. Попробуйте позже",
+  bad_result: "Модель вернула не фото. Попробуйте ещё раз",
+  result_too_large: "Модель вернула слишком большой файл. Попробуйте ещё раз",
+  model_forbidden: "Запуск запрещён настройками студии",
 };

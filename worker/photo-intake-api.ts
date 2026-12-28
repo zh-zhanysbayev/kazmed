@@ -24,6 +24,20 @@ import {
   type ImageType,
   type PhotoMeta,
 } from "./photo-intake";
+import {
+  STUDIO_DAILY_CAP,
+  STUDIO_MODEL,
+  STUDIO_NEURONS_ESTIMATE,
+  STUDIO_OUTPUT_HEIGHT,
+  STUDIO_OUTPUT_WIDTH,
+  buildStudioPrompt,
+  checkStudioRun,
+  hasStudioEdits,
+  normalizePresetIds,
+  studioBudgetAllows,
+  studioBudgetKey,
+} from "./studio-rules";
+import { getProduct } from "../src/data/products";
 import type { StaffSession } from "./staff-auth";
 
 export const OWNER_ROLE = "owner";
@@ -32,6 +46,11 @@ export const FETCH_TIMEOUT_MS = 10_000;
 /** Не больше 10 приёмов за 10 минут с одного адреса (счётчик rate_events с меткой «photo|») */
 export const PHOTO_LIMIT = 10;
 export const PHOTO_WINDOW_SECONDS = 600;
+/** Студия (0.38): не больше 5 запусков за 10 минут с одного адреса (метка «studio|», счётчик отдельный от PHOTO_LIMIT) */
+export const STUDIO_LIMIT = 5;
+export const STUDIO_WINDOW_SECONDS = 600;
+/** Суточный счётчик нейронов студии живёт в KV дольше суток, потом удаляется сам */
+const STUDIO_COUNTER_TTL_SECONDS = 2 * 24 * 3600;
 const MAX_BODY_CHARS = 2_000;
 /** Тип тела только у маршрута загрузки файла (0.37) */
 export const UPLOAD_CONTENT_TYPE = "application/octet-stream";
@@ -40,6 +59,8 @@ export interface PhotoDeps {
   isOwnSite: (request: Request, url: URL) => boolean;
   /** Лимит частоты приёмов; true — можно продолжать */
   rateAllowed: (request: Request, env: Env, nowMs: number) => Promise<boolean>;
+  /** Отдельный лимит запусков студии (0.38): не общий с приёмом фото; true — можно продолжать */
+  generateRateAllowed: (request: Request, env: Env, nowMs: number) => Promise<boolean>;
 }
 
 const MESSAGES: Record<string, string> = {
@@ -59,6 +80,13 @@ const MESSAGES: Record<string, string> = {
   invalid_target: "Неизвестное действие",
   invalid_id: "Неверный номер превью",
   storage_unavailable: "Хранилище фото сейчас недоступно",
+  choose_edit: "Выберите правку или напишите свою",
+  studio_limit: "На сегодня лимит студии исчерпан",
+  no_source: "У этого товара нет фото, которое можно править",
+  model_failed: "Модель сейчас недоступна. Попробуйте позже",
+  bad_result: "Модель вернула не фото. Попробуйте ещё раз",
+  result_too_large: "Модель вернула слишком большой файл. Попробуйте ещё раз",
+  model_forbidden: "Запуск запрещён настройками студии",
   forbidden_origin: "Запрос отклонён: чужой источник",
   bad_content_type: "Запрос отклонён: неверный формат",
   method_not_allowed: "Метод не разрешён",
@@ -192,6 +220,120 @@ async function uploadPhoto(request: Request, env: Env, url: URL, nowMs: number, 
   return json({ ok: true, pendingId, productId, type, size: meta.size });
 }
 
+// ---------- студия (0.38) ----------
+
+async function readStudioSpent(kv: KVNamespace, nowMs: number): Promise<number> {
+  const raw = await kv.get(studioBudgetKey(nowMs));
+  const n = raw === null ? 0 : Number(raw);
+  return Number.isFinite(n) && n >= 0 ? Math.floor(n) : 0;
+}
+
+/** Текущее фото товара как источник для модели: заменённое из KV или исходный файл из статики (то же, что видит каталог) */
+async function loadCurrentPhoto(env: Env, url: URL, productId: string): Promise<{ bytes: Uint8Array; type: ImageType } | null> {
+  const meta = await readMeta(env.PHOTOS_KV, productId);
+  if (meta.current !== null) {
+    const found = await env.PHOTOS_KV.getWithMetadata<{ type?: unknown }>(imgKey(productId, meta.current), "arrayBuffer");
+    if (found.value) {
+      const bytes = new Uint8Array(found.value);
+      const type = detectImageType(bytes);
+      return type ? { bytes, type } : null;
+    }
+  }
+  const path = getProduct(productId)?.image;
+  if (!path || !env.ASSETS) return null;
+  const response = await env.ASSETS.fetch(new Request(new URL(path, url)));
+  if (response.status !== 200) {
+    await response.body?.cancel().catch(() => undefined);
+    return null;
+  }
+  const read = await readLimited(response.body, MAX_BYTES);
+  if (!read.ok) return null;
+  const type = detectImageType(read.bytes);
+  return type ? { bytes: read.bytes, type } : null;
+}
+
+function base64ToBytes(b64: string): Uint8Array | null {
+  try {
+    const binary = atob(b64);
+    const out = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) out[i] = binary.charCodeAt(i);
+    return out;
+  } catch {
+    return null;
+  }
+}
+
+/** GET /api/staff/photos/studio: сколько нейронов студии потрачено сегодня (по UTC) */
+async function studioStatus(env: Env, nowMs: number): Promise<Response> {
+  const spent = await readStudioSpent(env.PHOTOS_KV, nowMs);
+  return json({ ok: true, spent, cap: STUDIO_DAILY_CAP, estimate: STUDIO_NEURONS_ESTIMATE });
+}
+
+/**
+ * POST /api/staff/photos/generate (0.38): {productId, presets: [id], note?}. Результат модели ложится в тот же pending:<id>, что и
+ * загрузка с ПК, и подтверждается существующим confirm. Сессия, Origin, Content-Type и роль owner уже проверены в handlePhotosApi.
+ * Порядок: тело и товар и набор правок (лимит не тратят) -> лимит запусков -> суточный бюджет -> источник -> бюджет списывается -> модель.
+ * Бюджет списывается ДО вызова и не возвращается, если вызов упал (консервативно). KV не атомарен: два запуска одновременно могут
+ * перебрать лимит на один запуск (для одного владельца допустимо).
+ */
+async function generatePhoto(request: Request, env: Env, url: URL, nowMs: number, deps: PhotoDeps): Promise<Response> {
+  const started = Date.now();
+  const body = await readJson(request);
+  if (!body) return fail(400, "bad_json");
+  const productId = body.productId;
+  if (!isProductId(productId)) return fail(400, "unknown_product");
+  if (!hasStudioEdits(body.presets, body.note)) return fail(400, "choose_edit");
+  if (!(await deps.generateRateAllowed(request, env, nowMs))) return fail(429, "rate_limited");
+
+  const kv = env.PHOTOS_KV;
+  const spentBefore = await readStudioSpent(kv, nowMs);
+  if (!studioBudgetAllows(spentBefore)) return fail(429, "studio_limit");
+  if (!checkStudioRun(STUDIO_MODEL, STUDIO_NEURONS_ESTIMATE)) return fail(500, "model_forbidden");
+  if (!env.AI) return fail(503, "model_failed");
+
+  const source = await loadCurrentPhoto(env, url, productId);
+  if (!source) return fail(422, "no_source");
+
+  const presets = normalizePresetIds(body.presets);
+  const prompt = buildStudioPrompt(presets, body.note);
+  const spent = spentBefore + STUDIO_NEURONS_ESTIMATE;
+  await kv.put(studioBudgetKey(nowMs), String(spent), { expirationTtl: STUDIO_COUNTER_TTL_SECONDS });
+
+  let resultBase64: unknown;
+  try {
+    const form = new FormData();
+    form.append("prompt", prompt);
+    form.append("width", String(STUDIO_OUTPUT_WIDTH));
+    form.append("height", String(STUDIO_OUTPUT_HEIGHT));
+    form.append("input_image_0", new Blob([source.bytes], { type: source.type }), "photo");
+    const encoded = new Response(form);
+    const result = (await env.AI.run(STUDIO_MODEL as keyof AiModels, {
+      multipart: { body: encoded.body, contentType: encoded.headers.get("content-type") ?? "" },
+    } as never)) as { image?: unknown } | null;
+    resultBase64 = result?.image;
+  } catch (error) {
+    // Текст ошибки модели ни в ответ, ни в журнал: только тип
+    console.log(JSON.stringify({ event: "photo_generate", ok: false, productId, presets, neurons: STUDIO_NEURONS_ESTIMATE, errorType: error instanceof Error ? error.name.slice(0, 40) : typeof error, ms: Date.now() - started }));
+    return fail(502, "model_failed");
+  }
+  if (typeof resultBase64 !== "string" || resultBase64 === "") return fail(502, "bad_result");
+  // Размер оценивается по длине base64 до разбора: 4 знака = 3 байта
+  if (Math.floor((resultBase64.length * 3) / 4) > MAX_BYTES + 3) return fail(502, "result_too_large");
+  const bytes = base64ToBytes(resultBase64);
+  if (!bytes || bytes.byteLength === 0) return fail(502, "bad_result");
+  if (bytes.byteLength > MAX_BYTES) return fail(502, "result_too_large");
+  // Тип только по первым байтам: ответу модели не верим
+  const type = detectImageType(bytes);
+  if (!type) return fail(502, "bad_result");
+
+  const pendingId = newPendingId();
+  const meta: PendingMeta = { productId, type, size: bytes.byteLength };
+  await kv.put(`pending:${pendingId}`, bytes, { expirationTtl: PENDING_TTL_SECONDS, metadata: meta });
+  // Без почты и без текста строки автора
+  console.log(JSON.stringify({ event: "photo_generate", ok: true, productId, presets, neurons: STUDIO_NEURONS_ESTIMATE, size: meta.size, type, ms: Date.now() - started }));
+  return json({ ok: true, pendingId, productId, type, size: meta.size, spent, left: Math.max(0, STUDIO_DAILY_CAP - spent) });
+}
+
 async function previewPending(env: Env, pendingId: string): Promise<Response> {
   if (!PENDING_ID_PATTERN.test(pendingId)) return fail(400, "invalid_id");
   const found = await env.PHOTOS_KV.getWithMetadata<PendingMeta>(`pending:${pendingId}`, "arrayBuffer");
@@ -314,10 +456,11 @@ export async function handlePhotosApi(
   const isPost = request.method === "POST";
   const known =
     (parts.length === 3 && request.method === "GET") ||
-    (parts.length === 4 && ["fetch", "upload", "confirm", "revert", "cancel"].includes(action) && isPost) ||
+    (parts.length === 4 && ["fetch", "upload", "generate", "confirm", "revert", "cancel"].includes(action) && isPost) ||
+    (parts.length === 4 && action === "studio" && request.method === "GET") ||
     (parts.length === 5 && action === "pending" && request.method === "GET");
   if (!known) {
-    const exists = parts.length === 3 || (parts.length === 4 && ["fetch", "upload", "confirm", "revert", "cancel"].includes(action)) || (parts.length === 5 && action === "pending");
+    const exists = parts.length === 3 || (parts.length === 4 && ["fetch", "upload", "generate", "studio", "confirm", "revert", "cancel"].includes(action)) || (parts.length === 5 && action === "pending");
     return exists ? fail(405, "method_not_allowed") : fail(404, "not_found");
   }
   if (isPost) {
@@ -335,6 +478,8 @@ export async function handlePhotosApi(
     if (parts.length === 3) return await listReplaced(env);
     if (action === "fetch") return await receivePhoto(request, env, nowMs, deps);
     if (action === "upload") return await uploadPhoto(request, env, url, nowMs, deps);
+    if (action === "generate") return await generatePhoto(request, env, url, nowMs, deps);
+    if (action === "studio") return await studioStatus(env, nowMs);
     if (action === "confirm") return await confirmPending(request, env);
     if (action === "revert") return await revertPhoto(request, env);
     if (action === "cancel") return await cancelPending(request, env);

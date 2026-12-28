@@ -5,7 +5,7 @@
  * Все запросы к базе с параметрами. Права у всех активных сотрудников одинаковые; role пока только хранится.
  * В журнал Worker не пишутся почты, контакты, имена, заметки.
  */
-import { handlePhotosApi, PHOTO_LIMIT, PHOTO_WINDOW_SECONDS } from "./photo-intake-api";
+import { handlePhotosApi, PHOTO_LIMIT, PHOTO_WINDOW_SECONDS, STUDIO_LIMIT, STUDIO_WINDOW_SECONDS } from "./photo-intake-api";
 import { hashIp } from "./request";
 import { readSession, type StaffSession } from "./staff-auth";
 
@@ -250,22 +250,30 @@ async function addNote(request: Request, env: Env, publicId: string, member: Sta
 
 // ---------- лимит частоты приёмов фото ----------
 
-/** Не более PHOTO_LIMIT приёмов фото за PHOTO_WINDOW_SECONDS с одного хеша IP; метка «photo|» отделяет их от лимитов входа и формы запроса */
-async function photoRateAllowed(request: Request, env: Env, nowMs: number): Promise<boolean> {
+/** Не более limit событий за windowSeconds с одного хеша IP; метка (tag) разделяет счётчики: вход, форма запроса, приём фото, студия */
+async function rateByTag(request: Request, env: Env, nowMs: number, tag: string, limit: number, windowSeconds: number): Promise<boolean> {
   const db = env.CLOUDFLARE_DB;
-  const ipHash = await hashIp(`photo|${request.headers.get("CF-Connecting-IP") ?? "unknown"}`, env.IP_SALT);
-  const windowStart = new Date(nowMs - PHOTO_WINDOW_SECONDS * 1000).toISOString();
+  const ipHash = await hashIp(`${tag}|${request.headers.get("CF-Connecting-IP") ?? "unknown"}`, env.IP_SALT);
+  const windowStart = new Date(nowMs - windowSeconds * 1000).toISOString();
   const count = await db
     .prepare("SELECT COUNT(*) AS n FROM rate_events WHERE ip_hash = ?1 AND at > ?2")
     .bind(ipHash, windowStart)
     .first<{ n: number }>();
-  if ((count?.n ?? 0) >= PHOTO_LIMIT) return false;
+  if ((count?.n ?? 0) >= limit) return false;
   await db.batch([
     db.prepare("INSERT INTO rate_events (ip_hash, at) VALUES (?1, ?2)").bind(ipHash, new Date(nowMs).toISOString()),
     db.prepare("DELETE FROM rate_events WHERE at < ?1").bind(new Date(nowMs - 2 * 24 * 3600 * 1000).toISOString()),
   ]);
   return true;
 }
+
+/** Приём фото (fetch и upload): метка «photo|», PHOTO_LIMIT за PHOTO_WINDOW_SECONDS */
+const photoRateAllowed = (request: Request, env: Env, nowMs: number): Promise<boolean> =>
+  rateByTag(request, env, nowMs, "photo", PHOTO_LIMIT, PHOTO_WINDOW_SECONDS);
+
+/** Студия (0.38): метка «studio|», свой счётчик, STUDIO_LIMIT за STUDIO_WINDOW_SECONDS */
+const studioRateAllowed = (request: Request, env: Env, nowMs: number): Promise<boolean> =>
+  rateByTag(request, env, nowMs, "studio", STUDIO_LIMIT, STUDIO_WINDOW_SECONDS);
 
 // ---------- маршрутизация ----------
 
@@ -288,7 +296,7 @@ export async function handleStaffApi(request: Request, env: Env, url: URL, deps:
 
     if (resource === "photos") {
       route = "photos";
-      return done(await handlePhotosApi(request, env, url, member, nowMs, { isOwnSite: deps.isOwnSite, rateAllowed: photoRateAllowed }, parts));
+      return done(await handlePhotosApi(request, env, url, member, nowMs, { isOwnSite: deps.isOwnSite, rateAllowed: photoRateAllowed, generateRateAllowed: studioRateAllowed }, parts));
     }
     if (resource === "me" && parts.length === 3) {
       route = "me";
