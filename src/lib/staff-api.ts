@@ -69,6 +69,20 @@ export interface StudioResult extends PhotoPending {
   left: number;
 }
 
+/** Ответ проверки (0.39): вердикт посчитал сервер по ответам «да/нет»; answers — по одной записи на каждый вопрос */
+export interface CheckAnswer {
+  id: string;
+  ok: boolean;
+  note: string;
+}
+
+export interface CheckResult {
+  verdict: "pass" | "fail";
+  answers: CheckAnswer[];
+  spent: number;
+  left: number;
+}
+
 export interface StudioStatus {
   spent: number;
   cap: number;
@@ -127,8 +141,11 @@ export const staffApi = {
       body: file,
     }),
   studioStatus: () => call<StudioStatus>("/api/staff/photos/studio"),
-  studioGenerate: (productId: string, presets: string[], note: string) =>
-    post<StudioResult>("/api/staff/photos/generate", { productId, presets, note }),
+  /** fixIds (0.39): id проваленных вопросов прошлой попытки; сервер сам добавляет к промпту строки исправления */
+  studioGenerate: (productId: string, presets: string[], note: string, fixIds: string[] = []) =>
+    post<StudioResult>("/api/staff/photos/generate", fixIds.length > 0 ? { productId, presets, note, fixIds } : { productId, presets, note }),
+  studioCheck: (productId: string, pendingId: string, presets: string[]) =>
+    post<CheckResult>("/api/staff/photos/check", { productId, pendingId, presets }),
   photoConfirm: (pendingId: string, productId: string) =>
     post<{ productId: string; version: number }>("/api/staff/photos/confirm", { pendingId, productId }),
   photoCancel: (pendingId: string) => post<object>("/api/staff/photos/cancel", { pendingId }),

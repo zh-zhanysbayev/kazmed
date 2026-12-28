@@ -25,22 +25,36 @@ import {
   type PhotoMeta,
 } from "./photo-intake";
 import {
+  CHECK_MAX_IMAGE_BYTES,
+  CHECK_MAX_TOKENS,
+  CHECK_MODEL,
+  CHECK_NEURONS_ESTIMATE,
+  CHECK_TEMPERATURE,
   STUDIO_DAILY_CAP,
   STUDIO_MODEL,
   STUDIO_NEURONS_ESTIMATE,
   STUDIO_OUTPUT_HEIGHT,
   STUDIO_OUTPUT_WIDTH,
+  buildCheckPrompt,
   buildStudioPrompt,
+  checkCheckRun,
   checkStudioRun,
+  computeVerdict,
   cleanStudioNote,
   describeModelOutput,
+  expectedCheckIds,
   extractCfCode,
+  extractReplyText,
   hasStudioEdits,
+  nextAttemptPrompt,
+  normalizeCheckIds,
   normalizePresetIds,
+  parseCheckAnswer,
   safeErrorName,
   sanitizeErrorMessage,
   studioBudgetAllows,
   studioBudgetKey,
+  type CheckStage,
   type ModelOutputShape,
   type StudioStage,
 } from "./studio-rules";
@@ -56,6 +70,9 @@ export const PHOTO_WINDOW_SECONDS = 600;
 /** Студия (0.38): не больше 5 запусков за 10 минут с одного адреса (метка «studio|», счётчик отдельный от PHOTO_LIMIT) */
 export const STUDIO_LIMIT = 5;
 export const STUDIO_WINDOW_SECONDS = 600;
+/** Проверка картинки (0.39): не больше 10 проверок за 10 минут с одного адреса (метка «check|», свой счётчик) */
+export const CHECK_LIMIT = 10;
+export const CHECK_WINDOW_SECONDS = 600;
 /** Суточный счётчик нейронов студии живёт в KV дольше суток, потом удаляется сам */
 const STUDIO_COUNTER_TTL_SECONDS = 2 * 24 * 3600;
 const MAX_BODY_CHARS = 2_000;
@@ -68,6 +85,8 @@ export interface PhotoDeps {
   rateAllowed: (request: Request, env: Env, nowMs: number) => Promise<boolean>;
   /** Отдельный лимит запусков студии (0.38): не общий с приёмом фото; true — можно продолжать */
   generateRateAllowed: (request: Request, env: Env, nowMs: number) => Promise<boolean>;
+  /** Отдельный лимит проверок (0.39); true — можно продолжать */
+  checkRateAllowed: (request: Request, env: Env, nowMs: number) => Promise<boolean>;
 }
 
 const MESSAGES: Record<string, string> = {
@@ -94,6 +113,8 @@ const MESSAGES: Record<string, string> = {
   bad_result: "Модель вернула не фото. Попробуйте ещё раз",
   result_too_large: "Модель вернула слишком большой файл. Попробуйте ещё раз",
   model_forbidden: "Запуск запрещён настройками студии",
+  check_unreadable: "Модель ответила так, что ответ не разобрать. Попробуйте проверить ещё раз",
+  check_too_large: "Картинка больше 4 МБ: проверка такой размер не принимает",
   forbidden_origin: "Запрос отклонён: чужой источник",
   bad_content_type: "Запрос отклонён: неверный формат",
   method_not_allowed: "Метод не разрешён",
@@ -109,7 +130,7 @@ function fail(status: number, error: string): Response {
 }
 
 /** Отказ студии (0.38.1): к ответу добавляется reason (только код этапа) и, если есть, числовой код Cloudflare; текста ошибки модели в ответе нет */
-function failStage(status: number, error: string, reason: StudioStage, code: number | null = null): Response {
+function failStage(status: number, error: string, reason: StudioStage | CheckStage, code: number | null = null): Response {
   const body: Record<string, unknown> = { ok: false, error, message: MESSAGES[error] ?? error, reason };
   if (code !== null) body.code = code;
   return json(body, status);
@@ -306,7 +327,8 @@ async function generatePhoto(request: Request, env: Env, url: URL, nowMs: number
   if (!checkStudioRun(STUDIO_MODEL, STUDIO_NEURONS_ESTIMATE)) return fail(500, "model_forbidden");
 
   const presets = normalizePresetIds(body.presets);
-  const prompt = buildStudioPrompt(presets, body.note);
+  // Цепочка (0.39): строки исправления по проваленным вопросам прошлой попытки; промпт целиком собирает сервер, чужого текста в нём нет
+  const prompt = nextAttemptPrompt(buildStudioPrompt(presets, body.note), normalizeCheckIds(body.fixIds));
   const note = cleanStudioNote(body.note);
   let inputBytes = 0;
   let neurons = 0;
@@ -408,6 +430,154 @@ async function generatePhoto(request: Request, env: Env, url: URL, nowMs: number
   // Без почты и без текста строки автора
   console.log(JSON.stringify({ event: "photo_generate", ok: true, productId, presets, neurons: STUDIO_NEURONS_ESTIMATE, size: meta.size, type, ms: Date.now() - started }));
   return json({ ok: true, pendingId, productId, type, size: meta.size, spent, left: Math.max(0, STUDIO_DAILY_CAP - spent) });
+}
+
+// ---------- проверка (0.39) ----------
+
+function bytesToBase64(bytes: Uint8Array): string {
+  let binary = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(binary);
+}
+
+/**
+ * POST /api/staff/photos/check (0.39): {productId, pendingId, presets?: [id]}. Модель зрения сравнивает новую картинку (pending) с текущим фото товара
+ * по вопросам из CHECK_QUESTIONS; вердикт считает код (computeVerdict), а не модель. Сессия, Origin, Content-Type и роль owner уже проверены в handlePhotosApi.
+ * Порядок: тело, товар, pendingId существует и принадлежит этому товару (лимит и бюджет не тратят) -> лимит проверок -> суточный бюджет (общий со студией)
+ * -> привязка AI -> источник -> чтение pending -> размер -> сборка входа -> бюджет списывается -> вызов модели -> форма ответа -> разбор.
+ * Порядок картинок в запросе фиксирован: исходная первой, новая второй. Журнал photo_check / photo_check_fail: без почты, адреса, строки автора,
+ * промпта, содержимого картинок и текста ответа модели.
+ */
+async function checkPhoto(request: Request, env: Env, url: URL, nowMs: number, deps: PhotoDeps): Promise<Response> {
+  const started = Date.now();
+  const body = await readJson(request);
+  if (!body) return fail(400, "bad_json");
+  const productId = body.productId;
+  if (!isProductId(productId)) return fail(400, "unknown_product");
+  const pendingId = body.pendingId;
+  if (typeof pendingId !== "string" || !PENDING_ID_PATTERN.test(pendingId)) return fail(400, "invalid_id");
+
+  const kv = env.PHOTOS_KV;
+  // Метаданные без чтения байтов: поток сразу закрывается
+  const found = await kv.getWithMetadata<PendingMeta>(`pending:${pendingId}`, "stream");
+  await (found.value as ReadableStream | null)?.cancel?.().catch(() => undefined);
+  if (!found.value || !isPendingMeta(found.metadata)) return fail(404, "pending_gone");
+  if (found.metadata.productId !== productId) return fail(400, "product_mismatch");
+
+  const presets = normalizePresetIds(body.presets);
+  if (!(await deps.checkRateAllowed(request, env, nowMs))) return fail(429, "rate_limited");
+
+  const spentBefore = await readStudioSpent(kv, nowMs);
+  if (!studioBudgetAllows(spentBefore, CHECK_NEURONS_ESTIMATE)) return fail(429, "studio_limit");
+  if (!checkCheckRun(CHECK_MODEL, CHECK_NEURONS_ESTIMATE)) return fail(500, "model_forbidden");
+
+  const expected = expectedCheckIds(presets);
+  const prompt = buildCheckPrompt(expected);
+  let inputBytes = 0;
+  let neurons = 0;
+  const logFail = (stage: CheckStage, extra: { error?: unknown; code?: number | null; output?: ModelOutputShape; contentLength?: number } = {}): void => {
+    const entry: Record<string, unknown> = { event: "photo_check_fail", productId, presets, stage, inputBytes, neurons, ms: Date.now() - started };
+    if (extra.error !== undefined) {
+      entry.errorName = safeErrorName(extra.error);
+      const message = extra.error instanceof Error ? extra.error.message : "";
+      entry.message = sanitizeErrorMessage(message, [prompt]);
+    }
+    if (extra.code != null) entry.code = extra.code;
+    if (extra.output) entry.output = extra.output;
+    if (extra.contentLength !== undefined) entry.contentLength = extra.contentLength;
+    console.log(JSON.stringify(entry));
+  };
+
+  if (!env.AI) {
+    logFail("ai_binding");
+    return failStage(503, "model_failed", "ai_binding");
+  }
+
+  let source: Awaited<ReturnType<typeof loadCurrentPhoto>>;
+  try {
+    source = await loadCurrentPhoto(env, url, productId);
+  } catch (error) {
+    logFail("source", { error });
+    return failStage(503, "storage_unavailable", "source");
+  }
+  if (!source) {
+    logFail("source");
+    return failStage(422, "no_source", "source");
+  }
+
+  let fresh: Uint8Array | null = null;
+  try {
+    const read = await kv.get(`pending:${pendingId}`, "arrayBuffer");
+    fresh = read ? new Uint8Array(read) : null;
+  } catch (error) {
+    logFail("pending_read", { error });
+    return failStage(503, "storage_unavailable", "pending_read");
+  }
+  if (!fresh || fresh.byteLength === 0) {
+    logFail("pending_read");
+    return failStage(404, "pending_gone", "pending_read");
+  }
+  const freshType = detectImageType(fresh);
+  if (!freshType) {
+    logFail("pending_read");
+    return failStage(422, "bad_type", "pending_read");
+  }
+  inputBytes = source.bytes.byteLength + fresh.byteLength;
+  if (source.bytes.byteLength > CHECK_MAX_IMAGE_BYTES || fresh.byteLength > CHECK_MAX_IMAGE_BYTES) {
+    logFail("check_input_too_large");
+    return failStage(413, "check_too_large", "check_input_too_large");
+  }
+
+  // Вход собирается ДО списания бюджета: исходная картинка первой, новая второй (в тексте запроса «Image 1» и «Image 2»)
+  let messages: unknown;
+  try {
+    messages = [
+      {
+        role: "user",
+        content: [
+          { type: "image_url", image_url: { url: `data:${source.type};base64,${bytesToBase64(source.bytes)}`, detail: "auto" } },
+          { type: "image_url", image_url: { url: `data:${freshType};base64,${bytesToBase64(fresh)}`, detail: "auto" } },
+          { type: "text", text: prompt },
+        ],
+      },
+    ];
+  } catch (error) {
+    logFail("build_input", { error });
+    return failStage(502, "model_failed", "build_input");
+  }
+
+  const spent = spentBefore + CHECK_NEURONS_ESTIMATE;
+  await kv.put(studioBudgetKey(nowMs), String(spent), { expirationTtl: STUDIO_COUNTER_TTL_SECONDS });
+  neurons = CHECK_NEURONS_ESTIMATE;
+
+  let reply: unknown;
+  try {
+    reply = await env.AI.run(CHECK_MODEL as keyof AiModels, {
+      messages,
+      temperature: CHECK_TEMPERATURE,
+      max_tokens: CHECK_MAX_TOKENS,
+      chat_template_kwargs: { enable_thinking: false },
+    } as never);
+  } catch (error) {
+    const code = extractCfCode(error);
+    logFail("model_call", { error, code });
+    return failStage(502, "model_failed", "model_call", code);
+  }
+  const text = extractReplyText(reply);
+  if (text === null) {
+    logFail("model_output_shape", { output: describeModelOutput(reply) });
+    return failStage(502, "bad_result", "model_output_shape");
+  }
+  const parsed = parseCheckAnswer(text);
+  if (!parsed) {
+    logFail("check_parse", { output: describeModelOutput(reply), contentLength: text.length });
+    return failStage(502, "check_unreadable", "check_parse");
+  }
+
+  const result = computeVerdict(parsed, expected);
+  const yes = result.answers.filter((answer) => answer.ok).length;
+  console.log(JSON.stringify({ event: "photo_check", ok: true, productId, presets, verdict: result.verdict, yes, no: result.answers.length - yes, neurons, ms: Date.now() - started }));
+  return json({ ok: true, verdict: result.verdict, answers: result.answers, spent, left: Math.max(0, STUDIO_DAILY_CAP - spent) });
 }
 
 async function previewPending(env: Env, pendingId: string): Promise<Response> {
@@ -532,11 +702,11 @@ export async function handlePhotosApi(
   const isPost = request.method === "POST";
   const known =
     (parts.length === 3 && request.method === "GET") ||
-    (parts.length === 4 && ["fetch", "upload", "generate", "confirm", "revert", "cancel"].includes(action) && isPost) ||
+    (parts.length === 4 && ["fetch", "upload", "generate", "check", "confirm", "revert", "cancel"].includes(action) && isPost) ||
     (parts.length === 4 && action === "studio" && request.method === "GET") ||
     (parts.length === 5 && action === "pending" && request.method === "GET");
   if (!known) {
-    const exists = parts.length === 3 || (parts.length === 4 && ["fetch", "upload", "generate", "studio", "confirm", "revert", "cancel"].includes(action)) || (parts.length === 5 && action === "pending");
+    const exists = parts.length === 3 || (parts.length === 4 && ["fetch", "upload", "generate", "check", "studio", "confirm", "revert", "cancel"].includes(action)) || (parts.length === 5 && action === "pending");
     return exists ? fail(405, "method_not_allowed") : fail(404, "not_found");
   }
   if (isPost) {
@@ -555,6 +725,7 @@ export async function handlePhotosApi(
     if (action === "fetch") return await receivePhoto(request, env, nowMs, deps);
     if (action === "upload") return await uploadPhoto(request, env, url, nowMs, deps);
     if (action === "generate") return await generatePhoto(request, env, url, nowMs, deps);
+    if (action === "check") return await checkPhoto(request, env, url, nowMs, deps);
     if (action === "studio") return await studioStatus(env, nowMs);
     if (action === "confirm") return await confirmPending(request, env);
     if (action === "revert") return await revertPhoto(request, env);

@@ -5,7 +5,7 @@
  * Все запросы к базе с параметрами. Права у всех активных сотрудников одинаковые; role пока только хранится.
  * В журнал Worker не пишутся почты, контакты, имена, заметки.
  */
-import { handlePhotosApi, PHOTO_LIMIT, PHOTO_WINDOW_SECONDS, STUDIO_LIMIT, STUDIO_WINDOW_SECONDS } from "./photo-intake-api";
+import { CHECK_LIMIT, CHECK_WINDOW_SECONDS, handlePhotosApi, PHOTO_LIMIT, PHOTO_WINDOW_SECONDS, STUDIO_LIMIT, STUDIO_WINDOW_SECONDS } from "./photo-intake-api";
 import { hashIp } from "./request";
 import { readSession, type StaffSession } from "./staff-auth";
 
@@ -275,6 +275,10 @@ const photoRateAllowed = (request: Request, env: Env, nowMs: number): Promise<bo
 const studioRateAllowed = (request: Request, env: Env, nowMs: number): Promise<boolean> =>
   rateByTag(request, env, nowMs, "studio", STUDIO_LIMIT, STUDIO_WINDOW_SECONDS);
 
+/** Проверка картинки (0.39): метка «check|», свой счётчик, CHECK_LIMIT за CHECK_WINDOW_SECONDS */
+const checkRateAllowed = (request: Request, env: Env, nowMs: number): Promise<boolean> =>
+  rateByTag(request, env, nowMs, "check", CHECK_LIMIT, CHECK_WINDOW_SECONDS);
+
 // ---------- маршрутизация ----------
 
 export async function handleStaffApi(request: Request, env: Env, url: URL, deps: StaffDeps): Promise<Response> {
@@ -296,7 +300,7 @@ export async function handleStaffApi(request: Request, env: Env, url: URL, deps:
 
     if (resource === "photos") {
       route = "photos";
-      return done(await handlePhotosApi(request, env, url, member, nowMs, { isOwnSite: deps.isOwnSite, rateAllowed: photoRateAllowed, generateRateAllowed: studioRateAllowed }, parts));
+      return done(await handlePhotosApi(request, env, url, member, nowMs, { isOwnSite: deps.isOwnSite, rateAllowed: photoRateAllowed, generateRateAllowed: studioRateAllowed, checkRateAllowed }, parts));
     }
     if (resource === "me" && parts.length === 3) {
       route = "me";
