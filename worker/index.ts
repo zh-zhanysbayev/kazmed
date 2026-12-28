@@ -22,6 +22,7 @@ import {
 import { getSiteRates } from "./currency";
 import { handleDraftRecalc } from "./draft";
 import { isOwnSite } from "./origin";
+import { handlePublicPhotos } from "./photo-intake-api";
 import { handleStaffRequest } from "./request";
 import { handleStaff } from "./staff-routes";
 import {
@@ -496,6 +497,8 @@ export default {
     if (url.pathname === "/api/contacts") return handleContacts(request, env);
     if (url.pathname === "/api/draft/recalc") return handleDraftRecalc(request, url, { isOwnSite });
     if (url.pathname === "/api/request") return handleStaffRequest(request, env, url, { isOwnSite, waitUntil: (promise) => ctx.waitUntil(promise) });
+    const photo = await handlePublicPhotos(request, env, url);
+    if (photo) return photo;
     const staff = await handleStaff(request, env, url, { isOwnSite });
     if (staff) return staff;
     if (url.pathname.startsWith("/api/")) return json({ error: "Не найдено" }, 404);

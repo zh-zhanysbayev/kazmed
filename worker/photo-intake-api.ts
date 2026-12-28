@@ -1,0 +1,352 @@
+/**
+ * Приём фото из pholab (проход 0.36): API кабинета /api/staff/photos/* (только владелец) и публичные /api/photos, /api/photo/<id>.
+ * Хранилище: KV PHOTOS_KV. Ключи и сроки:
+ *   pending:<32 hex>        байты превью; метаданные {productId, type, size}; живёт 10 минут (expirationTtl 600)
+ *   img:<productId>:<n>     байты версии n; метаданные {type, size}; хранится до 3 последних версий товара
+ *   meta:<productId>        JSON {next, versions[], current}: current = действующая версия, null = виден файл из public/products
+ *   index                   JSON {<productId>: <версия>} для публичного списка /api/photos
+ * KV не атомарен: два владельца, подтверждающих замену одного товара одновременно, могли бы затереть запись друг друга (для одного владельца допустимо).
+ * Ссылка выдачи pholab живёт только в теле запроса и в памяти: в KV, журнал, ответы и сообщения об ошибках не попадает.
+ */
+import {
+  MAX_BYTES,
+  PENDING_ID_PATTERN,
+  EMPTY_META,
+  addVersion,
+  checkShareUrl,
+  detectImageType,
+  isProductId,
+  newPendingId,
+  parseMeta,
+  previousVersion,
+  readLimited,
+  type ImageType,
+  type PhotoMeta,
+} from "./photo-intake";
+import type { StaffSession } from "./staff-auth";
+
+export const OWNER_ROLE = "owner";
+export const PENDING_TTL_SECONDS = 600;
+export const FETCH_TIMEOUT_MS = 10_000;
+/** Не больше 10 приёмов за 10 минут с одного адреса (счётчик rate_events с меткой «photo|») */
+export const PHOTO_LIMIT = 10;
+export const PHOTO_WINDOW_SECONDS = 600;
+const MAX_BODY_CHARS = 2_000;
+
+export interface PhotoDeps {
+  isOwnSite: (request: Request, url: URL) => boolean;
+  /** Лимит частоты приёмов; true — можно продолжать */
+  rateAllowed: (request: Request, env: Env, nowMs: number) => Promise<boolean>;
+}
+
+const MESSAGES: Record<string, string> = {
+  owner_only: "Менять фото может только владелец",
+  bad_json: "Запрос не распознан",
+  bad_link: "Это не ссылка из pholab. Вставьте ссылку, которую pholab показал после «Отдать сайту»",
+  unknown_product: "Выберите товар из каталога",
+  rate_limited: "Слишком много попыток. Подождите несколько минут",
+  link_invalid: "Ссылка недействительна или устарела",
+  fetch_failed: "Не удалось получить фото из pholab. Попробуйте ещё раз",
+  too_large: "Файл больше 5 МБ",
+  bad_type: "Это не фото в формате JPEG, PNG или WebP",
+  pending_gone: "Время превью вышло. Получите фото заново",
+  product_mismatch: "Превью относится к другому товару. Получите фото заново",
+  no_previous: "Предыдущей версии нет",
+  invalid_target: "Неизвестное действие",
+  invalid_id: "Неверный номер превью",
+  storage_unavailable: "Хранилище фото сейчас недоступно",
+  forbidden_origin: "Запрос отклонён: чужой источник",
+  bad_content_type: "Запрос отклонён: неверный формат",
+  method_not_allowed: "Метод не разрешён",
+  not_found: "Не найдено",
+};
+
+function json(body: unknown, status = 200): Response {
+  return Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
+}
+
+function fail(status: number, error: string): Response {
+  return json({ ok: false, error, message: MESSAGES[error] ?? error }, status);
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+async function readJson(request: Request): Promise<Record<string, unknown> | null> {
+  try {
+    const text = await request.text();
+    if (text.length > MAX_BODY_CHARS) return null;
+    const parsed: unknown = JSON.parse(text);
+    return isRecord(parsed) ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+interface PendingMeta {
+  productId: string;
+  type: ImageType;
+  size: number;
+}
+
+function isImageType(value: unknown): value is ImageType {
+  return value === "image/jpeg" || value === "image/png" || value === "image/webp";
+}
+
+function isPendingMeta(value: unknown): value is PendingMeta {
+  return (
+    isRecord(value) && typeof value.productId === "string" && isImageType(value.type) && typeof value.size === "number"
+  );
+}
+
+// ---------- работа с KV ----------
+
+const imgKey = (productId: string, n: number): string => `img:${productId}:${n}`;
+
+async function readIndex(kv: KVNamespace): Promise<Record<string, number>> {
+  const raw = await kv.get("index", "json");
+  const result: Record<string, number> = {};
+  if (isRecord(raw)) {
+    for (const [key, value] of Object.entries(raw)) {
+      if (isProductId(key) && typeof value === "number" && Number.isInteger(value) && value >= 1) result[key] = value;
+    }
+  }
+  return result;
+}
+
+async function readMeta(kv: KVNamespace, productId: string): Promise<PhotoMeta> {
+  return parseMeta(await kv.get(`meta:${productId}`, "json")) ?? { ...EMPTY_META, versions: [] };
+}
+
+// ---------- кабинет ----------
+
+async function receivePhoto(request: Request, env: Env, nowMs: number, deps: PhotoDeps): Promise<Response> {
+  const started = Date.now();
+  const body = await readJson(request);
+  if (!body) return fail(400, "bad_json");
+  const check = checkShareUrl(body.url);
+  if (!check.ok) return fail(400, "bad_link");
+  const productId = body.productId;
+  if (!isProductId(productId)) return fail(400, "unknown_product");
+  if (!(await deps.rateAllowed(request, env, nowMs))) return fail(429, "rate_limited");
+
+  let bytes: Uint8Array;
+  try {
+    // redirect: "manual": 3xx не выполняется; кук и заголовков авторизации нет
+    const response = await fetch(check.url, { redirect: "manual", signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
+    if (response.status !== 200) {
+      await response.body?.cancel().catch(() => undefined);
+      return fail(422, "link_invalid");
+    }
+    const read = await readLimited(response.body, MAX_BYTES);
+    if (!read.ok) return read.reason === "too_large" ? fail(413, "too_large") : fail(502, "fetch_failed");
+    bytes = read.bytes;
+  } catch {
+    // Текст ошибки может содержать адрес: ни в ответ, ни в журнал
+    return fail(502, "fetch_failed");
+  }
+
+  // Тип только по первым байтам, заголовку ответа pholab не верим
+  const type = detectImageType(bytes);
+  if (!type) return fail(415, "bad_type");
+
+  const pendingId = newPendingId();
+  const meta: PendingMeta = { productId, type, size: bytes.byteLength };
+  await env.PHOTOS_KV.put(`pending:${pendingId}`, bytes, { expirationTtl: PENDING_TTL_SECONDS, metadata: meta });
+  console.log(JSON.stringify({ event: "photo_fetch", source: "pholab", productId, size: meta.size, type, ms: Date.now() - started }));
+  return json({ ok: true, pendingId, productId, type, size: meta.size });
+}
+
+async function previewPending(env: Env, pendingId: string): Promise<Response> {
+  if (!PENDING_ID_PATTERN.test(pendingId)) return fail(400, "invalid_id");
+  const found = await env.PHOTOS_KV.getWithMetadata<PendingMeta>(`pending:${pendingId}`, "arrayBuffer");
+  if (!found.value || !isPendingMeta(found.metadata)) return fail(404, "pending_gone");
+  return new Response(found.value, {
+    status: 200,
+    headers: {
+      "Content-Type": found.metadata.type,
+      "X-Content-Type-Options": "nosniff",
+      "Cache-Control": "no-store",
+      "Content-Disposition": "inline",
+    },
+  });
+}
+
+async function confirmPending(request: Request, env: Env): Promise<Response> {
+  const started = Date.now();
+  const body = await readJson(request);
+  if (!body) return fail(400, "bad_json");
+  const { pendingId, productId } = body;
+  if (typeof pendingId !== "string" || !PENDING_ID_PATTERN.test(pendingId)) return fail(400, "invalid_id");
+  if (!isProductId(productId)) return fail(400, "unknown_product");
+
+  const kv = env.PHOTOS_KV;
+  const pending = await kv.getWithMetadata<PendingMeta>(`pending:${pendingId}`, "arrayBuffer");
+  if (!pending.value || !isPendingMeta(pending.metadata)) return fail(404, "pending_gone");
+  // Подтверждать можно только тот товар, для которого получено превью
+  if (pending.metadata.productId !== productId) return fail(400, "product_mismatch");
+  const { type, size } = pending.metadata;
+
+  const added = addVersion(await readMeta(kv, productId));
+  await kv.put(imgKey(productId, added.n), pending.value, { metadata: { type, size } });
+  await kv.put(`meta:${productId}`, JSON.stringify(added.meta));
+  const index = await readIndex(kv);
+  index[productId] = added.n;
+  await kv.put("index", JSON.stringify(index));
+  await kv.delete(`pending:${pendingId}`);
+  for (const old of added.dropped) await kv.delete(imgKey(productId, old));
+
+  console.log(JSON.stringify({ event: "photo_replace", productId, size, type, ms: Date.now() - started }));
+  return json({ ok: true, productId, version: added.n });
+}
+
+async function revertPhoto(request: Request, env: Env): Promise<Response> {
+  const body = await readJson(request);
+  if (!body) return fail(400, "bad_json");
+  const { productId } = body;
+  const target = body.to ?? "previous";
+  if (!isProductId(productId)) return fail(400, "unknown_product");
+  if (target !== "previous" && target !== "original") return fail(400, "invalid_target");
+
+  const kv = env.PHOTOS_KV;
+  const meta = await readMeta(kv, productId);
+  const index = await readIndex(kv);
+
+  if (target === "previous") {
+    const previous = previousVersion(meta);
+    if (previous === null) return fail(409, "no_previous");
+    await kv.put(`meta:${productId}`, JSON.stringify({ ...meta, current: previous }));
+    index[productId] = previous;
+    await kv.put("index", JSON.stringify(index));
+    console.log(JSON.stringify({ event: "photo_revert", productId, to: "previous" }));
+    return json({ ok: true, productId, version: previous });
+  }
+
+  // «Исходное»: замена убирается совсем (снова виден файл из public/products), сохранённые версии удаляются
+  delete index[productId];
+  await kv.put("index", JSON.stringify(index));
+  await kv.delete(`meta:${productId}`);
+  for (const n of meta.versions) await kv.delete(imgKey(productId, n));
+  console.log(JSON.stringify({ event: "photo_revert", productId, to: "original" }));
+  return json({ ok: true, productId, version: null });
+}
+
+async function cancelPending(request: Request, env: Env): Promise<Response> {
+  const body = await readJson(request);
+  if (!body) return fail(400, "bad_json");
+  const { pendingId } = body;
+  if (typeof pendingId !== "string" || !PENDING_ID_PATTERN.test(pendingId)) return fail(400, "invalid_id");
+  await env.PHOTOS_KV.delete(`pending:${pendingId}`);
+  return json({ ok: true });
+}
+
+/** Список товаров с заменой для кабинета */
+async function listReplaced(env: Env): Promise<Response> {
+  const kv = env.PHOTOS_KV;
+  const index = await readIndex(kv);
+  const photos = await Promise.all(
+    Object.keys(index).map(async (productId) => {
+      const meta = await readMeta(kv, productId);
+      return { productId, version: index[productId], versions: meta.versions.length, canPrevious: previousVersion(meta) !== null };
+    }),
+  );
+  return json({ ok: true, photos });
+}
+
+/**
+ * Маршруты /api/staff/photos/*. Сессию (401) уже проверил handleStaffApi. Здесь: Origin и JSON для POST, роль owner, затем действие.
+ * parts: ["api", "staff", "photos", действие, id].
+ */
+export async function handlePhotosApi(
+  request: Request,
+  env: Env,
+  url: URL,
+  member: StaffSession,
+  nowMs: number,
+  deps: PhotoDeps,
+  parts: string[],
+): Promise<Response> {
+  const action = parts[3];
+  const isPost = request.method === "POST";
+  const known =
+    (parts.length === 3 && request.method === "GET") ||
+    (parts.length === 4 && ["fetch", "confirm", "revert", "cancel"].includes(action) && isPost) ||
+    (parts.length === 5 && action === "pending" && request.method === "GET");
+  if (!known) {
+    const exists = parts.length === 3 || (parts.length === 4 && ["fetch", "confirm", "revert", "cancel"].includes(action)) || (parts.length === 5 && action === "pending");
+    return exists ? fail(405, "method_not_allowed") : fail(404, "not_found");
+  }
+  if (isPost) {
+    if (!deps.isOwnSite(request, url)) return fail(403, "forbidden_origin");
+    if (!(request.headers.get("Content-Type") ?? "").toLowerCase().startsWith("application/json")) return fail(403, "bad_content_type");
+  }
+  // Строгое сравнение: «Owner», «OWNER», «manager» и пустая роль не проходят
+  if (member.role !== OWNER_ROLE) return fail(403, "owner_only");
+  if (!env.PHOTOS_KV) return fail(503, "storage_unavailable");
+
+  try {
+    if (parts.length === 3) return await listReplaced(env);
+    if (action === "fetch") return await receivePhoto(request, env, nowMs, deps);
+    if (action === "confirm") return await confirmPending(request, env);
+    if (action === "revert") return await revertPhoto(request, env);
+    if (action === "cancel") return await cancelPending(request, env);
+    return await previewPending(env, parts[4]);
+  } catch (error) {
+    console.log(JSON.stringify({ event: "photo_api", action, status: 503, errorType: error instanceof Error ? error.name.slice(0, 40) : typeof error }));
+    return fail(503, "storage_unavailable");
+  }
+}
+
+// ---------- публичная часть ----------
+
+const PUBLIC_LIST_CACHE = "public, max-age=60";
+const PHOTO_IMMUTABLE = "public, max-age=31536000, immutable";
+const PHOTO_SHORT = "public, max-age=60";
+
+function notFound(): Response {
+  return Response.json({ error: "Не найдено" }, { status: 404, headers: { "Cache-Control": "no-store" } });
+}
+
+/**
+ * GET /api/photos → {"<productId>": <версия>}; при любой ошибке KV {} и 200 (каталог не должен ломаться).
+ * GET /api/photo/<productId>?v=<n> → байты действующей версии. Без входа; кроме версий и байтов фото ничего не отдают.
+ * Возвращает null, если адрес не относится к фото.
+ */
+export async function handlePublicPhotos(request: Request, env: Env, url: URL): Promise<Response | null> {
+  const path = url.pathname;
+  const isList = path === "/api/photos";
+  const isOne = path.startsWith("/api/photo/");
+  if (!isList && !isOne) return null;
+  if (request.method !== "GET" && request.method !== "HEAD") {
+    return Response.json({ error: "Метод не разрешён" }, { status: 405, headers: { Allow: "GET, HEAD", "Cache-Control": "no-store" } });
+  }
+
+  if (isList) {
+    let index: Record<string, number> = {};
+    try {
+      if (env.PHOTOS_KV) index = await readIndex(env.PHOTOS_KV);
+    } catch {
+      index = {};
+    }
+    return Response.json(index, { status: 200, headers: { "Cache-Control": PUBLIC_LIST_CACHE } });
+  }
+
+  const productId = path.slice("/api/photo/".length);
+  if (!isProductId(productId) || !env.PHOTOS_KV) return notFound();
+  try {
+    const meta = await readMeta(env.PHOTOS_KV, productId);
+    if (meta.current === null) return notFound();
+    const found = await env.PHOTOS_KV.getWithMetadata<{ type?: unknown }>(imgKey(productId, meta.current), "arrayBuffer");
+    if (!found.value) return notFound();
+    const type = isImageType(found.metadata?.type) ? found.metadata.type : "application/octet-stream";
+    // Адрес с текущим номером версии не меняется никогда, поэтому его можно кэшировать надолго; остальное — ненадолго
+    const cache = url.searchParams.get("v") === String(meta.current) ? PHOTO_IMMUTABLE : PHOTO_SHORT;
+    return new Response(found.value, {
+      status: 200,
+      headers: { "Content-Type": type, "X-Content-Type-Options": "nosniff", "Cache-Control": cache },
+    });
+  } catch {
+    return Response.json({ error: "Фото сейчас недоступно" }, { status: 503, headers: { "Cache-Control": "no-store" } });
+  }
+}

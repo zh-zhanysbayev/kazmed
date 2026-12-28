@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { LogIn, LogOut } from "lucide-react";
 import { Logo } from "@/components/Logo";
+import { PhotoManager } from "@/components/staff/PhotoManager";
 import { RequestCardView } from "@/components/staff/RequestCardView";
 import { RequestList } from "@/components/staff/RequestList";
 import { Button } from "@/components/ui/button";
@@ -8,6 +9,7 @@ import { staffApi, type StaffMe } from "@/lib/staff-api";
 import { staffText as T } from "@/lib/staff-texts";
 
 type Auth = "loading" | "out" | "in";
+type Section = "requests" | "photos";
 
 /** Страница не должна индексироваться: meta robots (его же ставит Worker в HTML) и заголовок страницы */
 function useNoindex() {
@@ -38,6 +40,7 @@ export function Staff() {
   const [me, setMe] = useState<StaffMe | null>(null);
   const [message, setMessage] = useState("");
   const [openId, setOpenId] = useState<string | null>(null);
+  const [section, setSection] = useState<Section>("requests");
   const listHeading = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
@@ -59,6 +62,7 @@ export function Staff() {
   const onExpired = useCallback(() => {
     setMe(null);
     setOpenId(null);
+    setSection("requests");
     setAuth("out");
     setMessage(T.sessionExpired);
   }, []);
@@ -68,6 +72,7 @@ export function Staff() {
     if (!result.ok) return setMessage(T.logoutFailed);
     setMe(null);
     setOpenId(null);
+    setSection("requests");
     setMessage("");
     setAuth("out");
   }
@@ -124,10 +129,24 @@ export function Staff() {
           </section>
         )}
 
-        {auth === "in" && openId === null && (
+        {/* Раздел «Фото товаров» есть только у владельца; сервер проверяет роль сам */}
+        {auth === "in" && me?.role === "owner" && (
+          <nav aria-label={T.sectionsNav} className="mb-5 flex flex-wrap gap-3">
+            <Button variant={section === "requests" ? "default" : "outline"} aria-pressed={section === "requests"} onClick={() => setSection("requests")}>
+              {T.sectionRequests}
+            </Button>
+            <Button variant={section === "photos" ? "default" : "outline"} aria-pressed={section === "photos"} onClick={() => setSection("photos")}>
+              {T.sectionPhotos}
+            </Button>
+          </nav>
+        )}
+
+        {auth === "in" && section === "photos" && me?.role === "owner" && <PhotoManager onExpired={onExpired} onMessage={setMessage} />}
+
+        {auth === "in" && section === "requests" && openId === null && (
           <RequestList onOpen={setOpenId} onExpired={onExpired} onMessage={setMessage} headingRef={listHeading} />
         )}
-        {auth === "in" && openId !== null && (
+        {auth === "in" && section === "requests" && openId !== null && (
           <RequestCardView publicId={openId} onBack={backToList} onExpired={onExpired} onMessage={setMessage} />
         )}
       </main>

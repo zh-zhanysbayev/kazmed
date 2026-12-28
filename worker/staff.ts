@@ -5,6 +5,8 @@
  * Все запросы к базе с параметрами. Права у всех активных сотрудников одинаковые; role пока только хранится.
  * В журнал Worker не пишутся почты, контакты, имена, заметки.
  */
+import { handlePhotosApi, PHOTO_LIMIT, PHOTO_WINDOW_SECONDS } from "./photo-intake-api";
+import { hashIp } from "./request";
 import { readSession, type StaffSession } from "./staff-auth";
 
 export const PAGE_SIZE = 50;
@@ -246,6 +248,25 @@ async function addNote(request: Request, env: Env, publicId: string, member: Sta
   return json({ ok: true });
 }
 
+// ---------- лимит частоты приёмов фото ----------
+
+/** Не более PHOTO_LIMIT приёмов фото за PHOTO_WINDOW_SECONDS с одного хеша IP; метка «photo|» отделяет их от лимитов входа и формы запроса */
+async function photoRateAllowed(request: Request, env: Env, nowMs: number): Promise<boolean> {
+  const db = env.CLOUDFLARE_DB;
+  const ipHash = await hashIp(`photo|${request.headers.get("CF-Connecting-IP") ?? "unknown"}`, env.IP_SALT);
+  const windowStart = new Date(nowMs - PHOTO_WINDOW_SECONDS * 1000).toISOString();
+  const count = await db
+    .prepare("SELECT COUNT(*) AS n FROM rate_events WHERE ip_hash = ?1 AND at > ?2")
+    .bind(ipHash, windowStart)
+    .first<{ n: number }>();
+  if ((count?.n ?? 0) >= PHOTO_LIMIT) return false;
+  await db.batch([
+    db.prepare("INSERT INTO rate_events (ip_hash, at) VALUES (?1, ?2)").bind(ipHash, new Date(nowMs).toISOString()),
+    db.prepare("DELETE FROM rate_events WHERE at < ?1").bind(new Date(nowMs - 2 * 24 * 3600 * 1000).toISOString()),
+  ]);
+  return true;
+}
+
 // ---------- маршрутизация ----------
 
 export async function handleStaffApi(request: Request, env: Env, url: URL, deps: StaffDeps): Promise<Response> {
@@ -265,6 +286,10 @@ export async function handleStaffApi(request: Request, env: Env, url: URL, deps:
     const parts = url.pathname.split("/").filter(Boolean); // api, staff, ...
     const [, , resource, publicId, action] = parts;
 
+    if (resource === "photos") {
+      route = "photos";
+      return done(await handlePhotosApi(request, env, url, member, nowMs, { isOwnSite: deps.isOwnSite, rateAllowed: photoRateAllowed }, parts));
+    }
     if (resource === "me" && parts.length === 3) {
       route = "me";
       if (request.method !== "GET") return done(fail(405, "method_not_allowed"));

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Card } from "@/components/ui/card";
 import { useI18n } from "@/i18n";
 import type { Product } from "@/data/products";
+import { useProductImage } from "@/lib/product-photos";
 import { cn } from "@/lib/utils";
 import { ProductImage } from "./ProductImage";
 
@@ -9,8 +10,9 @@ import { ProductImage } from "./ProductImage";
 export function ProductGallery({ product }: { product: Product }) {
   const { t, l } = useI18n();
   const [index, setIndex] = useState(0);
-  const photos = product.image === null ? [] : [product.image, ...(product.images ?? [])];
-  const current = photos[index] ?? product.image;
+  const mainImage = useProductImage(product);
+  const photos = mainImage === null ? [] : [mainImage, ...(product.images ?? [])];
+  const current = photos[index] ?? mainImage;
 
   return (
     <div className="space-y-3">

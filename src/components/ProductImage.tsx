@@ -1,6 +1,7 @@
 import { useI18n } from "@/i18n";
 import type { Product } from "@/data/products";
 import { getCategoryStyle } from "@/lib/category-style";
+import { useProductImage } from "@/lib/product-photos";
 import { cn } from "@/lib/utils";
 
 export function ProductImage({
@@ -14,7 +15,8 @@ export function ProductImage({
   src?: string | null;
 }) {
   const { t, l } = useI18n();
-  if (product.image === null) {
+  const mainImage = useProductImage(product);
+  if (mainImage === null) {
     const style = getCategoryStyle(product.categoryId);
     const Icon = style.icon;
     return (
@@ -37,7 +39,7 @@ export function ProductImage({
   }
   return (
     <img
-      src={src ?? product.image}
+      src={src ?? mainImage}
       alt={l(product.name)}
       width={1200}
       height={900}

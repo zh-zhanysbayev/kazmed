@@ -2,19 +2,29 @@ import { Link } from "react-router";
 import { Card } from "@/components/ui/card";
 import { useI18n } from "@/i18n";
 import { getProduct } from "@/data/products";
-import { photoCredits } from "@/data/photo-credits";
+import { photoCredits, type PhotoCredit } from "@/data/photo-credits";
+import { usePhotoVersions } from "@/lib/product-photos";
 
 const linkClass = "rounded-lg font-medium text-primary underline underline-offset-4";
 
 export function Credits() {
   const { t, l } = useI18n();
+  const replaced = usePhotoVersions();
+  // У товара с заменой фото (проход 0.36) показывается то же, что у generated: true, а не Wikimedia: чужому автору нельзя приписать сгенерированную картинку.
+  // Заменённые товары, которых нет в photoCredits, добавляются в конец.
+  const credits: PhotoCredit[] = [
+    ...photoCredits.map((credit): PhotoCredit => (replaced[credit.productId] !== undefined ? { productId: credit.productId, generated: true } : credit)),
+    ...Object.keys(replaced)
+      .filter((id) => !photoCredits.some((credit) => credit.productId === id))
+      .map((productId): PhotoCredit => ({ productId, generated: true })),
+  ];
 
   return (
     <div className="space-y-6">
       <h1 className="text-3xl">{t("credits.title")}</h1>
       <p className="max-w-3xl text-muted-foreground">{t("credits.note")}</p>
       <ul className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
-        {photoCredits.map((credit) => {
+        {credits.map((credit) => {
           const product = getProduct(credit.productId);
           if (!product) return null;
           return (

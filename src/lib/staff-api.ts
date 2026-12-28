@@ -54,6 +54,21 @@ export interface RequestCard {
 
 export type ApiResult<T> = { ok: true; data: T } | { ok: false; status: number; error: string };
 
+/** Приём фото из pholab (проход 0.36): ответы /api/staff/photos/* */
+export interface PhotoPending {
+  pendingId: string;
+  productId: string;
+  type: string;
+  size: number;
+}
+
+export interface ReplacedPhoto {
+  productId: string;
+  version: number;
+  versions: number;
+  canPrevious: boolean;
+}
+
 async function call<T>(path: string, init?: RequestInit): Promise<ApiResult<T>> {
   try {
     const response = await fetch(path, { credentials: "same-origin", ...init });
@@ -80,6 +95,12 @@ export const staffApi = {
     post<{ status: StaffStatus }>(`/api/staff/requests/${encodeURIComponent(publicId)}/status`, { status }),
   addNote: (publicId: string, note: string) => post<object>(`/api/staff/requests/${encodeURIComponent(publicId)}/note`, { note }),
   logout: () => post<object>("/api/staff/auth/logout", {}),
+  photosList: () => call<{ photos: ReplacedPhoto[] }>("/api/staff/photos"),
+  photoFetch: (url: string, productId: string) => post<PhotoPending>("/api/staff/photos/fetch", { url, productId }),
+  photoConfirm: (pendingId: string, productId: string) =>
+    post<{ productId: string; version: number }>("/api/staff/photos/confirm", { pendingId, productId }),
+  photoCancel: (pendingId: string) => post<object>("/api/staff/photos/cancel", { pendingId }),
+  photoRevert: (productId: string, to: "previous" | "original") => post<object>("/api/staff/photos/revert", { productId, to }),
 };
 
 const money = new Intl.NumberFormat("ru-RU");
