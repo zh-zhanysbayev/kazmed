@@ -18,7 +18,8 @@ export type CategoryId =
   | "sterilization"
   | "cardiology"
   | "orthopedics"
-  | "ent-ophthalmology"
+  | "ent"
+  | "ophthalmology"
   | "dentistry"
   | "pediatrics"
   | "ppe"
@@ -245,16 +246,29 @@ export const categories: Category[] = [
     },
   },
   {
-    id: "ent-ophthalmology",
+    id: "ent",
     name: {
-      ru: "Офтальмология и ЛОР",
-      kk: "Офтальмология және ЛОР",
-      en: "Ophthalmology and ENT",
+      ru: "ЛОР",
+      kk: "ЛОР",
+      en: "ENT",
     },
     description: {
       ru: "Отоскопы, рефлекторы, наборы для промывания уха.",
       kk: "Отоскоптар, рефлекторлар, құлақты шаюға арналған жиынтықтар.",
       en: "Otoscopes, head mirrors, ear irrigation sets.",
+    },
+  },
+  {
+    id: "ophthalmology",
+    name: {
+      ru: "Офтальмология",
+      kk: "Офтальмология",
+      en: "Ophthalmology",
+    },
+    description: {
+      ru: "Офтальмоскопы, лампы и насадки к ним.",
+      kk: "Офтальмоскоптар, шамдар және оларға арналған саптамалар.",
+      en: "Ophthalmoscopes, lamps and attachments.",
     },
   },
   {
@@ -363,7 +377,7 @@ const baseProducts: Product[] = [
       kk: "Нитрилді қарау қолғаптары",
       en: "Nitrile examination gloves",
     },
-    categoryId: "consumables",
+    categoryId: "ppe",
     firmId: "med-protect",
     price: 3800,
     description: {
@@ -380,7 +394,7 @@ const baseProducts: Product[] = [
       kk: "Автоматты тонометр",
       en: "Automatic blood pressure monitor",
     },
-    categoryId: "diagnostics",
+    categoryId: "cardiology",
     firmId: "biopulse",
     price: 18900,
     description: {
@@ -550,7 +564,7 @@ const baseProducts: Product[] = [
       kk: "Үш қабатты медициналық маска",
       en: "3-ply medical mask",
     },
-    categoryId: "consumables",
+    categoryId: "ppe",
     firmId: "med-protect",
     price: 1200,
     description: {
@@ -669,7 +683,7 @@ const baseProducts: Product[] = [
       kk: "Портативті ЭКГ аппараты",
       en: "Portable ECG device",
     },
-    categoryId: "diagnostics",
+    categoryId: "cardiology",
     firmId: "biopulse",
     price: 345000,
     description: {
@@ -686,7 +700,7 @@ const baseProducts: Product[] = [
       kk: "Үйге арналған ЭКГ-монитор",
       en: "Home ECG monitor",
     },
-    categoryId: "diagnostics",
+    categoryId: "cardiology",
     firmId: "biopulse",
     price: 390000,
     description: {
@@ -737,7 +751,7 @@ const baseProducts: Product[] = [
       kk: "Офтальмоскоп",
       en: "Ophthalmoscope",
     },
-    categoryId: "diagnostics",
+    categoryId: "ophthalmology",
     firmId: "instant-view",
     price: 96000,
     description: {
@@ -771,7 +785,7 @@ const baseProducts: Product[] = [
       kk: "Үстел үсті автоклавы",
       en: "Benchtop autoclave",
     },
-    categoryId: "laboratory",
+    categoryId: "sterilization",
     firmId: "med-protect",
     price: 1250000,
     description: {
@@ -890,7 +904,7 @@ const baseProducts: Product[] = [
       kk: "Дентальды рентген аппараты",
       en: "Dental X-ray unit",
     },
-    categoryId: "imaging",
+    categoryId: "dentistry",
     firmId: "energoluch",
     price: 2900000,
     description: {
@@ -907,7 +921,7 @@ const baseProducts: Product[] = [
       kk: "Балдақтар",
       en: "Crutches",
     },
-    categoryId: "rehab",
+    categoryId: "orthopedics",
     firmId: "orthostable",
     price: 9800,
     description: {
@@ -924,7 +938,7 @@ const baseProducts: Product[] = [
       kk: "Жүргіш тірек",
       en: "Walking frame",
     },
-    categoryId: "rehab",
+    categoryId: "orthopedics",
     firmId: "orthostable",
     price: 21000,
     description: {
@@ -942,7 +956,7 @@ const baseProducts: Product[] = [
       kk: "Ойылуға қарсы матрас",
       en: "Anti-decubitus mattress",
     },
-    categoryId: "rehab",
+    categoryId: "patient-care",
     firmId: "orthostable",
     price: 38000,
     description: {
@@ -959,7 +973,7 @@ const baseProducts: Product[] = [
       kk: "Функционалдық төсек",
       en: "Adjustable hospital bed",
     },
-    categoryId: "rehab",
+    categoryId: "patient-care",
     firmId: "orthostable",
     price: 285000,
     description: {
@@ -1150,7 +1164,7 @@ const baseProducts: Product[] = [
       kk: "Сым шина",
       en: "Wire splint",
     },
-    categoryId: "first-aid",
+    categoryId: "orthopedics",
     firmId: "rescuex",
     priceApprox: true,
     price: 2400,
@@ -1168,7 +1182,7 @@ const baseProducts: Product[] = [
       kk: "Rescuex Roll шинасы",
       en: "Rescuex Roll splint",
     },
-    categoryId: "first-aid",
+    categoryId: "orthopedics",
     firmId: "rescuex",
     price: 8900,
     description: {
@@ -1203,7 +1217,7 @@ const baseProducts: Product[] = [
       kk: "Портативті дефибриллятор",
       en: "Portable defibrillator",
     },
-    categoryId: "first-aid",
+    categoryId: "anesthesiology",
     firmId: "rescuex",
     price: 1450000,
     description: {
@@ -1305,7 +1319,7 @@ const baseProducts: Product[] = [
       kk: "Қан құюға арналған жиынтық",
       en: "Blood transfusion set",
     },
-    categoryId: "surgery",
+    categoryId: "consumables",
     firmId: "hemolab",
     price: 29000,
     description: {
@@ -1322,7 +1336,7 @@ const baseProducts: Product[] = [
       kk: "Сутегі асқын тотығы 3% (ерітінді)",
       en: "Hydrogen peroxide 3% (solution)",
     },
-    categoryId: "solutions",
+    categoryId: "sterilization",
     firmId: "aquamed",
     price: 450,
     description: {
@@ -1339,7 +1353,7 @@ const baseProducts: Product[] = [
       kk: "Сутегі асқын тотығы (сұйылтуға арналған концентрат)",
       en: "Hydrogen peroxide (concentrate for dilution)",
     },
-    categoryId: "solutions",
+    categoryId: "sterilization",
     firmId: "aquamed",
     price: 17000,
     description: {

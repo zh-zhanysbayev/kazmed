@@ -65,7 +65,7 @@ export const newProducts: Product[] = [
   {
     id: "respirator-ffp2",
     name: { ru: "Респиратор FFP2", kk: "FFP2 респираторы", en: "FFP2 respirator" },
-    categoryId: "consumables",
+    categoryId: "ppe",
     firmId: "med-protect",
     price: 6000,
     description: {
@@ -79,7 +79,7 @@ export const newProducts: Product[] = [
   {
     id: "shoe-covers",
     name: { ru: "Бахилы одноразовые", kk: "Бір реттік бахилалар", en: "Disposable shoe covers" },
-    categoryId: "consumables",
+    categoryId: "ppe",
     firmId: "med-protect",
     price: 1800,
     description: {
@@ -149,7 +149,7 @@ export const newProducts: Product[] = [
   {
     id: "ecg-electrodes",
     name: { ru: "Электроды одноразовые для ЭКГ", kk: "ЭКГ-ға арналған бір реттік электродтар", en: "Disposable ECG electrodes" },
-    categoryId: "diagnostics",
+    categoryId: "cardiology",
     firmId: "biopulse",
     price: 3200,
     description: {
@@ -163,7 +163,7 @@ export const newProducts: Product[] = [
   {
     id: "ecg-gel",
     name: { ru: "Гель электродный 250 мл", kk: "Электродты гель 250 мл", en: "Electrode gel 250 ml" },
-    categoryId: "diagnostics",
+    categoryId: "cardiology",
     firmId: "biopulse",
     price: 600,
     description: {
@@ -177,7 +177,7 @@ export const newProducts: Product[] = [
   {
     id: "ecg-paper",
     name: { ru: "Бумага для ЭКГ (рулон)", kk: "ЭКГ қағазы (орам)", en: "ECG paper (roll)" },
-    categoryId: "diagnostics",
+    categoryId: "cardiology",
     firmId: "biopulse",
     price: 700,
     description: {
@@ -205,7 +205,7 @@ export const newProducts: Product[] = [
   {
     id: "tonometer-cuff",
     name: { ru: "Манжета для тонометра (запасная)", kk: "Тонометрге арналған манжета (қосымша)", en: "Blood pressure monitor cuff (spare)" },
-    categoryId: "diagnostics",
+    categoryId: "cardiology",
     firmId: "biopulse",
     price: 2800,
     description: {
@@ -219,7 +219,7 @@ export const newProducts: Product[] = [
   {
     id: "ophthalmoscope-kit",
     name: { ru: "Лампа и насадки для офтальмоскопа и отоскопа", kk: "Офтальмоскоп пен отоскопқа арналған шам және саптамалар", en: "Lamp and attachments for ophthalmoscope and otoscope" },
-    categoryId: "diagnostics",
+    categoryId: "ophthalmology",
     firmId: "instant-view",
     price: 18000,
     description: {
@@ -345,7 +345,7 @@ export const newProducts: Product[] = [
   {
     id: "sterilization-indicators",
     name: { ru: "Индикаторы стерильности (полоски)", kk: "Стерильдік индикаторлары (жолақтар)", en: "Sterility indicators (strips)" },
-    categoryId: "laboratory",
+    categoryId: "sterilization",
     firmId: "med-protect",
     price: 7800,
     description: {
@@ -373,7 +373,7 @@ export const newProducts: Product[] = [
   {
     id: "sterilization-pouches",
     name: { ru: "Пакеты для стерилизации", kk: "Зарарсыздандыруға арналған пакеттер", en: "Sterilization pouches" },
-    categoryId: "laboratory",
+    categoryId: "sterilization",
     firmId: "med-protect",
     price: 6500,
     description: {
@@ -653,7 +653,7 @@ export const newProducts: Product[] = [
   {
     id: "crutch-tips",
     name: { ru: "Резиновые насадки для костылей и ходунков (пара)", kk: "Балдақтар мен жүргіздіргіштерге арналған резеңке ұштықтар (жұп)", en: "Rubber tips for crutches and walkers (pair)" },
-    categoryId: "rehab",
+    categoryId: "orthopedics",
     firmId: "orthostable",
     price: 450,
     description: {
@@ -667,7 +667,7 @@ export const newProducts: Product[] = [
   {
     id: "pillow-antidecubitus",
     name: { ru: "Подушка противопролежневая", kk: "Жатыр жараға қарсы жастық", en: "Anti-decubitus cushion" },
-    categoryId: "rehab",
+    categoryId: "patient-care",
     firmId: "orthostable",
     price: 14500,
     description: {
@@ -695,7 +695,7 @@ export const newProducts: Product[] = [
   {
     id: "defib-electrodes",
     name: { ru: "Электроды для дефибриллятора (комплект, взрослые)", kk: "Дефибрилляторға арналған электродтар (жиынтық, ересектер)", en: "Defibrillator electrodes (set, adult)" },
-    categoryId: "first-aid",
+    categoryId: "anesthesiology",
     firmId: "rescuex",
     price: 18500,
     description: {
@@ -723,7 +723,7 @@ export const newProducts: Product[] = [
   {
     id: "defib-battery",
     name: { ru: "Аккумулятор для дефибриллятора", kk: "Дефибрилляторға арналған аккумулятор", en: "Defibrillator battery" },
-    categoryId: "first-aid",
+    categoryId: "anesthesiology",
     firmId: "rescuex",
     price: 62000,
     description: {
@@ -751,7 +751,7 @@ export const newProducts: Product[] = [
   {
     id: "cpr-mask",
     name: { ru: "Маска для искусственного дыхания с клапаном", kk: "Қақпақшасы бар жасанды тыныс алдыруға арналған маска", en: "CPR mask with valve" },
-    categoryId: "first-aid",
+    categoryId: "anesthesiology",
     firmId: "rescuex",
     price: 1100,
     description: {
@@ -779,7 +779,7 @@ export const newProducts: Product[] = [
   {
     id: "gloves-surgical-sterile",
     name: { ru: "Перчатки хирургические стерильные", kk: "Стерильді хирургиялық қолғаптар", en: "Sterile surgical gloves" },
-    categoryId: "surgery",
+    categoryId: "ppe",
     firmId: "lu-xen-sterile",
     price: 9800,
     description: {
@@ -793,7 +793,7 @@ export const newProducts: Product[] = [
   {
     id: "surgical-gown-sterile",
     name: { ru: "Халат хирургический стерильный", kk: "Стерильді хирургиялық халат", en: "Sterile surgical gown" },
-    categoryId: "surgery",
+    categoryId: "ppe",
     firmId: "med-protect",
     price: 7200,
     description: {
@@ -821,7 +821,7 @@ export const newProducts: Product[] = [
   {
     id: "antiseptic-skin",
     name: { ru: "Антисептик кожный 1 л", kk: "Теріге арналған антисептик 1 л", en: "Skin antiseptic 1 l" },
-    categoryId: "solutions",
+    categoryId: "sterilization",
     firmId: "aquamed",
     price: 2400,
     description: {
@@ -835,7 +835,7 @@ export const newProducts: Product[] = [
   {
     id: "surface-disinfectant",
     name: { ru: "Дезинфицирующее средство для поверхностей 5 л", kk: "Беттерге арналған дезинфекциялау құралы 5 л", en: "Surface disinfectant 5 l" },
-    categoryId: "solutions",
+    categoryId: "sterilization",
     firmId: "med-protect",
     price: 9500,
     description: {
@@ -849,7 +849,7 @@ export const newProducts: Product[] = [
   {
     id: "hand-gel",
     name: { ru: "Гель антисептический для рук 500 мл", kk: "Қолға арналған антисептикалық гель 500 мл", en: "Antiseptic hand gel 500 ml" },
-    categoryId: "solutions",
+    categoryId: "sterilization",
     firmId: "aquamed",
     price: 1400,
     description: {

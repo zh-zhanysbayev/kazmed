@@ -95,7 +95,7 @@ const MOVED = {
   "sterilization": ["sterilization-box", "instrument-detergent"],
   "cardiology": ["tonometer-wrist", "tonometer-mechanical", "ecg-3ch", "ecg-12ch", "holter-monitor"],
   "orthopedics": ["crutches-elbow", "walker-wheeled"],
-  "ent-ophthalmology": ["otoscope", "head-mirror", "ear-irrigation-set"],
+  "ent": ["otoscope", "head-mirror", "ear-irrigation-set"], // до 0.46 это была общая категория «Офтальмология и ЛОР»
   "dentistry": ["dental-handpiece-turbine", "dental-mirror-probe-set", "dental-filling-material"],
   "pediatrics": ["baby-scale", "baby-height-meter", "pulse-oximeter-pediatric", "nebulizer-pediatric"],
   "ppe": ["surgical-suit", "gown-disposable", "cap-disposable", "goggles-protective", "face-shield", "coverall-protective"],
@@ -106,7 +106,7 @@ const MOVED = {
 };
 
 // Перенос трёх карточек в «Расходные материалы» по смыслу (системы, катетеры, чехлы)
-const TO_CONSUMABLES = ["iv-set", "iv-catheter", "lamp-handle-covers"];
+const TO_CONSUMABLES = ["iv-set", "iv-catheter"]; // lamp-handle-covers с 0.46 снова в surgery
 
 // id → [цена ₸, фирма] до правки 0.44 (голова 902935a)
 const BASELINE = {
@@ -315,7 +315,7 @@ const BASELINE = {
 
 const byId = new Map(products.map((p) => [p.id, p]));
 
-check("категорий 18", categories.length === 18, String(categories.length));
+check("категорий 19 (с 0.46: «Офтальмология и ЛОР» поделена на «ЛОР» и «Офтальмология»; в 0.44 было 18)", categories.length === 19, String(categories.length));
 check("карточек 201", products.length === 201, String(products.length));
 const categoryIds = new Set(categories.map((c) => c.id));
 for (const c of categories) check(`${c.id}: в категории есть карточка`, products.some((p) => p.categoryId === c.id));
@@ -332,7 +332,7 @@ for (const [cat, ids] of Object.entries(MOVED)) {
 }
 check("перенос по таблице: 46 карточек (43 в новые + 3 в first-aid)", moved === 46, String(moved));
 for (const id of TO_CONSUMABLES) check(`${id}: в consumables`, byId.get(id)?.categoryId === "consumables", byId.get(id)?.categoryId);
-check("новые категории: 43 карточки", ["sterilization","cardiology","orthopedics","ent-ophthalmology","dentistry","pediatrics","ppe","patient-care","anesthesiology","veterinary"].reduce((n, c) => n + products.filter((p) => p.categoryId === c).length, 0) === 43);
+check("новые категории: 79 карточек (с 0.46; в 0.44 было 43)", ["sterilization","cardiology","orthopedics","ent","ophthalmology","dentistry","pediatrics","ppe","patient-care","anesthesiology","veterinary"].reduce((n, c) => n + products.filter((p) => p.categoryId === c).length, 0) === 79);
 
 for (const [id, name] of Object.entries(MASTER_NAMES)) check(`${id}: ru-название = мастер`, byId.get(id)?.name.ru === name, byId.get(id)?.name.ru);
 check("ru-названий в мастере 76", Object.keys(MASTER_NAMES).length === 76);
@@ -411,5 +411,5 @@ check("у десяти карточек снята ссылка на старо�
   check("прежних десяти id нет нигде в src/, worker/, scripts/, public/ (кроме списка в этой проверке)", hits.length === 0, hits.slice(0, 5).join("; "));
 }
 
-check("версия в подвале 0.44", [ru, kk, en].every((d) => /0\.4[45]/.test(d["footer.version"])));
+check("версия в подвале 0.44", [ru, kk, en].every((d) => /0\.4[456]/.test(d["footer.version"])));
 finish("check-data-0-44");

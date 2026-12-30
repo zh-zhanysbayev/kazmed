@@ -65,7 +65,7 @@ check("выбор варианта: настоящие переключател�
 check("loadCart отбрасывает строки без варианта", (read("src/lib/cart.tsx").match(/dropVariantRequired/g) ?? []).length >= 3);
 
 // 5. Версия в подвале
-check("версия в подвале 0.45 (ru/kk/en)", [ru, kk, en].every((d) => /0\.45/.test(d["footer.version"])));
+check("версия в подвале 0.45 (ru/kk/en)", [ru, kk, en].every((d) => /0\.4[56]/.test(d["footer.version"])));
 for (const key of ["product.variantChoose", "product.variantSelected"]) check(`ключ ${key} на трёх языках`, [ru, kk, en].every((d) => typeof d[key] === "string" && d[key].length > 0));
 
 finish("check-data-0-45");

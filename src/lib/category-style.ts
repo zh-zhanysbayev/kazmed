@@ -4,6 +4,7 @@ import {
   Bone,
   BriefcaseMedical,
   Droplet,
+  Ear,
   Eye,
   FlaskConical,
   HandHeart,
@@ -131,7 +132,15 @@ export const categoryStyles: Record<CategoryId, CategoryStyle> = {
     gradient: "bg-gradient-to-br from-cat-emerald/30 via-cat-emerald/10 to-transparent",
     hover: `${lift} hover:border-cat-emerald/70 hover:shadow-[0_14px_32px_-10px_color-mix(in_oklab,var(--cat-emerald)_60%,transparent)] dark:hover:shadow-[0_0_34px_-4px_color-mix(in_oklab,var(--cat-emerald)_55%,transparent)]`,
   },
-  "ent-ophthalmology": {
+  ent: {
+    accent: "blue",
+    icon: Ear,
+    text: "text-cat-blue",
+    chip: "chip bg-cat-blue/15 text-cat-blue",
+    gradient: "bg-gradient-to-br from-cat-blue/30 via-cat-blue/10 to-transparent",
+    hover: `${lift} hover:border-cat-blue/70 hover:shadow-[0_14px_32px_-10px_color-mix(in_oklab,var(--cat-blue)_60%,transparent)] dark:hover:shadow-[0_0_34px_-4px_color-mix(in_oklab,var(--cat-blue)_55%,transparent)]`,
+  },
+  ophthalmology: {
     accent: "blue",
     icon: Eye,
     text: "text-cat-blue",

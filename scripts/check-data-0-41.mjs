@@ -113,6 +113,10 @@ check("хэш цен 63 старых сходится", createHash("sha256").upd
 check("порядок: 63 старых идут первыми", JSON.stringify(products.slice(0, 63).map((p) => p.id)) === JSON.stringify(baseIds));
 check("пометка «цена ориентировочная» ровно у четырёх †", JSON.stringify(products.filter((p) => p.priceApprox).map((p) => p.id).sort()) === JSON.stringify([...APPROX].sort()));
 
+// Карточки, сменившие раздел в 0.46 (перераспределение категорий): ожидание «категория как в файле» берётся отсюда
+const MOVED_0_46 = {"sterilization":["autoclave-benchtop","sterilization-indicators","sterilization-pouches","surface-disinfectant","peroxide-3","peroxide-concentrate","antiseptic-skin","hand-gel"],"cardiology":["ecg-portable","ecg-home","ecg-electrodes","ecg-gel","ecg-paper","tonometer-auto","tonometer-cuff"],"orthopedics":["crutches","walker","crutch-tips","splint-wire","splint-rescuex-roll"],"dentistry":["xray-dental"],"ppe":["mask-3layer","respirator-ffp2","shoe-covers","gloves-nitrile","gloves-surgical-sterile","surgical-gown-sterile"],"patient-care":["mattress-antidecubitus","pillow-antidecubitus","bed-functional"],"anesthesiology":["defibrillator-portable","defib-electrodes","defib-battery","cpr-mask"],"surgery":["lamp-handle-covers"],"consumables":["transfusion-set"],"ophthalmology":["ophthalmoscope","ophthalmoscope-kit"],"ent":["otoscope","head-mirror","ear-irrigation-set"]};
+const CAT_0_46 = Object.fromEntries(Object.entries(MOVED_0_46).flatMap(([c, ids]) => ids.map((i) => [i, c])));
+
 // ---------- 62 новые карточки ----------
 check("62 новые карточки с ожидаемыми id", JSON.stringify(products.slice(63, 125).map((p) => p.id)) === JSON.stringify(newIds));
 for (const id of newIds) {
@@ -120,7 +124,7 @@ for (const id of newIds) {
   if (!p) { check(`новый ${id} есть`, false); continue; }
   const [price, minSum, cat, firm, links] = EXPECT[id];
   check(`${id}: цена как в легенде`, p.price === price && Number.isInteger(p.price) && p.price > 0, String(p.price));
-  check(`${id}: категория как в файле`, p.categoryId === cat && categoryIds.has(p.categoryId));
+  check(`${id}: категория как в файле (с учётом переезда 0.46)`, p.categoryId === (CAT_0_46[id] ?? cat) && categoryIds.has(p.categoryId));
   check(`${id}: фирма как в таблице (с 0.43 фирма есть у всех: у бывших «без фирмы» любая существующая)`, (firm === null ? p.firmId !== undefined : p.firmId === firm) && firmIds.has(p.firmId), String(p.firmId));
   check(`${id}: названия ru, kk, en; в en нет кириллицы`, p.name.ru && p.name.kk && p.name.en && !cyr(p.name.en) && p.description.ru && p.description.kk && p.description.en && !cyr(p.description.en));
   check(`${id}: фото нет (заглушка), файлы не придуманы`, p.image === null && p.images === undefined);
