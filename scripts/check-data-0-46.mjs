@@ -78,7 +78,7 @@ const hits = [];
 check("ent-ophthalmology нет в src, worker, scripts, public", hits.length === 0, hits.join(", "));
 
 // 6. Подвал и пересчёт старых проверок
-check("версия в подвале 0.46 (ru/kk/en)", [ru, kk, en].every((d) => /0\.4[67]/.test(d["footer.version"])));
+check("версия в подвале 0.46 (ru/kk/en)", [ru, kk, en].every((d) => /0\.4[678]/.test(d["footer.version"])));
 runOld("check-data-0-40.mjs", 169);
 runOld("check-data-0-41.mjs", 1309);
 runOld("check-data-0-44.mjs", 1033);

@@ -105,7 +105,7 @@ check("набранное количество обычного: 3 → 5 000, 12
 check("увеличенный 300 мл: сразу 1 шт. = 9 400 ₸, количество любое целое", addLine([], "enlarged-syringe", "enlarged-syringe-300ml")[0].quantity === 1 && lineSum("enlarged-syringe", 1, "enlarged-syringe-300ml") === 9400 && normalizeCartQuantity("enlarged-syringe", 3, "enlarged-syringe-300ml") === 3);
 
 // 6. Подвал и пересчёт старых проверок
-check("версия в подвале 0.47 (ru/kk/en)", [ru, kk, en].every((d) => /0\.47/.test(d["footer.version"])));
+check("версия в подвале 0.47 (ru/kk/en)", [ru, kk, en].every((d) => /0\.4[78]/.test(d["footer.version"])));
 runOld("check-data-0-40.mjs", 169);
 runOld("check-data-0-41.mjs", 1309);
 runOld("check-data-0-44.mjs", 1033);

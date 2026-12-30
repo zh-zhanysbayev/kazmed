@@ -5,10 +5,12 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { minimumQuantity, orderRuleLabel, packLabel, questionUnit, unitPriceLine } from "@/data/order-rules";
 import type { Product } from "@/data/products";
+import { defaultVariantId, getFromPrice, getVariant, hasExplicitVariants, hasPriceSpread } from "@/data/variants";
 import { useI18n } from "@/i18n";
 import { useCart } from "@/lib/cart";
 import { canCalculate, MAX_CALC_QUANTITY, parseQuantity } from "@/lib/consult-steps";
 import { useCurrency } from "@/lib/currency";
+import { VariantPicker } from "./VariantPicker";
 
 /** Подписи с длинным текстом переносятся, а не обрезаются */
 const wrapping = "h-auto min-h-8 max-w-full py-1.5 text-left whitespace-normal";
@@ -30,13 +32,21 @@ function CardRow({
   const { add } = useCart();
   const [added, setAdded] = useState(false);
   const [calculating, setCalculating] = useState(false);
-  // Стартовое количество — минимальный отпуск товара (для товаров вне таблицы 1)
-  const [quantity, setQuantity] = useState(String(minimumQuantity(product.id)));
+  // Товар с вариантами (0.48): строка корзины всегда с вариантом, молчаливого default нет; цена «от», как в каталоге
+  const withVariants = hasExplicitVariants(product);
+  const [variantId, setVariantId] = useState(() => defaultVariantId(product));
+  // Стартовое количество — минимальный отпуск товара (для товаров вне таблицы 1; у варианта минимум его правил)
+  const [quantity, setQuantity] = useState(String(minimumQuantity(product.id, withVariants ? variantId : undefined)));
   const [invalid, setInvalid] = useState(false);
   const name = l(product.name);
-  const rule = product.demoOnly ? undefined : orderRuleLabel(product.id, lang);
-  const priceText = unitPriceLine(product.id, lang, price) ?? price(product.price);
-  const pack = packLabel(product.id, lang);
+  const variantLabel = withVariants ? getVariant(product, variantId)?.label?.[lang] : undefined;
+  const rule = product.demoOnly || withVariants ? undefined : orderRuleLabel(product.id, lang);
+  const priceText = withVariants
+    ? hasPriceSpread(product)
+      ? t("product.priceFrom", { price: price(getFromPrice(product)) })
+      : price(getFromPrice(product))
+    : (unitPriceLine(product.id, lang, price) ?? price(product.price));
+  const pack = withVariants ? undefined : packLabel(product.id, lang);
   const inputId = `consult-qty-${product.id}`;
 
   function submit(event: FormEvent) {
@@ -48,7 +58,8 @@ function CardRow({
     }
     setInvalid(false);
     setCalculating(false);
-    onCalculate(t("consult.calcQuestion", { n: count, unit: questionUnit(product.id, lang), name: product.name[lang] }));
+    const calcName = variantLabel ? `${product.name[lang]} (${variantLabel})` : product.name[lang];
+    onCalculate(t("consult.calcQuestion", { n: count, unit: questionUnit(product.id, lang, withVariants ? variantId : undefined), name: calcName }));
   }
 
   return (
@@ -69,6 +80,17 @@ function CardRow({
           {rule}
         </p>
       )}
+      {withVariants && !product.demoOnly && (
+        <VariantPicker
+          product={product}
+          value={variantId}
+          onChange={(next) => {
+            setVariantId(next);
+            setQuantity(String(minimumQuantity(product.id, next)));
+            setAdded(false);
+          }}
+        />
+      )}
       <div className="flex flex-wrap items-center gap-2">
         {!product.demoOnly && (
           <Button
@@ -78,7 +100,8 @@ function CardRow({
             className={wrapping}
             aria-label={t("consult.addToListFor", { name })}
             onClick={() => {
-              add(product.id);
+              if (withVariants) add(product.id, variantId);
+              else add(product.id);
               setAdded(true);
             }}
           >

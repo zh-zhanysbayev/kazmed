@@ -22,7 +22,8 @@ import {
   type QuantityError,
 } from "../src/data/order-rules";
 import { categories, getProduct, products, type CategoryId } from "../src/data/products";
-import { getVariantRules, getVariants, hasExplicitVariants, variantLabels } from "../src/data/variants";
+import { getFirm } from "../src/data/firms";
+import { getFromPrice, getVariantRules, getVariants, hasExplicitVariants, variantLabels } from "../src/data/variants";
 import { DEFAULT_VARIANT_ID } from "../src/data/variant-lookup";
 import { resolveLineVariant } from "../src/data/lines";
 import { formatForeign, formatPrice } from "../src/lib/format";
@@ -99,6 +100,10 @@ const WORKING_HOURS_DESCRIPTION = [
   "если спращивает о погоде, курсе биткоина, сколько метров в килограме, почем лифчик, какое колесо сдуется, елли аптека лежит не в бардачке, а в багажнике - ну это я думаю, такие вопросы очевидны",
 ].join("\n");
 
+/** Описание поля variantId (0.48): у товара с вариантами (поле variants в ответе find_products) оно обязательно */
+const VARIANT_ID_DESCRIPTION =
+  "variant_id варианта из поля variants ответа find_products; обязателен у товара с вариантами (шприцы, увеличенный шприц), у остальных товаров не передавай";
+
 export const toolDefinitions = [
   {
     type: "function",
@@ -106,6 +111,7 @@ export const toolDefinitions = [
       name: "find_products",
       description:
         "Ищет товары в каталоге KazMed по категории, максимальной цене и части названия; возвращает до 8 товаров с id и ценой. " +
+        "У товара с вариантами (поле variants) price — самая низкая цена: называй цену выбранного варианта. " +
         "Вызывай, когда спрашивают, какие товары есть, сколько они стоят, или нужен id товара для расчёта. " +
         "Не вызывай для вопросов не о товарах.",
       parameters: {
@@ -143,11 +149,12 @@ export const toolDefinitions = [
               type: "object",
               properties: {
                 product_id: { type: "string", description: "id товара из find_products" },
+                variantId: { type: "string", description: VARIANT_ID_DESCRIPTION },
                 quantity: {
                   type: "integer",
                   minimum: 1,
                   maximum: MAX_QUANTITY,
-                  description: "Количество в единицах заказа товара: упаковки или штуки (у шприцов, аптечек, наборов — штуки)",
+                  description: "Количество в единицах заказа товара или варианта: упаковки или штуки (у шприцов, аптечек, наборов — штуки)",
                 },
               },
               required: ["product_id", "quantity"],
@@ -216,6 +223,7 @@ export const toolDefinitions = [
               type: "object",
               properties: {
                 id: { type: "string", description: "id товара из find_products" },
+                variantId: { type: "string", description: VARIANT_ID_DESCRIPTION },
                 quantity: {
                   type: "integer",
                   minimum: 1,
@@ -453,12 +461,30 @@ function findProducts(args: unknown, lang: Lang): ToolOutcome {
           id: product.id,
           name: product.name[lang],
           category: product.categoryId,
+          // Фирма (0.48): название из данных; у товара без фирмы поля нет
+          ...(getFirm(product.firmId) ? { firm: getFirm(product.firmId)!.name } : {}),
           price: product.price,
           // Единица продажи, упаковка и правило отпуска для товаров из таблицы: числа и фразу считает код
           // (проходы 6.5б и 6.5г); order_hint уже на языке ответа (lang этого же запроса)
           ...(orderRule ? { order_rule: orderRule } : {}),
           // Варианты (V1): число и подписи без цен; matched_variant — вариант, названный в запросе. У товаров без вариантов полей нет
-          ...(withVariants ? { variant_count: getVariants(product).length, variant_labels: variantLabels(product, lang) } : {}),
+          ...(withVariants
+            ? {
+                variant_count: getVariants(product).length,
+                variant_labels: variantLabels(product, lang),
+                // 0.48: подпись, цена и правило отпуска каждого варианта; price товара — «от» (самая низкая цена среди вариантов)
+                price_from: getFromPrice(product),
+                variants: getVariants(product).map((variant) => {
+                  const rule = orderRuleData(product.id, lang, variant.variantId);
+                  return {
+                    variant_id: variant.variantId,
+                    label: variant.label?.[lang],
+                    price: variant.price,
+                    ...(rule ? { order_rule: rule } : {}),
+                  };
+                }),
+              }
+            : {}),
           ...(matched ? { matched_variant: matched } : {}),
         };
       }),
@@ -481,6 +507,27 @@ type InvalidRow = {
   /** Текст для посетителя на ru, kk, en */
   message?: QuantityError["message"];
 };
+
+/**
+ * Вариант строки консультанта (0.48): у товара с явными вариантами variantId обязателен, молчаливого default нет (решение 0.45);
+ * у остальных товаров variantId не нужен. Проверка та же, что у пересчёта черновика (resolveLineVariant).
+ */
+function lineVariant(product: (typeof products)[number], raw: unknown): { ok: true; variantId: string } | { ok: false; reason: string } {
+  const resolved = resolveLineVariant(product.id, raw);
+  if (resolved.ok) return resolved;
+  const choices = getVariants(product)
+    .map((variant) => `${variant.variantId} («${variant.label?.ru ?? variant.variantId}», ${formatPrice(variant.price)})`)
+    .join("; ");
+  return {
+    ok: false,
+    reason:
+      resolved.error === "variant_required"
+        ? `у товара есть варианты: передай variantId из find_products (${choices})`
+        : hasExplicitVariants(product)
+          ? `неизвестный variantId; допустимы: ${choices}`
+          : "у товара вариантов нет: variantId не передавай",
+  };
+}
 
 /** Причина для модели и текст для посетителя: одна форма для calculate_total и prepare_request */
 function quantityRejection(index: number, productId: string, error: QuantityError, variantId: string = DEFAULT_VARIANT_ID): InvalidRow {
@@ -578,17 +625,19 @@ async function calculateTotal(args: unknown, lang: Lang, siteCurrency?: Currency
       invalid.push({ line: index + 1, product_id: isRecord(item) ? item.product_id : undefined, reason });
 
     if (!isRecord(item)) return reject("строка должна быть объектом");
-    if (extraKeys(item, ["product_id", "quantity"]).length > 0) return reject("лишние поля в строке");
+    if (extraKeys(item, ["product_id", "variantId", "quantity"]).length > 0) return reject("лишние поля в строке");
     const { product_id: productId, quantity } = item;
     const product = typeof productId === "string" ? getProduct(productId) : undefined;
     if (!product) return reject("неизвестный product_id");
-    const bad = checkOrderQuantity(product.id, quantity);
+    const variant = lineVariant(product, item.variantId);
+    if (!variant.ok) return reject(variant.reason);
+    const bad = checkOrderQuantity(product.id, quantity, variant.variantId);
     if (bad?.code === "invalid_quantity") {
-      invalid.push(quantityRejection(index, product.id, bad));
+      invalid.push(quantityRejection(index, product.id, bad, variant.variantId));
       return;
     }
 
-    lines.push(makeLine(product, lang, quantity as number));
+    lines.push(makeLine(product, lang, quantity as number, variant.variantId));
   });
 
   // Минимум и шаг считаются по всему количеству товара, даже если он назван в нескольких строках
@@ -821,22 +870,24 @@ function prepareRequest(args: unknown, lang: Lang): ToolOutcome {
   }
 
   const invalid: InvalidRow[] = [];
-  const rows: { index: number; product_id: string; quantity: number }[] = [];
+  const rows: { index: number; product_id: string; variantId?: string; quantity: number }[] = [];
   items.forEach((item, index) => {
     const reject = (reason: string) =>
       invalid.push({ line: index + 1, product_id: isRecord(item) ? item.id : undefined, reason });
     if (!isRecord(item)) return reject("позиция должна быть объектом");
-    if (extraKeys(item, ["id", "quantity"]).length > 0) return reject("лишние поля в позиции");
+    if (extraKeys(item, ["id", "variantId", "quantity"]).length > 0) return reject("лишние поля в позиции");
     const product = typeof item.id === "string" ? getProduct(item.id) : undefined;
     if (!product) return reject("неизвестный id");
     // Демо-карточки не продаются, и форма заявки их не принимает
     if (product.demoOnly) return reject("демонстрационная позиция не продаётся, в заявку не включается");
-    const bad = checkOrderQuantity(product.id, item.quantity);
+    const variant = lineVariant(product, item.variantId);
+    if (!variant.ok) return reject(variant.reason);
+    const bad = checkOrderQuantity(product.id, item.quantity, variant.variantId);
     if (bad?.code === "invalid_quantity") {
-      invalid.push(quantityRejection(index, product.id, bad));
+      invalid.push(quantityRejection(index, product.id, bad, variant.variantId));
       return;
     }
-    rows.push({ index, product_id: product.id, quantity: item.quantity as number });
+    rows.push({ index, product_id: product.id, ...(variant.variantId !== DEFAULT_VARIANT_ID ? { variantId: variant.variantId } : {}), quantity: item.quantity as number });
   });
   if (invalid.length === 0) invalid.push(...orderRuleRejections(rows));
   if (invalid.length > 0) {

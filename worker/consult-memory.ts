@@ -80,16 +80,23 @@ function cleanName(name: string): string {
  */
 export function buildContextNote(results: readonly TurnResult[]): string | undefined {
   const found: { id: string; name: string }[] = [];
-  const calc: { id: string; quantity: number }[] = [];
-  const draft: { id: string; quantity: number }[] = [];
-  const addRows = (into: { id: string; quantity: number }[], rows: unknown, idKey: string) => {
+  const calc: { id: string; variantId?: string; quantity: number }[] = [];
+  const draft: { id: string; variantId?: string; quantity: number }[] = [];
+  const addRows = (into: { id: string; variantId?: string; quantity: number }[], rows: unknown, idKey: string) => {
     if (!Array.isArray(rows)) return;
     for (const row of rows) {
       if (!isRecord(row)) continue;
       const id = row[idKey];
       const quantity = row.quantity;
-      if (typeof id === "string" && typeof quantity === "number" && Number.isFinite(quantity) && !into.some((have) => have.id === id)) {
-        into.push({ id, quantity });
+      // Строка = товар + вариант (0.48): два варианта одной карточки не сливаются в одну запись
+      const variantId = typeof row.variantId === "string" ? row.variantId : undefined;
+      if (
+        typeof id === "string" &&
+        typeof quantity === "number" &&
+        Number.isFinite(quantity) &&
+        !into.some((have) => have.id === id && have.variantId === variantId)
+      ) {
+        into.push({ id, ...(variantId !== undefined ? { variantId } : {}), quantity });
       }
     }
   };
@@ -109,9 +116,10 @@ export function buildContextNote(results: readonly TurnResult[]): string | undef
   const render = (nFound: number, nCalc: number, nDraft: number) => {
     const parts: string[] = [];
     if (nFound > 0) parts.push(`найдено: ${found.slice(0, nFound).map((item) => `${item.id} (${item.name})`).join(", ")}`);
-    if (nCalc > 0) parts.push(`расчёт: ${calc.slice(0, nCalc).map((item) => `${item.id} × ${item.quantity}`).join(", ")}`);
+    const rowText = (item: { id: string; variantId?: string; quantity: number }) => `${item.id}${item.variantId ? `::${item.variantId}` : ""} × ${item.quantity}`;
+    if (nCalc > 0) parts.push(`расчёт: ${calc.slice(0, nCalc).map(rowText).join(", ")}`);
     if (nDraft > 0) {
-      parts.push(`черновик не отправлен: ${draft.slice(0, nDraft).map((item) => `${item.id} × ${item.quantity}`).join(", ")}`);
+      parts.push(`черновик не отправлен: ${draft.slice(0, nDraft).map(rowText).join(", ")}`);
     }
     return parts.join("; ");
   };
