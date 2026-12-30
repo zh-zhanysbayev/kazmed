@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Link } from "react-router";
 import { ShoppingCart } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -5,7 +6,7 @@ import { Card, CardContent, CardFooter } from "@/components/ui/card";
 import { useI18n } from "@/i18n";
 import { orderRuleLabel, packLabel, unitPriceLine } from "@/data/order-rules";
 import { getCategory, type Product } from "@/data/products";
-import { canAddToCart, getFromPrice, hasExplicitVariants, hasPriceSpread } from "@/data/variants";
+import { defaultVariantId, getFromPrice, hasExplicitVariants, hasPriceSpread } from "@/data/variants";
 import { getCategoryStyle } from "@/lib/category-style";
 import { useCurrency } from "@/lib/currency";
 import { useCart } from "@/lib/cart";
@@ -13,6 +14,7 @@ import { cn } from "@/lib/utils";
 import { ProductImage } from "./ProductImage";
 import { DemoBadge, DisabledCartButton } from "./DemoOnly";
 import { FirmInfo } from "./FirmInfo";
+import { VariantPicker } from "./VariantPicker";
 
 export function ProductCard({ product }: { product: Product }) {
   const { add } = useCart();
@@ -23,6 +25,7 @@ export function ProductCard({ product }: { product: Product }) {
   const Icon = style.icon;
   // Товар с вариантами (V1): «от X ₸», если цены вариантов разные, иначе точная; упаковка и отпуск показаны в таблице вариантов на странице товара
   const withVariants = hasExplicitVariants(product);
+  const [variantId, setVariantId] = useState(() => defaultVariantId(product));
   const rule = product.demoOnly || withVariants ? undefined : orderRuleLabel(product.id, lang);
   // Цена за единицу продажи и упаковка: только у товаров с данными (проход 6.5г), у остальных цена каталога как раньше
   const priceText = withVariants
@@ -69,19 +72,18 @@ export function ProductCard({ product }: { product: Product }) {
             </p>
           )}
         </div>
+        {withVariants && !product.demoOnly && <VariantPicker product={product} value={variantId} onChange={setVariantId} />}
       </CardContent>
-      {(product.demoOnly || canAddToCart(product)) && (
-        <CardFooter className="border-0 bg-transparent p-5 pt-0">
-          {product.demoOnly ? (
-            <DisabledCartButton noteId={`demo-${product.id}`} className="w-full" />
-          ) : (
-            <Button type="button" className="w-full" onClick={() => add(product.id)}>
-              <ShoppingCart />
-              {t("product.addToCart")}
-            </Button>
-          )}
-        </CardFooter>
-      )}
+      <CardFooter className="border-0 bg-transparent p-5 pt-0">
+        {product.demoOnly ? (
+          <DisabledCartButton noteId={`demo-${product.id}`} className="w-full" />
+        ) : (
+          <Button type="button" className="w-full" onClick={() => (withVariants ? add(product.id, variantId) : add(product.id))}>
+            <ShoppingCart />
+            {t("product.addToCart")}
+          </Button>
+        )}
+      </CardFooter>
     </Card>
   );
 }

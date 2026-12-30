@@ -3,8 +3,8 @@
  *
  * Что есть: тип данных (`ProductVariant`, `Product.variants` в products.ts), порядок по `sortOrder`, наследование
  * правил отпуска, цена «от», ключ строки `productId::variantId`, подписи правил варианта.
- * Чего нет: корзина, черновик, заявка и бот вариантов не знают (V2 и V3). Пока `VARIANTS_CART_READY = false`,
- * кнопки добавления у вариантов, отличных от `default`, не показываются.
+ * Корзина, черновик и заявка вариантов знают (V2а, 0.28); с 0.45 флаг `VARIANTS_CART_READY` удалён, а карточка и страница
+ * товара дают выбор варианта (`VariantPicker`). Новое семейство подключается только данными (`Product.variants`).
  * Товар без `variants` = один неявный вариант `default` без подписи: для клиента ничего не меняется.
  */
 import {
@@ -17,9 +17,6 @@ import {
 import { DEFAULT_VARIANT_ID, getVariant, getVariants, mergeVariantRules, type VariantSource } from "./variant-lookup";
 
 export { validateVariants } from "./variants-validate";
-
-/** Корзина умеет вариантов? false до прохода V2: кнопки «добавить» у вариантов, отличных от default, скрыты */
-export const VARIANTS_CART_READY = false;
 
 export const LINE_KEY_SEPARATOR = "::";
 
@@ -52,9 +49,10 @@ export function hasExplicitVariants(product: VariantSource): boolean {
   return !(list.length === 1 && list[0].variantId === DEFAULT_VARIANT_ID);
 }
 
-/** Можно ли показать кнопку «в запрос» у товара: товар без вариантов всегда, с вариантами только когда корзина готова (V2) */
-export function canAddToCart(product: VariantSource, cartReady: boolean = VARIANTS_CART_READY): boolean {
-  return cartReady || !hasExplicitVariants(product);
+/** Вариант, выбранный по умолчанию: самый дешёвый (при равных ценах первый по `sortOrder`) */
+export function defaultVariantId(product: VariantSource): string {
+  const list = getVariants(product);
+  return list.reduce((best, variant) => (variant.price < best.price ? variant : best), list[0]).variantId;
 }
 
 /** Ключ строки корзины, черновика, заявки: `productId::variantId` (V2); для default `productId::default` */

@@ -60,7 +60,7 @@ export const en: Dictionary = {
   "common.close": "Close",
 
   "footer.note": "KazMed is a study project. Products and prices are for demonstration only.",
-  "footer.version": "Demo catalog. Version 0.44 (beta)",
+  "footer.version": "Demo catalog. Version 0.45 (beta)",
   "footer.repo": "GitHub repository",
 
   "consult.open": "Consultant",
@@ -203,7 +203,8 @@ export const en: Dictionary = {
   "product.variantName": "Variant",
   "product.variantPrice": "Price",
   "product.variantRule": "Order rule",
-  "product.variantsSoon": "Choosing a variant for the request list is coming soon.",
+  "product.variantChoose": "Choose a variant",
+  "product.variantSelected": "Selected: {label}, {price}",
 
   "catalog.filters": "Filters",
   "catalog.filtersDescription": "Search by name and category.",

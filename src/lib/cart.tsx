@@ -9,7 +9,7 @@ import {
 } from "react";
 import { catalogPrice } from "../data/order-rules";
 import { DEFAULT_VARIANT_ID } from "../data/variant-lookup";
-import { addLine, mergeLines, migrateCartV1toV2, normalizeLines, removeLine, setLineQuantity, type CartLine } from "../data/lines";
+import { addLine, mergeLines, migrateCartV1toV2, normalizeLines, dropVariantRequired, removeLine, setLineQuantity, type CartLine } from "../data/lines";
 
 /** Строка корзины: товар + вариант (V2а, 0.28). Без варианта в данных = `default`. */
 export type CartItem = CartLine;
@@ -25,13 +25,13 @@ export function loadCart(): CartItem[] {
     const stored = localStorage.getItem(CART_KEY);
     if (stored !== null) {
       const parsed: unknown = JSON.parse(stored);
-      return mergeLines(normalizeLines(parsed, "cart").lines);
+      return dropVariantRequired(mergeLines(normalizeLines(parsed, "cart").lines));
     }
     const old = localStorage.getItem(CART_KEY_V1);
     if (old === null) return [];
     const { lines } = migrateCartV1toV2(old);
     if (localStorage.getItem(CART_BACKUP_KEY) === null) localStorage.setItem(CART_BACKUP_KEY, old);
-    return lines;
+    return dropVariantRequired(lines);
   } catch {
     return [];
   }

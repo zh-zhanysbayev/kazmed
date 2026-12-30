@@ -151,7 +151,7 @@ export function Cart() {
                   {lineNotice(l(product.name), item, reason)}
                 </td>
                 <td className="px-5 py-4">{reason ? "—" : price(catalogPrice(item.productId, item.variantId) ?? product.price)}</td>
-                <td className="px-5 py-4">{quantityInput(product.id, l(product.name), item.quantity, item.variantId)}</td>
+                <td className="px-5 py-4">{quantityInput(product.id, variantLabel ? `${l(product.name)}, ${variantLabel}` : l(product.name), item.quantity, item.variantId)}</td>
                 <td className="px-5 py-4 font-semibold">
                   {reason ? "—" : price((catalogPrice(item.productId, item.variantId) ?? product.price) * item.quantity)}
                 </td>
@@ -186,7 +186,7 @@ export function Cart() {
             )}
             {lineNotice(l(product.name), item, reason)}
             <div className="flex items-center justify-between gap-3">
-              {quantityInput(product.id, l(product.name), item.quantity, item.variantId)}
+              {quantityInput(product.id, variantLabel ? `${l(product.name)}, ${variantLabel}` : l(product.name), item.quantity, item.variantId)}
               <span className="font-semibold">
                 {reason ? "—" : price((catalogPrice(item.productId, item.variantId) ?? product.price) * item.quantity)}
               </span>

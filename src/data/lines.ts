@@ -238,6 +238,15 @@ export function partitionUnconfirmed(lines: CartLine[]): { ok: CartLine[]; uncon
 }
 
 /**
+ * Строки без варианта у карточки с вариантами (0.45) при загрузке отбрасываются: корзина автором очищена, миграции нет,
+ * молчаливого `default` у такой карточки не бывает. Строку с исчезнувшим вариантом (`variant_removed`) не трогаем: её показывает корзина.
+ */
+export function dropVariantRequired(lines: CartLine[]): CartLine[] {
+  const gone = new Set(partitionUnconfirmed(lines).unconfirmed.filter((u) => u.reason === "variant_required").map((u) => u.line));
+  return gone.size === 0 ? lines : lines.filter((line) => !gone.has(line));
+}
+
+/**
  * Строка для сети (тело пересчёта черновика и отправки заявки): `variantId` опускается только у `default` товара без явных
  * вариантов, поэтому для реальных товаров тело запроса прежнее побайтно.
  */

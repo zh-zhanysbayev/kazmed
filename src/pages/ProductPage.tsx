@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Link, useParams } from "react-router";
 import { ArrowLeft, ShoppingCart } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -8,12 +9,13 @@ import { ProductImage } from "@/components/ProductImage";
 import { getPending, type PendingProduct } from "@/data/pending-products";
 import { orderRuleLabel, packLabel, unitPriceLine } from "@/data/order-rules";
 import { getCategory, getProduct } from "@/data/products";
-import { canAddToCart, getFromPrice, hasExplicitVariants, hasPriceSpread, variantRows } from "@/data/variants";
+import { defaultVariantId, getFromPrice, hasExplicitVariants, hasPriceSpread, variantRows } from "@/data/variants";
 import { getCategoryStyle } from "@/lib/category-style";
 import { useCurrency } from "@/lib/currency";
 import { cn } from "@/lib/utils";
 import { useCart } from "@/lib/cart";
 import { ProductGallery } from "@/components/ProductGallery";
+import { VariantPicker } from "@/components/VariantPicker";
 import { DemoBadge, DisabledCartButton } from "@/components/DemoOnly";
 
 /** Страница карточки «данные уточняются»: название, категория, плашка; без цены, единицы, правил отпуска и кнопки заказа */
@@ -55,6 +57,8 @@ export function ProductPage() {
   const { price } = useCurrency();
   const product = id ? getProduct(id) : undefined;
   const pending = !product && id ? getPending(id) : undefined;
+  // Выбранный вариант помнится вместе с id товара: при переходе на другую карточку выбор сбрасывается на самый дешёвый
+  const [chosen, setChosen] = useState<{ productId: string; variantId: string } | null>(null);
 
   if (pending) return <PendingPage product={pending} />;
 
@@ -77,6 +81,7 @@ export function ProductPage() {
   const Icon = style.icon;
   // Товар с вариантами (V1): таблица вариантов с точной ценой и правилом отпуска каждого; без вариантов страница как раньше
   const withVariants = hasExplicitVariants(product);
+  const variantId = chosen?.productId === product.id ? chosen.variantId : defaultVariantId(product);
   const rows = withVariants ? variantRows(product, lang, price) : [];
   const single = rows.length === 1 ? rows[0] : undefined;
   const headlinePrice = !withVariants
@@ -125,7 +130,7 @@ export function ProductPage() {
               {ruleText}
             </p>
           )}
-          {rows.length > 1 && (
+          {rows.some((row) => row.rule || row.pack) && rows.length > 1 && (
             <div data-variants="" className="w-full overflow-x-auto rounded-lg border">
               <table className="w-full text-left text-sm">
                 <caption className="sr-only">{t("product.variantsCaption")}</caption>
@@ -151,23 +156,17 @@ export function ProductPage() {
               </table>
             </div>
           )}
-          {withVariants && !canAddToCart(product) && (
-            <p data-variants-soon="" className="text-sm text-muted-foreground">
-              {t("product.variantsSoon")}
-            </p>
-          )}
+          {withVariants && !product.demoOnly && <VariantPicker product={product} value={variantId} onChange={(next) => setChosen({ productId: product.id, variantId: next })} large />}
           {product.demoOnly ? (
             <>
               <DemoBadge id={`demo-${product.id}`} />
               <DisabledCartButton noteId={`demo-${product.id}`} size="lg" />
             </>
           ) : (
-            canAddToCart(product) && (
-              <Button type="button" size="lg" onClick={() => add(product.id)}>
-                <ShoppingCart />
-                {t("product.addToCart")}
-              </Button>
-            )
+            <Button type="button" size="lg" onClick={() => (withVariants ? add(product.id, variantId) : add(product.id))}>
+              <ShoppingCart />
+              {t("product.addToCart")}
+            </Button>
           )}
         </div>
       </div>

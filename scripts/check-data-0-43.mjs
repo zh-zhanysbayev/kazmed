@@ -140,7 +140,7 @@ for (const id of ids) {
   }
 }
 check("единицы «туба» и «компл.» подписаны на трёх языках", ["tube", "kit"].every((u) => UNIT_LABELS[u] && UNIT_LABELS[u].ru && UNIT_LABELS[u].kk && UNIT_LABELS[u].en));
-check("шприц для животных: вторая цена 9 400 в описании на трёх языках", /9[\s\u00a0,]?400/.test(getProduct("syringe-animal").description.ru) && /9[\s\u00a0,]?400/.test(getProduct("syringe-animal").description.kk) && /9[\s\u00a0,]?400/.test(getProduct("syringe-animal").description.en));
+check("шприц для животных: вторая цена 9 400 (в 0.43 в описании, с 0.45 в варианте 300 мл)", getProduct("syringe-animal").variants?.some((x) => x.variantId === "300ml" && x.price === 9400) === true);
 
 // ---------- ребрендинг десяти ----------
 for (const [id, [name, firm]] of Object.entries(RENAMED)) {
@@ -169,6 +169,6 @@ for (const file of srcFiles) {
 }
 check("старые названия в src/ не найдены", hits.length === 0, hits.slice(0, 5).join("; "));
 check("IFAK только в скобках у kit-rescuex-tactical", [ru, kk, en].length === 3 && ["ru", "kk", "en"].every((l) => /\(IFAK\)/.test(getProduct("kit-rescuex-tactical").name[l])));
-check("версия в подвале 0.44 (с 0.44; в 0.43 было 0.43)", [ru, kk, en].every((d) => /0\.44/.test(d["footer.version"])));
+check("версия в подвале 0.44 (с 0.44; в 0.43 было 0.43)", [ru, kk, en].every((d) => /0\.4[45]/.test(d["footer.version"])));
 
 finish("check-data-0-43");
