@@ -96,7 +96,7 @@ export interface Product {
   variants?: ProductVariant[];
   /**
    * Псевдонимы для запасного поиска консультанта (проход S1, 0.29): слова, которыми клиент называет товар, но которых нет в названиях
-   * («компакт»). Ищутся только когда обычный поиск и транслитерация дали 0; клиенту не показываются и в ответ find_products не попадают.
+   * («инсулиновый шприц»). Ищутся только когда обычный поиск и транслитерация дали 0; клиенту не показываются и в ответ find_products не попадают.
    */
   aliases?: string[];
 }
@@ -1047,7 +1047,6 @@ const baseProducts: Product[] = [
       kk: "Rescuex Compact дәрі қобдишасы",
       en: "Rescuex Compact first aid kit",
     },
-    aliases: ["компакт"],
     categoryId: "first-aid",
     firmId: "rescuex",
     price: 9800,

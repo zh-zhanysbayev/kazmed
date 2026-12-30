@@ -392,7 +392,7 @@ for (const w of ["гризли", "grizzly", "салева", "salewa", "ацес�
 }
 check("поиск «CMS» не находит surgical-set-surgsoft", !search("CMS").includes("surgical-set-surgsoft"));
 check("поиск «IFAK» находит kit-rescuex-tactical (по названию)", search("IFAK").includes("kit-rescuex-tactical"));
-check("поиск «компакт» (описательный алиас) находит kit-rescuex-compact", search("компакт").includes("kit-rescuex-compact"));
+check("алиас «компакт» убран (0.48.1): у kit-rescuex-compact нет aliases", (products.find((p) => p.id === "kit-rescuex-compact").aliases ?? []).length === 0);
 check("у десяти карточек нет прежних слов в aliases", products.filter((p) => NEW_IDS.includes(p.id)).every((p) => (p.aliases ?? []).every((a) => !/рескю|гризли|grizzly|салева|salewa|ацесо|aceso|калок|calok|тигзреск|tigzresq|ололо|ololo|аквапепс|aquapeps|сурв12|surv12|cms/i.test(a))));
 check("у десяти карточек снята ссылка на старое фото (image: null)", products.filter((p) => NEW_IDS.includes(p.id)).every((p) => p.image === null));
 {

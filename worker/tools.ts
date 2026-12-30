@@ -36,6 +36,7 @@ import {
   freeDeliveryByProduct,
   lineHasMinimum,
   pricingRules,
+  type PricingRules,
   type DeliveryMode,
   type DeliveryZone,
   type PriceLine,
@@ -44,6 +45,20 @@ import { transliterations } from "./search-translit";
 import { getWorkingHours, isTimeZone } from "./working-hours";
 
 const MAX_RESULTS = 8;
+/** Слова (после normalize), для которых запасной транслитерированный поиск не запускается (0.48.1) */
+const NO_TRANSLIT_WORDS = ["рескюекс", "рескюэкс"];
+/** ДЕМО-скидки консультанта (лесенка по количеству, подарок за набор) выключены до активации скидок: итог = сумма строк.
+ *  Включить вместе с активацией скидок (0.48.1) */
+export const CONSULTANT_DEMO_DISCOUNTS = false;
+/** Правила для расчёта консультанта: без лесенки и подарка, пока флаг выключен (сам pricing-rules.ts не менялся) */
+function consultantRules(): PricingRules {
+  if (CONSULTANT_DEMO_DISCOUNTS) return pricingRules;
+  return {
+    ...pricingRules,
+    categoryType: {} as PricingRules["categoryType"],
+    setGift: { ...pricingRules.setGift, minDistinctProducts: Number.POSITIVE_INFINITY },
+  };
+}
 const MAX_QUERY_LENGTH = 80;
 const MAX_ITEMS = 20;
 const MAX_QUANTITY = MAX_ORDER_QTY;
@@ -61,8 +76,8 @@ const categoryIds = categories.map((category) => category.id);
 // Описания calculate_total и get_working_hours — тексты автора.
 export const DESCRIPTION_IS_TEMPORARY = false;
 const PREPARE_REQUEST_DESCRIPTION =
-  "Готовит черновик заявки из слов клиента. Ничего не отправляет и не оформляет: заявку отправляет только человек кнопкой. Когда черновик готов, покажи его человеку на проверку и правку: как корзину с позициями и количеством, а ниже скидки, акции и бонусы, которые действуют по правилам сайта (суммы и скидки считает код, не ты).\n\n" +
-  "Вызывай, когда клиент подтвердил, что хочет оформить заявку: в начале разговора или в конце, после выбора товаров и обсуждения скидок. Товар и количество должны быть ясны. Слова «оформи», «закажи», «возьму», «добавь», «собери» значат то же. Если клиент пишет «купи», объясни, что ты консультант и покупать не можешь, и предложи подготовить черновик.\n\n" +
+  "Готовит черновик заявки из слов клиента. Ничего не отправляет и не оформляет: заявку отправляет только человек кнопкой. Когда черновик готов, покажи его человеку на проверку и правку: как корзину с позициями и количеством, а ниже бонусы, которые действуют по правилам сайта (суммы считает код, не ты); скидок сейчас нет, не обещай их.\n\n" +
+  "Вызывай, когда клиент подтвердил, что хочет оформить заявку: в начале разговора или в конце, после выбора товаров. Товар и количество должны быть ясны. Слова «оформи», «закажи», «возьму», «добавь», «собери» значат то же. Если клиент пишет «купи», объясни, что ты консультант и покупать не можешь, и предложи подготовить черновик.\n\n" +
   "Не вызывай, если клиент спрашивает только цену, график работы или как оформить заявку: ответь по данным сайта (график из данных сайта). Если товар неясен, сначала уточни. Если количество меньше коробки или не кратно ей, не подставляй своё число: назови ближайшие допустимые (например, одну или две коробки) и спроси, какое выбрать. О характеристиках товара говори только то, что есть в описании каталога (технические характеристики и страну производителя, если она указана); тем, кто просит подробный обзор, мягко предложи поискать в открытых источниках (видео, сайты производителей, тематические каналы, блоги). Если клиент путается, противоречит себе или разговор не движется, предложи связаться с персоналом (без обещания живого соединения). Никогда не говори, что заявка отправлена: это делает человек кнопкой.";
 // Текст автора проекта (function2_description.md), дословно, вместе с опечатками.
 // Строки-метки «Что делает функция:», «Когда её вызывать:», «Когда её НЕ вызывать:» — не слова автора:
@@ -70,7 +85,7 @@ const PREPARE_REQUEST_DESCRIPTION =
 const CALCULATE_TOTAL_DESCRIPTION = [
   "Что делает функция:",
   "Берёт список «товар и сколько упаковок» (по желанию зону доставки) и возвращает итоговую сумму, сумму считает код - все.",
-  "со скидками, бонусами, доставкой и предупреждениями - если в начале отмечает такие пункты, как скидка, бонус, акция - мол интересует скидка, а то и ее комбинация",
+  "с бонусами, доставкой и предупреждениями (скидок сейчас нет)",
   "",
   "Когда её вызывать:",
   '"если покупатель спрашивает" про несколько товаров или большое количество, в том числе когда после суммы спрашивает про условия. Если не спрашивает - не вызывать.',
@@ -96,7 +111,7 @@ const WORKING_HOURS_DESCRIPTION = [
   "представляется представителем компании, производителем или поставщиком и предлагает сотрудничество",
   "",
   "Когда её НЕ вызывать:",
-  "товары, цены, суммы, скидки, доставка и сроки - отвечает",
+  "товары, цены, суммы, доставка и сроки - отвечает",
   "если спращивает о погоде, курсе биткоина, сколько метров в килограме, почем лифчик, какое колесо сдуется, елли аптека лежит не в бардачке, а в багажнике - ну это я думаю, такие вопросы очевидны",
 ].join("\n");
 
@@ -373,7 +388,9 @@ function ordinarySearch(needle: string, names: (product: (typeof products)[numbe
  * Фильтры (category, max_price) уже применены в `filtered`; число записей в ответе ограничивает findProducts тем же MAX_RESULTS.
  */
 function fallbackSearch(needle: string, names: (product: (typeof products)[number]) => string[], filtered: typeof products) {
-  for (const candidate of transliterations(needle)) {
+  // 0.48.1: «рескюекс» и «рескюэкс» нигде ничего не находят (решение автора): транслитерация для них не запускается
+  const skipTranslit = NO_TRANSLIT_WORDS.some((word) => needle.includes(word));
+  for (const candidate of skipTranslit ? [] : transliterations(needle)) {
     const found = ordinarySearch(candidate, names, filtered);
     if (found.length > 0) return found;
   }
@@ -647,10 +664,11 @@ async function calculateTotal(args: unknown, lang: Lang, siteCurrency?: Currency
     return fail(`неверные строки: ${invalid.map((entry) => `${entry.line} (${entry.reason})`).join(", ")}`, invalid);
   }
 
-  const priced = applyPricingRules(lines, {
-    zone: zone as DeliveryZone | undefined,
-    mode: mode as DeliveryMode | undefined,
-  });
+  const priced = applyPricingRules(
+    lines,
+    { zone: zone as DeliveryZone | undefined, mode: mode as DeliveryMode | undefined },
+    consultantRules(),
+  );
   const demoRules = [...priced.adjustments, ...priced.bonuses].some((entry) => entry.demo);
 
   // Для тенге курс не запрашивается. Без курса остаётся сумма в тенге и предупреждение.
@@ -707,7 +725,7 @@ export function composeDraft(rows: { product_id: string; variantId?: string; qua
   }
   const lines = [...merged.values()].map(({ productId, variantId, quantity }) => makeLine(getProduct(productId)!, lang, quantity, variantId));
 
-  const priced = applyPricingRules(lines, { zone });
+  const priced = applyPricingRules(lines, { zone }, consultantRules());
   const demoRules = [...priced.adjustments, ...priced.bonuses].some((entry) => entry.demo);
 
   // Порог доставки: без названной зоны берётся город. Сумма — после скидок, как в R5

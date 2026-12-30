@@ -54,7 +54,14 @@ const mixed = addLine(box5, "enlarged-syringe", "enlarged-syringe-300ml");
 check("значок: 1 коробка «Обычный 5 мл» (5 000 шт.) + 1 шт. «Увеличенный 300 мл» = 2", box5[0].quantity === 5000 && badge(mixed) === 2, String(badge(mixed)));
 check("значок: итог корзины тот же (225 000 + 9 400 = 234 400 ₸), количество в строке 5 000 шт.", mixed.reduce((sum, l) => sum + lineSum(l.productId, l.quantity, l.variantId), 0) === 234400 && mixed[0].quantity === 5000);
 check("значок: 10 000 шт. обычного = 2 коробки; инсулиновый 5 000 = 1", badgeUnits("syringe", 10000, "regular-syringe-1ml") === 2 && badgeUnits("syringe", 5000, "insulin-syringe-1ml") === 1);
-check("значок: остальные строки как раньше (штуки): увеличенный 3 шт. = 3, перчатки 10 = 10, строка default", badgeUnits("enlarged-syringe", 3, "enlarged-syringe-200ml") === 3 && badgeUnits("gloves-nitrile", 10) === 10 && badgeUnits("gloves-nitrile", 10, "default") === 10 && badgeUnits("mask-3layer", 20) === 20);
+check("значок (0.48.1): штуки только у строк без коробки: увеличенный 3 шт. = 3; перчатки 10 уп. = 1 (минимум как коробка), маски 20 уп. = 2", badgeUnits("enlarged-syringe", 3, "enlarged-syringe-200ml") === 3 && badgeUnits("gloves-nitrile", 10) === 1 && badgeUnits("gloves-nitrile", 10, "default") === 1 && badgeUnits("mask-3layer", 20) === 2);
+{
+  // Пример автора 22:00 (0.48.1): гель 24 туб + iv-set 100 шт. + «Обычный 5 мл» 5 000 шт. + «Увеличенный 300 мл» 1 шт. = 4; бинты 2 000 шт. = 2
+  const set4 = [["defib-gel", 24], ["iv-set", 100], ["syringe", 5000, "regular-syringe-5ml"], ["enlarged-syringe", 1, "enlarged-syringe-300ml"]];
+  check("значок (0.48.1): гель 24 + iv-set 100 + «Обычный 5 мл» 5 000 + «Увеличенный 300 мл» 1 = 4", set4.reduce((sum, [id, q, v]) => sum + badgeUnits(id, q, v), 0) === 4);
+  check("значок (0.48.1): бинты стерильные 2 000 шт. = 2; округление вверх: 24 туб + 1 не бывает, 48 туб = 2, 1 000 бинтов = 1", badgeUnits("bandage-sterile", 2000) === 2 && badgeUnits("bandage-sterile", 1000) === 1 && badgeUnits("defib-gel", 48) === 2);
+  check("значок (0.48.1): количество в строке корзины не меняется (addLine даёт 24 туб, iv-set 100)", addLine([], "defib-gel")[0].quantity === 24 && addLine([], "iv-set")[0].quantity === 100);
+}
 check("значок: в шапке считает calculateCartCount через badgeUnits (одно число для всех видов шапки)", /badgeUnits\(item\.productId, item\.quantity, item\.variantId\)/.test(read("src/lib/cart.tsx")) && /useCart\(\)/.test(read("src/components/Layout.tsx")) && !/\.quantity, 0\)/.test(read("src/components/Layout.tsx")));
 
 // 5. Подвал не менялся (0.47) и старые проверки

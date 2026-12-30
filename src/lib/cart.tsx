@@ -45,7 +45,7 @@ export function calculateCartTotal(items: CartItem[]): number {
   }, 0);
 }
 
-/** Число для значка корзины: у шприцов-коробок коробки, у остальных строк штуки (см. badgeUnits) */
+/** Число для значка корзины: у любой строки с коробкой по правилу отпуска коробки, у остальных штуки (см. badgeUnits) */
 export function calculateCartCount(items: CartItem[]): number {
   return items.reduce((sum, item) => sum + badgeUnits(item.productId, item.quantity, item.variantId), 0);
 }

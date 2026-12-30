@@ -34,6 +34,12 @@ check("в промпте и описаниях нет зашитых чисел 
 for (const q of ["гризли", "салева", "grizzly", "salewa", "Aceso", "CALOK"]) check(`«${q}» ничего не находит`, (await ids(q)).length === 0, (await ids(q)).join(","));
 const rx = await ids("rescuex");
 check("«rescuex» находит пять карточек Rescuex", rx.length === 5 && rx.every((id) => /rescuex/.test(id)), rx.join(","));
+// 0.48.1: кириллические «рескюекс» и «рескюэкс» нигде ничего не находят (в том числе внутри фразы); «Rescuex» по-прежнему пять
+for (const q of ["рескюекс", "РЕСКЮЕКС", "рескюэкс", "Рескюэкс", "аптечка рескюекс", "нужны рескюэкс аптечки"]) check(`(0.48.1) «${q}» ничего не находит`, (await ids(q)).length === 0, (await ids(q)).join(","));
+check("(0.48.1) «Rescuex» (регистр) находит те же пять карточек", JSON.stringify((await ids("Rescuex")).sort()) === JSON.stringify([...rx].sort()));
+check("(0.48.1) транслитерация других слов не изменилась: «тонометр» и «tonometr» находят tonometer-auto", (await ids("tonometr")).includes("tonometer-auto"));
+check("(0.48.1) «рескюекс» не находит и лишнее термоодеяло «rescue»", !(await ids("рескюекс")).includes("blanket-rescue"));
+check("(0.48.1) у kit-rescuex-compact нет алиасов; алиас «компакт» убран", (getProduct("kit-rescuex-compact").aliases ?? []).length === 0);
 for (const lang of ["ru", "kk", "en"]) {
   const q = { ru: "шприц", kk: "шприц", en: "syringe" }[lang];
   const found = await ids(q, lang);
@@ -69,6 +75,22 @@ check("calculate_total: вариант у товара без вариантов
 check("calculate_total: ниже коробки (100 шт. шприцов) отклонено, 5 000 — нет", (await calc([{ product_id: "syringe", variantId: "regular-syringe-5ml", quantity: 100 }])).ok === false && (await calc([{ product_id: "syringe", variantId: "regular-syringe-5ml", quantity: 5000 }])).result.subtotal === 225000);
 check("calculate_total: 5 000 + 5 000 одного варианта двумя строками = 10 000 шт.", (await calc([{ product_id: "syringe", variantId: "regular-syringe-2ml", quantity: 5000 }, { product_id: "syringe", variantId: "regular-syringe-2ml", quantity: 5000 }])).result.subtotal === 410000);
 check("calculate_total: 5 000 одного варианта и 4 999 другого — отклонено (минимум по строке «товар + вариант»)", (await calc([{ product_id: "syringe", variantId: "regular-syringe-2ml", quantity: 5000 }, { product_id: "syringe", variantId: "regular-syringe-5ml", quantity: 4999 }])).ok === false);
+// 0.48.1: демо-скидки консультанта выключены (флаг CONSULTANT_DEMO_DISCOUNTS = false): итог = сумма строк
+const { CONSULTANT_DEMO_DISCOUNTS } = await load("worker/tools.ts");
+check("(0.48.1) флаг CONSULTANT_DEMO_DISCOUNTS выключен", CONSULTANT_DEMO_DISCOUNTS === false);
+const d1 = await calc([{ product_id: "syringe", variantId: "regular-syringe-1ml", quantity: 10000 }]);
+check("(0.48.1) calculate_total: 10 000 шт. «Обычный 1 мл» = 370 000 ₸ без скидки", d1.ok && d1.result.total === 370000 && d1.result.subtotal === 370000 && d1.result.adjustments.length === 0, d1.summary);
+const d2 = await calc([{ product_id: "enlarged-syringe", variantId: "enlarged-syringe-200ml", quantity: 2 }, { product_id: "enlarged-syringe", variantId: "enlarged-syringe-300ml", quantity: 1 }]);
+check("(0.48.1) calculate_total: 2 × 200 мл + 1 × 300 мл = 25 000 ₸", d2.ok && d2.result.total === 25000 && d2.result.adjustments.length === 0);
+const d3 = await calc([{ product_id: "syringe", variantId: "regular-syringe-5ml", quantity: 10000 }, { product_id: "enlarged-syringe", variantId: "enlarged-syringe-300ml", quantity: 1 }]);
+check("(0.48.1) calculate_total: 2 коробки «Обычный 5 мл» + 1 шт. «300 мл» = 459 400 ₸", d3.ok && d3.result.total === 459400 && d3.result.adjustments.length === 0, d3.summary);
+const d4 = await calc([{ product_id: "gloves-nitrile", quantity: 1000 }, { product_id: "mask-3layer", quantity: 10 }, { product_id: "scalpel-disposable", quantity: 5 }]);
+check("(0.48.1) calculate_total: лесенка и подарок за набор не применяются (без adjustments и бонуса set-gift)", d4.ok && d4.result.adjustments.length === 0 && !d4.result.bonuses.some((b) => b.ruleId === "set-gift") && d4.result.total === d4.result.subtotal, d4.summary);
+const d5 = await prep([{ id: "syringe", variantId: "regular-syringe-1ml", quantity: 10000 }]);
+check("(0.48.1) prepare_request: черновик 10 000 шт. «Обычный 1 мл» = 370 000 ₸ без скидки", d5.ok && d5.meta.draft.total === 370000 && d5.result.adjustments.length === 0, String(d5.meta?.draft?.total));
+const toolText = JSON.stringify(toolDefinitions);
+check("(0.48.1) в описаниях инструментов нет обещаний скидок и акций (есть только «скидок сейчас нет»)", !/скидк|акци/i.test(toolText.replaceAll("скидок сейчас нет", "")), (toolText.match(/.{30}скидк.{30}/i) ?? [""])[0]);
+check("(0.48.1) системный промпт: «Скидок сейчас нет», строка о скидках из calculate_total убрана", /Скидок сейчас нет/.test(read("worker/index.ts")) && !/Скидки, бонусы, сроки/.test(read("worker/index.ts")));
 const r2 = await calc([{ product_id: "enlarged-syringe", variantId: "enlarged-syringe-200ml", quantity: 2 }, { product_id: "enlarged-syringe", variantId: "enlarged-syringe-300ml", quantity: 1 }]);
 check("calculate_total: 2 × 200 мл + 1 × 300 мл = 25 000 ₸, штучно", r2.ok && r2.result.subtotal === 25000 && r2.result.lines.length === 2, r2.summary);
 check("calculate_total: defib-gel 24 туб = 15 600 ₸; 1 туба отклонена (минимум 24)", (await calc([{ product_id: "defib-gel", quantity: 24 }])).result.subtotal === 15600 && (await calc([{ product_id: "defib-gel", quantity: 1 }])).ok === false);

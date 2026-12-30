@@ -386,17 +386,33 @@ export function unitsInBox(rule: OrderRule): number | undefined {
 }
 
 /**
- * Вклад строки в значок корзины в шапке (0.47.1): у шприцов-коробок (вариант со своим правилом и коробкой) считаются коробки,
- * у остальных строк, включая увеличенные шприцы, штуки как есть. Количество в самой строке корзины не меняется.
+ * Размер коробки в единицах продажи строки (0.48.1): число в коробке из правила (`unitsInBox`); если отдельного размера нет,
+ * шаг коробочного отпуска (step > 1), иначе минимум (minQty > 1; так у перчаток: «от 10 уп.»). Иначе коробки нет (undefined).
+ */
+export function boxSize(rule: OrderRule | undefined): number | undefined {
+  if (!rule) return undefined;
+  const inBox = unitsInBox(rule);
+  if (inBox !== undefined && inBox > 1) return inBox;
+  if (rule.step > 1) return rule.step;
+  if (rule.minQty > 1) return rule.minQty;
+  return undefined;
+}
+
+/**
+ * Вклад строки в значок корзины в шапке (0.47.1, у всех коробочных с 0.48.1, по слову автора 22:00): у строки, у которой по правилу
+ * отпуска (карточки или варианта) есть коробка, считаются коробки (количество ÷ размер коробки, вверх); у остальных строк
+ * (в том числе увеличенных шприцов) штуки как есть. Количество в самой строке корзины не меняется.
  */
 export function badgeUnits(productId: string, quantity: number, variantId?: string): number {
-  if (isDefaultVariant(variantId)) return quantity;
-  const product = getProduct(productId);
-  const variant = product ? getVariant(product, variantId as string) : undefined;
-  if (!variant?.rules?.inBox) return quantity;
-  const rule = mergeVariantRules(ORDER_RULES[productId], variant);
-  const perBox = rule ? unitsInBox(rule) : undefined;
-  return perBox !== undefined && perBox > 0 ? Math.ceil(quantity / perBox) : quantity;
+  let rule: OrderRule | undefined;
+  if (isDefaultVariant(variantId)) rule = ORDER_RULES[productId];
+  else {
+    const product = getProduct(productId);
+    const variant = product ? getVariant(product, variantId as string) : undefined;
+    rule = mergeVariantRules(ORDER_RULES[productId], variant);
+  }
+  const perBox = boxSize(rule);
+  return perBox !== undefined ? Math.ceil(quantity / perBox) : quantity;
 }
 
 /** Цена за единицу продажи для показа, ₸: у товаров с данными, иначе undefined (подписей нет, как раньше) */
