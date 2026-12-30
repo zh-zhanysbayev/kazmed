@@ -51,6 +51,8 @@ export interface Product {
   id: string;
   name: Localized;
   categoryId: CategoryId;
+  /** Фирма-производитель (`src/data/firms.ts`); нет поля = товар без фирмы. Данные демонстрационные */
+  firmId?: string;
   /** Цена в тенге, целое число */
   price: number;
   description: Localized;
@@ -188,6 +190,7 @@ export const products: Product[] = [
       en: "Disposable syringe 5 ml",
     },
     categoryId: "consumables",
+    firmId: "lu-xen-sterile",
     price: 4500,
     description: {
       ru: "Трёхкомпонентные стерильные шприцы с иглой, упаковка 100 штук.",
@@ -204,6 +207,7 @@ export const products: Product[] = [
       en: "Nitrile examination gloves",
     },
     categoryId: "consumables",
+    firmId: "med-protect",
     price: 3800,
     description: {
       ru: "Неопудренные нитриловые перчатки, размеры S–XL. В упаковке 100 шт.",
@@ -220,6 +224,7 @@ export const products: Product[] = [
       en: "Automatic blood pressure monitor",
     },
     categoryId: "diagnostics",
+    firmId: "biopulse",
     price: 18900,
     description: {
       ru: "Автоматический измеритель давления с манжетой на плечо и памятью на 60 измерений.",
@@ -236,6 +241,7 @@ export const products: Product[] = [
       en: "Portable pulse oximeter",
     },
     categoryId: "diagnostics",
+    firmId: "biopulse",
     price: 9500,
     description: {
       ru: "Компактный пульсоксиметр для измерения сатурации и пульса.",
@@ -268,6 +274,7 @@ export const products: Product[] = [
       en: "Biological laboratory microscope",
     },
     categoryId: "laboratory",
+    firmId: "hemolab",
     price: 365000,
     description: {
       ru: "Бинокулярный микроскоп с увеличением до 1000x для клинических лабораторий.",
@@ -284,6 +291,7 @@ export const products: Product[] = [
       en: "Benchtop laboratory centrifuge",
     },
     categoryId: "laboratory",
+    firmId: "hemolab",
     price: 289000,
     description: {
       ru: "Настольная центрифуга до 4000 об/мин, цифровое управление.",
@@ -316,6 +324,7 @@ export const products: Product[] = [
       en: "64-slice CT scanner",
     },
     categoryId: "imaging",
+    firmId: "tesla-space",
     price: 285000000,
     description: {
       ru: "Мультиспиральный КТ для многопрофильных клиник. Монтаж и обучение по запросу.",
@@ -332,6 +341,7 @@ export const products: Product[] = [
       en: "1.5 T MRI scanner",
     },
     categoryId: "imaging",
+    firmId: "tesla-space",
     price: 520000000,
     description: {
       ru: "Магнитно-резонансный томограф закрытого типа 1.5 Тесла.",
@@ -348,6 +358,7 @@ export const products: Product[] = [
       en: "Folding wheelchair",
     },
     categoryId: "rehab",
+    firmId: "orthostable",
     price: 62000,
     description: {
       ru: "Складная кресло-коляска со стальной рамой и съёмными подножками.",
@@ -364,6 +375,7 @@ export const products: Product[] = [
       en: "Medical examination couch",
     },
     categoryId: "rehab",
+    firmId: "orthostable",
     price: 94000,
     description: {
       ru: "Смотровая кушетка с регулируемым подголовником и влагостойким покрытием.",
@@ -380,6 +392,7 @@ export const products: Product[] = [
       en: "3-ply medical mask",
     },
     categoryId: "consumables",
+    firmId: "med-protect",
     price: 1200,
     description: {
       ru: "Одноразовые медицинские маски на резинках, в упаковке. В упаковке 50 шт.",
@@ -396,6 +409,7 @@ export const products: Product[] = [
       en: "Sterile bandage",
     },
     categoryId: "consumables",
+    firmId: "lu-xen-sterile",
     price: 350,
     description: {
       ru: "Марлевый бинт в стерильной упаковке.",
@@ -412,6 +426,7 @@ export const products: Product[] = [
       en: "Elastic bandage",
     },
     categoryId: "consumables",
+    firmId: "lu-xen-sterile",
     price: 900,
     description: {
       ru: "Растяжимый бинт для фиксации повязок.",
@@ -444,6 +459,7 @@ export const products: Product[] = [
       en: "Insulin syringe 1 ml",
     },
     categoryId: "consumables",
+    firmId: "lu-xen-sterile",
     price: 6800,
     description: {
       ru: "Одноразовые шприцы малого объёма, в упаковке. В упаковке 100 шт.",
@@ -492,6 +508,7 @@ export const products: Product[] = [
       en: "Portable ECG device",
     },
     categoryId: "diagnostics",
+    firmId: "biopulse",
     price: 345000,
     description: {
       ru: "Переносной прибор для записи электрокардиограммы.",
@@ -508,6 +525,7 @@ export const products: Product[] = [
       en: "Home ECG monitor",
     },
     categoryId: "diagnostics",
+    firmId: "biopulse",
     price: 390000,
     description: {
       ru: "Настольный монитор для записи электрокардиограммы дома: цветной экран, кабель отведений с тремя электродами, USB-кабель и жёсткий кейс.",
@@ -604,6 +622,7 @@ export const products: Product[] = [
       en: "Hematology analyzer",
     },
     categoryId: "laboratory",
+    firmId: "hemolab",
     price: 3900000,
     description: {
       ru: "Лабораторный прибор для анализа клеток крови.",
@@ -620,6 +639,7 @@ export const products: Product[] = [
       en: "Aceso Xpress semi-automatic biochemistry analyzer",
     },
     categoryId: "laboratory",
+    firmId: "hemolab",
     price: 2650000,
     description: {
       ru: "Биохимический анализатор; позиция демонстрационного каталога.",
@@ -668,6 +688,7 @@ export const products: Product[] = [
       en: "Digital X-ray system",
     },
     categoryId: "imaging",
+    firmId: "energoluch",
     price: 38500000,
     description: {
       ru: "Рентгеновский аппарат с цифровым получением снимков.",
@@ -700,6 +721,7 @@ export const products: Product[] = [
       en: "Dental X-ray unit",
     },
     categoryId: "imaging",
+    firmId: "energoluch",
     price: 2900000,
     description: {
       ru: "Рентгеновский аппарат для стоматологического кабинета.",
@@ -716,6 +738,7 @@ export const products: Product[] = [
       en: "Crutches",
     },
     categoryId: "rehab",
+    firmId: "orthostable",
     price: 9800,
     description: {
       ru: "Пара костылей с регулировкой по высоте.",
@@ -732,6 +755,7 @@ export const products: Product[] = [
       en: "Walking frame",
     },
     categoryId: "rehab",
+    firmId: "orthostable",
     price: 21000,
     description: {
       ru: "Опорная рама для передвижения.",
@@ -749,6 +773,7 @@ export const products: Product[] = [
       en: "Anti-decubitus mattress",
     },
     categoryId: "rehab",
+    firmId: "orthostable",
     price: 38000,
     description: {
       ru: "Матрас для ухода за лежачими пациентами.",
@@ -765,6 +790,7 @@ export const products: Product[] = [
       en: "Adjustable hospital bed",
     },
     categoryId: "rehab",
+    firmId: "orthostable",
     price: 285000,
     description: {
       ru: "Медицинская кровать с регулируемыми секциями.",
@@ -797,6 +823,7 @@ export const products: Product[] = [
       en: "AI-2 individual first aid kit",
     },
     categoryId: "first-aid",
+    firmId: "rescuex",
     price: 1800,
     description: {
       ru: "Индивидуальная аптечка; позиция демонстрационного каталога.",
@@ -813,6 +840,7 @@ export const products: Product[] = [
       en: "Salewa First Aid Kit",
     },
     categoryId: "first-aid",
+    firmId: "rescuex",
     price: 14500,
     description: {
       ru: "Набор первой помощи; позиция демонстрационного каталога.",
@@ -830,6 +858,7 @@ export const products: Product[] = [
     },
     aliases: ["гризли", "медведь", "медвежий", "медвежья"],
     categoryId: "first-aid",
+    firmId: "rescuex",
     price: 9800,
     description: {
       ru: "Набор первой помощи; позиция демонстрационного каталога.",
@@ -862,6 +891,7 @@ export const products: Product[] = [
       en: "IFAK individual tactical first aid kit",
     },
     categoryId: "first-aid",
+    firmId: "rescuex",
     price: 22500,
     description: {
       ru: "Индивидуальный набор первой помощи в подсумке.",
@@ -878,6 +908,7 @@ export const products: Product[] = [
       en: "Esmarch tourniquet",
     },
     categoryId: "first-aid",
+    firmId: "rescuex",
     price: 700,
     description: {
       ru: "Эластичный кровоостанавливающий жгут.",
@@ -894,6 +925,7 @@ export const products: Product[] = [
       en: "Tactical tourniquet",
     },
     categoryId: "first-aid",
+    firmId: "rescuex",
     price: 7800,
     description: {
       ru: "Кровоостанавливающий турникет с затяжным воротком.",
@@ -943,6 +975,7 @@ export const products: Product[] = [
       en: "Wire splint",
     },
     categoryId: "first-aid",
+    firmId: "rescuex",
     price: 2400,
     description: {
       ru: "Гибкая проволочная шина для фиксации конечности.",
@@ -959,6 +992,7 @@ export const products: Product[] = [
       en: "Tigzresq splint",
     },
     categoryId: "first-aid",
+    firmId: "rescuex",
     price: 8900,
     description: {
       ru: "Шина; позиция демонстрационного каталога.",
@@ -975,6 +1009,7 @@ export const products: Product[] = [
       en: "Rescue thermal blanket",
     },
     categoryId: "first-aid",
+    firmId: "rescuex",
     price: 600,
     description: {
       ru: "Тонкое складное покрывало для сохранения тепла.",
@@ -1071,6 +1106,7 @@ export const products: Product[] = [
       en: "Surgical lamp",
     },
     categoryId: "surgery",
+    firmId: "energoluch",
     price: 385000,
     description: {
       ru: "Светильник для освещения операционного поля.",
@@ -1103,6 +1139,7 @@ export const products: Product[] = [
       en: "Hydrogen peroxide 3% (solution)",
     },
     categoryId: "solutions",
+    firmId: "aquamed",
     price: 450,
     description: {
       ru: "Раствор перекиси водорода во флаконе.",
@@ -1119,6 +1156,7 @@ export const products: Product[] = [
       en: "Hydrogen peroxide (concentrate for dilution)",
     },
     categoryId: "solutions",
+    firmId: "aquamed",
     price: 17000,
     description: {
       ru: "Концентрированная перекись водорода в закрытой таре.",
@@ -1135,6 +1173,7 @@ export const products: Product[] = [
       en: "Medication set",
     },
     categoryId: "solutions",
+    firmId: "aquamed",
     price: 8500,
     description: {
       ru: "Набор лекарственных средств; позиция демонстрационного каталога.",
@@ -1167,6 +1206,7 @@ export const products: Product[] = [
       en: "Saline solution (bottle)",
     },
     categoryId: "solutions",
+    firmId: "aquamed",
     price: 600,
     description: {
       ru: "Бутылка с физиологическим раствором.",
@@ -1184,6 +1224,7 @@ export const products: Product[] = [
       en: "OLOLO vitamins (jar)",
     },
     categoryId: "solutions",
+    firmId: "aquamed",
     price: 2200,
     description: {
       ru: "Банка витаминов с названием OLOLO.",

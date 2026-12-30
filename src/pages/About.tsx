@@ -4,6 +4,10 @@ import { Card } from "@/components/ui/card";
 import { GithubIcon, TelegramIcon, WhatsappIcon } from "@/components/BrandIcons";
 import { Reveal } from "@/components/Reveal";
 import { contacts, type Contact, type ContactId } from "@/data/contacts";
+import { COMPANY_LEGEND, COMPANY_SLOGAN } from "@/data/company";
+import { firms } from "@/data/firms";
+import { products } from "@/data/products";
+import { FirmInfo, FirmMonogram } from "@/components/FirmInfo";
 import { useI18n, type MessageKey } from "@/i18n";
 import { cn } from "@/lib/utils";
 
@@ -59,7 +63,7 @@ function ContactPill({ contact }: { contact: Contact }) {
 }
 
 export function About() {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   return (
     <div className="space-y-12">
       <section className="max-w-3xl space-y-5">
@@ -67,6 +71,68 @@ export function About() {
         <p className="text-lg text-foreground/80">
           {t("about.intro")}
         </p>
+      </section>
+
+      <section className="max-w-3xl space-y-4" aria-labelledby="about-company" data-about-company="">
+        <h2 id="about-company" className="text-2xl">
+          {t("about.companyTitle")}
+        </h2>
+        <p className="text-lg font-semibold text-foreground" data-company-slogan="">
+          {COMPANY_SLOGAN}
+        </p>
+        {COMPANY_LEGEND.map((paragraph) => (
+          <p key={paragraph} className="text-base text-foreground/80">
+            {paragraph}
+          </p>
+        ))}
+        <p className="text-sm text-muted-foreground" data-noo-note="">
+          {t("about.nooNote")} {t("about.companyDemo")}
+        </p>
+        {lang !== "ru" && <p className="text-sm text-muted-foreground italic">{t("about.companyRu")}</p>}
+      </section>
+
+      <section className="space-y-5" aria-labelledby="about-firms" data-about-firms="">
+        <h2 id="about-firms" className="text-2xl">
+          {t("about.firmsTitle")}
+        </h2>
+        <p className="text-sm text-muted-foreground">{t("about.firmsNote")}</p>
+        <div className="overflow-x-auto rounded-lg border">
+          <table className="w-full text-left text-sm">
+            <caption className="sr-only">{t("about.firmsTitle")}</caption>
+            <thead className="bg-muted text-foreground">
+              <tr>
+                <th scope="col" className="px-4 py-3 font-medium">{t("about.firmName")}</th>
+                <th scope="col" className="px-4 py-3 font-medium">{t("about.firmCountry")}</th>
+                <th scope="col" className="px-4 py-3 font-medium">{t("about.firmCity")}</th>
+                <th scope="col" className="px-4 py-3 font-medium">{t("about.firmYear")}</th>
+                <th scope="col" className="px-4 py-3 font-medium">{t("about.firmProducts")}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {firms.map((firm) => (
+                <tr key={firm.id} className="border-t align-top">
+                  <th scope="row" className="px-4 py-3 font-medium">
+                    <span className="flex items-center gap-2">
+                      <FirmMonogram firm={firm} />
+                      {firm.name}
+                    </span>
+                  </th>
+                  <td className="px-4 py-3">{firm.country}</td>
+                  <td className="px-4 py-3">{firm.city}</td>
+                  <td className="px-4 py-3">{firm.year}</td>
+                  <td className="px-4 py-3">{products.filter((p) => p.firmId === firm.id).length}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <ul className="grid gap-4 md:grid-cols-2">
+          {firms.map((firm) => (
+            <li key={firm.id} className="rounded-lg border p-4">
+              <FirmInfo firmId={firm.id} />
+            </li>
+          ))}
+        </ul>
       </section>
 
       <section className="space-y-5" aria-labelledby="about-features">

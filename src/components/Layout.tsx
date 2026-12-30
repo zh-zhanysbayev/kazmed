@@ -21,6 +21,7 @@ import { Consultant } from "./Consultant";
 import { CurrencySwitcher } from "./CurrencySwitcher";
 import { LangSwitcher } from "./LangSwitcher";
 import { Logo } from "./Logo";
+import { COMPANY_SLOGAN } from "@/data/company";
 import { RateNote } from "./RateNote";
 
 const REPO_URL = "https://github.com/zh-zhanysbayev/kazmed";
@@ -163,6 +164,7 @@ export function Layout() {
             <div>
               <p>{t("footer.note")}</p>
               <p>{t("footer.version")}</p>
+              <p data-company-slogan="">{COMPANY_SLOGAN}</p>
             </div>
             <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
               <Link

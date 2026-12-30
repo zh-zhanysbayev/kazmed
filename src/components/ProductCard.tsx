@@ -12,6 +12,7 @@ import { useCart } from "@/lib/cart";
 import { cn } from "@/lib/utils";
 import { ProductImage } from "./ProductImage";
 import { DemoBadge, DisabledCartButton } from "./DemoOnly";
+import { FirmInfo } from "./FirmInfo";
 
 export function ProductCard({ product }: { product: Product }) {
   const { add } = useCart();
@@ -49,6 +50,7 @@ export function ProductCard({ product }: { product: Product }) {
           </Link>
         </h3>
         {product.demoOnly && <DemoBadge id={`demo-${product.id}`} />}
+        <FirmInfo firmId={product.firmId} />
         <div className="mt-auto pt-1">
           <p className="text-lg font-bold">{priceText}</p>
           {pack && (

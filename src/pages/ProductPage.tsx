@@ -2,6 +2,7 @@ import { Link, useParams } from "react-router";
 import { ArrowLeft, ShoppingCart } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useI18n } from "@/i18n";
+import { FirmInfo } from "@/components/FirmInfo";
 import { orderRuleLabel, packLabel, unitPriceLine } from "@/data/order-rules";
 import { getCategory, getProduct } from "@/data/products";
 import { canAddToCart, getFromPrice, hasExplicitVariants, hasPriceSpread, variantRows } from "@/data/variants";
@@ -69,6 +70,7 @@ export function ProductPage() {
           )}
           <h1 className="text-3xl">{l(product.name)}</h1>
           <p className="text-base text-muted-foreground">{l(product.description)}</p>
+          <FirmInfo firmId={product.firmId} className="text-base" />
           <p className="text-3xl font-bold">{headlinePrice}</p>
           {packText && (
             <p data-pack-info="" className="text-base text-muted-foreground">
