@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { useI18n } from "@/i18n";
-import { cartUnitNote, catalogPrice } from "@/data/order-rules";
+import { cartUnitNote, catalogPrice, normalizeCartQuantity } from "@/data/order-rules";
 import { getProduct } from "@/data/products";
 import { getVariant } from "@/data/variant-lookup";
 import { partitionUnconfirmed, wireVariantId, type ConfirmReason } from "@/data/lines";
@@ -14,6 +14,54 @@ import { calculateCartTotal, useCart } from "@/lib/cart";
 import { StaffRequestForm } from "@/components/StaffRequestForm";
 import { clearDraftAfterSubmit } from "@/lib/draft-storage";
 import { createCartClearAfterSuccess } from "@/lib/cart-clear";
+
+/**
+ * Поле количества (0.44): пока поле редактируется, текст может быть пустым или неполным, сумма не меняется;
+ * допустимое значение (минимум и шаг правила отпуска) записывается при уходе из поля и по Enter.
+ * Значение, которое сразу допустимо, записывается без ожидания.
+ */
+function QuantityField({
+  productId,
+  variantId,
+  quantity,
+  label,
+  onCommit,
+}: {
+  productId: string;
+  variantId: string;
+  quantity: number;
+  label: string;
+  onCommit: (quantity: number) => void;
+}) {
+  const [text, setText] = useState(String(quantity));
+  useEffect(() => setText(String(quantity)), [quantity]);
+
+  function commit(raw: string) {
+    const normalized = normalizeCartQuantity(productId, raw.trim() === "" ? NaN : Number(raw), variantId);
+    setText(String(normalized));
+    if (normalized !== quantity) onCommit(normalized);
+  }
+
+  return (
+    <Input
+      type="number"
+      min={1}
+      value={text}
+      aria-label={label}
+      onChange={(e) => {
+        const raw = e.target.value;
+        setText(raw);
+        const n = Number(raw);
+        if (raw.trim() !== "" && Number.isInteger(n) && n >= 1 && normalizeCartQuantity(productId, n, variantId) === n && n !== quantity) onCommit(n);
+      }}
+      onBlur={(e) => commit(e.target.value)}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") commit(e.currentTarget.value);
+      }}
+      className="h-10 w-20"
+    />
+  );
+}
 
 export function Cart() {
   const { items, setQuantity, remove, clear } = useCart();
@@ -59,13 +107,12 @@ export function Cart() {
     );
 
   const quantityInput = (productId: string, name: string, quantity: number, variantId: string) => (
-    <Input
-      type="number"
-      min={1}
-      value={quantity}
-      aria-label={t("cart.quantityFor", { name })}
-      onChange={(e) => setQuantity(productId, Math.floor(Number(e.target.value)) || 1, variantId)}
-      className="h-10 w-20"
+    <QuantityField
+      productId={productId}
+      variantId={variantId}
+      quantity={quantity}
+      label={t("cart.quantityFor", { name })}
+      onCommit={(q) => setQuantity(productId, q, variantId)}
     />
   );
 

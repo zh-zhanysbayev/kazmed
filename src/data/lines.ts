@@ -116,7 +116,19 @@ export function mergeLines(lines: CartLine[]): CartLine[] {
 
 /** Добавление строки в корзину: одинаковый ключ суммируется; у варианта по шагу его правил, у default по одному */
 export function addLine(prev: CartLine[], productId: string, variantId: string = DEFAULT_VARIANT_ID): CartLine[] {
-  return mergeLines([...prev, { productId, variantId, quantity: cartStep(productId, variantId) }]);
+  return mergeLines([...prev, { productId, variantId, quantity: cartAddQuantity(productId, variantId) }]);
+}
+
+/**
+ * Сколько класть в корзину при добавлении (0.44): у варианта, отличного от `default`, шаг его правил (`cartStep`);
+ * у `default` минимальный отпуск товара в единицах корзины (упаковках каталога: у шприцов 5000 шт. = 50 уп. по 100 шт.).
+ * Так «коробочный» товар (коробка 24 туб) сразу ложится в корзину минимальной коробкой, а не одной штукой.
+ */
+export function cartAddQuantity(productId: string, variantId: string = DEFAULT_VARIANT_ID): number {
+  if (variantId !== DEFAULT_VARIANT_ID) return cartStep(productId, variantId);
+  const product = getProduct(productId);
+  const rule = product ? getVariantRules(product, variantId) : undefined;
+  return rule ? Math.max(1, Math.ceil(rule.minQty / rule.priceBasis)) : 1;
 }
 
 /** Новое количество строки (≤ 0: строка удаляется). Количество варианта округляется вверх до шага его правил */

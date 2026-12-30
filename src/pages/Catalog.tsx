@@ -97,14 +97,14 @@ export function Catalog() {
   }
 
   const needle = query.trim().toLowerCase();
-  // Поиск идёт по названиям и описаниям на всех трёх языках, порядок — по названию на текущем
+  // Поиск идёт по названиям, описаниям и псевдонимам (aliases, 0.44) на всех трёх языках, порядок — по названию на текущем
   // Карточки «данные уточняются» (0.41) идут в том же списке; у них поиск только по названию (описание у всех одинаковое)
   const filtered = [...products, ...pendingProducts]
     .filter(
       (p) =>
         (category === "" || p.categoryId === category) &&
         (needle === "" ||
-          ("pending" in p ? Object.values(p.name) : [...Object.values(p.name), ...Object.values(p.description)]).some((s) => s.toLowerCase().includes(needle))),
+          ("pending" in p ? Object.values(p.name) : [...Object.values(p.name), ...Object.values(p.description), ...(p.aliases ?? [])]).some((s) => s.toLowerCase().includes(needle))),
     )
     .sort((a, b) => l(a.name).localeCompare(l(b.name), lang, { ignorePunctuation: true }));
 

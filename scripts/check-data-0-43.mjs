@@ -169,6 +169,6 @@ for (const file of srcFiles) {
 }
 check("старые названия в src/ не найдены", hits.length === 0, hits.slice(0, 5).join("; "));
 check("IFAK только в скобках у kit-ifak", [ru, kk, en].length === 3 && ["ru", "kk", "en"].every((l) => /\(IFAK\)/.test(getProduct("kit-ifak").name[l])));
-check("версия в подвале 0.43", [ru, kk, en].every((d) => /0\.43/.test(d["footer.version"])));
+check("версия в подвале 0.44 (с 0.44; в 0.43 было 0.43)", [ru, kk, en].every((d) => /0\.44/.test(d["footer.version"])));
 
 finish("check-data-0-43");

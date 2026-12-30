@@ -363,6 +363,22 @@ export function minimumQuantity(productId: string, variantId?: string): number {
   return (isDefaultVariant(variantId) ? ORDER_RULES[productId] : lineData(productId, variantId)?.rule)?.minQty ?? 1;
 }
 
+/**
+ * Приводит набранное в корзине количество к допустимому (0.44): целое, не меньше минимума, кратное шагу, не больше MAX_ORDER_QTY.
+ * Ближайшее допустимое (середина округляется вверх). Количество в корзине считается в единицах цены каталога (`priceBasis`):
+ * у шприцов это упаковки по 100 шт., минимум 5000 шт. = 50 уп. Нечисло, пусто и ≤ 0: минимум.
+ */
+export function normalizeCartQuantity(productId: string, quantity: unknown, variantId?: string): number {
+  const rule = isDefaultVariant(variantId) ? ORDER_RULES[productId] : lineData(productId, variantId)?.rule;
+  const basis = rule?.priceBasis ?? 1;
+  const step = rule ? Math.max(1, Math.ceil(rule.step / basis)) : 1;
+  const min = rule ? Math.max(1, Math.ceil(rule.minQty / basis)) : 1;
+  const n = typeof quantity === "number" && Number.isFinite(quantity) ? Math.round(quantity) : 0;
+  const stepped = Math.max(min, Math.round(n / step) * step);
+  const cap = Math.max(min, Math.floor(MAX_ORDER_QTY / step) * step);
+  return Math.min(stepped, cap);
+}
+
 /** Сколько единиц продажи в коробке (для отпуска коробкой), если число выводится из таблицы */
 export function unitsInBox(rule: OrderRule): number | undefined {
   const box = rule.inBox;

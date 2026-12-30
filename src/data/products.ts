@@ -14,7 +14,17 @@ export type CategoryId =
   | "rehab"
   | "first-aid"
   | "surgery"
-  | "solutions";
+  | "solutions"
+  | "sterilization"
+  | "cardiology"
+  | "orthopedics"
+  | "ent-ophthalmology"
+  | "dentistry"
+  | "pediatrics"
+  | "ppe"
+  | "patient-care"
+  | "anesthesiology"
+  | "veterinary";
 
 export interface Category {
   id: CategoryId;
@@ -193,6 +203,136 @@ export const categories: Category[] = [
       ru: "Растворы, таблетки и наборы.",
       kk: "Ерітінділер, таблеткалар және жиынтықтар.",
       en: "Solutions, tablets and sets.",
+    },
+  },
+  {
+    id: "sterilization",
+    name: {
+      ru: "Стерилизация и дезинфекция",
+      kk: "Зарарсыздандыру және дезинфекция",
+      en: "Sterilization and disinfection",
+    },
+    description: {
+      ru: "Биксы, моющие и дезинфицирующие средства для инструментов.",
+      kk: "Биксілер, аспаптарға арналған жуу және дезинфекциялау құралдары.",
+      en: "Sterilization boxes, instrument detergents and disinfectants.",
+    },
+  },
+  {
+    id: "cardiology",
+    name: {
+      ru: "Кардиология и функциональная диагностика",
+      kk: "Кардиология және функционалдық диагностика",
+      en: "Cardiology and functional diagnostics",
+    },
+    description: {
+      ru: "ЭКГ, холтеровские мониторы, тонометры.",
+      kk: "ЭКГ, Холтер мониторлары, тонометрлер.",
+      en: "ECG, Holter monitors, blood pressure monitors.",
+    },
+  },
+  {
+    id: "orthopedics",
+    name: {
+      ru: "Ортопедия и травматология",
+      kk: "Ортопедия және травматология",
+      en: "Orthopedics and traumatology",
+    },
+    description: {
+      ru: "Костыли и ходунки.",
+      kk: "Балдақтар мен жүргіздіргіштер.",
+      en: "Crutches and walkers.",
+    },
+  },
+  {
+    id: "ent-ophthalmology",
+    name: {
+      ru: "Офтальмология и ЛОР",
+      kk: "Офтальмология және ЛОР",
+      en: "Ophthalmology and ENT",
+    },
+    description: {
+      ru: "Отоскопы, рефлекторы, наборы для промывания уха.",
+      kk: "Отоскоптар, рефлекторлар, құлақты шаюға арналған жиынтықтар.",
+      en: "Otoscopes, head mirrors, ear irrigation sets.",
+    },
+  },
+  {
+    id: "dentistry",
+    name: {
+      ru: "Стоматология",
+      kk: "Стоматология",
+      en: "Dentistry",
+    },
+    description: {
+      ru: "Наконечники, зеркала и зонды, пломбировочные материалы.",
+      kk: "Ұштықтар, айналар мен зондтар, пломбалау материалдары.",
+      en: "Handpieces, mirrors and probes, filling materials.",
+    },
+  },
+  {
+    id: "pediatrics",
+    name: {
+      ru: "Педиатрия и неонатология",
+      kk: "Педиатрия және неонатология",
+      en: "Pediatrics and neonatology",
+    },
+    description: {
+      ru: "Детские весы, ростомеры, пульсоксиметры и небулайзеры.",
+      kk: "Балалар таразылары, бойөлшегіштер, пульсоксиметрлер және небулайзерлер.",
+      en: "Baby scales, length boards, pulse oximeters and nebulizers.",
+    },
+  },
+  {
+    id: "ppe",
+    name: {
+      ru: "СИЗ и медицинская одежда",
+      kk: "ЖҚҚ және медициналық киім",
+      en: "PPE and medical clothing",
+    },
+    description: {
+      ru: "Костюмы, халаты, шапочки, очки, щитки и комбинезоны.",
+      kk: "Костюмдер, халаттар, қалпақтар, көзілдіріктер, қалқандар және комбинезондар.",
+      en: "Suits, gowns, caps, goggles, face shields and coveralls.",
+    },
+  },
+  {
+    id: "patient-care",
+    name: {
+      ru: "Уход за больными и гигиена",
+      kk: "Науқастарды күту және гигиена",
+      en: "Patient care and hygiene",
+    },
+    description: {
+      ru: "Пелёнки, судна, матрасы, поручни, мочеприёмники и катетеры.",
+      kk: "Жаялықтар, құралар, матрастар, тұтқалар, зәр қабылдағыштар және катетерлер.",
+      en: "Absorbent pads, bedpans, mattresses, bed rails, urine bags and catheters.",
+    },
+  },
+  {
+    id: "anesthesiology",
+    name: {
+      ru: "Анестезиология и реанимация",
+      kk: "Анестезиология және реанимация",
+      en: "Anesthesiology and intensive care",
+    },
+    description: {
+      ru: "Мешки Амбу, ларингоскопы, интубация, мониторы и дефибрилляция.",
+      kk: "Амбу қапшықтары, ларингоскоптар, интубация, мониторлар және дефибрилляция.",
+      en: "Ambu bags, laryngoscopes, intubation, monitors and defibrillation.",
+    },
+  },
+  {
+    id: "veterinary",
+    name: {
+      ru: "Ветеринария",
+      kk: "Ветеринария",
+      en: "Veterinary",
+    },
+    description: {
+      ru: "Товары для животных.",
+      kk: "Жануарларға арналған тауарлар.",
+      en: "Supplies for animals.",
     },
   },
 ];
@@ -887,7 +1027,7 @@ const baseProducts: Product[] = [
       kk: "Rescuex Compact дәрі қобдишасы",
       en: "Rescuex Compact first aid kit",
     },
-    aliases: ["рескюекс", "компакт"],
+    aliases: ["рескюекс", "рескюэкс", "компакт"],
     categoryId: "first-aid",
     firmId: "rescuex",
     price: 9800,
