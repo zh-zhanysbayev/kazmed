@@ -95,13 +95,13 @@ for (const file of ["worker/pricing-rules.ts", "worker/tools.ts", "worker/reques
   check(`${file} не использует календарь`, !/calendar|UpcomingEvents/i.test(read(file)));
 }
 // снимок результатов applyPricingRules по всем карточкам с ценой на минимальном количестве + общая корзина (значение записано после 0.41)
-const lines = products.slice(0, 125).map((p) => { // 0.43: снимок только по прежним 125 карточкам (ещё 76 получили цены в 0.43)
+const lines = products.slice(0, 124).map((p) => { // 0.43: снимок только по прежним 125 карточкам (с 0.47 их 124: шприцы слиты в `syringe`) (ещё 76 получили цены в 0.43)
   const q = minimumQuantity(p.id);
   return { product_id: p.id, name: p.id, categoryId: p.categoryId, price: unitPrice(p.id) ?? p.price, quantity: q, sum: lineSum(p.id, q) };
 });
 const snapshot = JSON.stringify([...lines.map((l) => pr.applyPricingRules([l], { zone: "city", mode: "auto" })), pr.applyPricingRules(lines.slice(0, 40), { zone: "region", mode: "rail" }), pr.applyPricingRules(lines, { zone: "cis_world", mode: "air" })]);
-const SNAPSHOT_SHA = "771eaf5d505d7154d40017f912481eed0c1251ca7ea1e0024e1b0a7938f9563f";
-check("снимок applyPricingRules по 125 карточкам и двум корзинам не изменился (0.41)", createHash("sha256").update(snapshot).digest("hex") === SNAPSHOT_SHA, createHash("sha256").update(snapshot).digest("hex"));
+const SNAPSHOT_SHA = "2733b4bb2eed599786469a72c07defaf6d626800914bb3d72ab98c7ba7462e67";
+check("снимок applyPricingRules по 124 карточкам и двум корзинам (хэш пересчитан в 0.47 из-за слияния шприцов)", createHash("sha256").update(snapshot).digest("hex") === SNAPSHOT_SHA, createHash("sha256").update(snapshot).digest("hex"));
 check("в ответах расчёта нет событий календаря", !/calendar|nauryz|new-year|event/i.test(snapshot));
 
 // ---------- интерфейс ----------
@@ -114,7 +114,7 @@ for (const [lang, d] of [["ru", ru], ["kk", kk], ["en", en]]) {
   check(`${lang}: подписи блока есть`, ["home.events", "home.eventsNote", "home.eventsRu"].every((k) => typeof d[k] === "string" && d[k].length > 3));
 }
 check("ru: «Календарь демонстрационный, акции не действуют.»", ru["home.eventsNote"] === "Календарь демонстрационный, акции не действуют.");
-check("версия в подвале 0.44 (с 0.44; в 0.43 было 0.43, в 0.42 было 0.42)", /0\.4[456]/.test(ru["footer.version"]) && /0\.4[456]/.test(kk["footer.version"]) && /0\.4[456]/.test(en["footer.version"]));
+check("версия в подвале 0.44 (с 0.44; в 0.43 было 0.43, в 0.42 было 0.42)", /0\.4[4567]/.test(ru["footer.version"]) && /0\.4[4567]/.test(kk["footer.version"]) && /0\.4[4567]/.test(en["footer.version"]));
 
 // ---------- старые проверки ----------
 runOld("check-i18n.mjs");

@@ -15,7 +15,7 @@ const { en } = await load("src/i18n/en.ts");
 // id → [цена, минимум ₸ (null: без минимума), категория, фирма, число связей]: значения из legend-файлов категорий 1–8
 const EXPECT = {
   "gauze-wipes-sterile": [250,25000,"consumables",null,3],
-  "needle-container-kcb": [400,8000,"consumables",null,4],
+  "needle-container-kcb": [400,8000,"consumables",null,3],
   "plaster-bactericidal": [1500,15000,"consumables",null,2],
   "cotton-wool-medical": [300,15000,"consumables",null,2],
   "respirator-ffp2": [6000,60000,"consumables","med-protect",2],
@@ -77,11 +77,11 @@ const EXPECT = {
   "hand-gel": [1400,16800,"solutions","aquamed",2],
   "ringer-400": [750,null,"solutions","aquamed",2],
 };
-// Цены (и цены вариантов) исходных 63 товаров на момент 0.40; любое изменение = красная проверка
-const BASELINE = {"syringe-5ml":[4500],"gloves-nitrile":[3800],"tonometer-auto":[18900],"pulse-oximeter":[9500],"thermometer-ir":[7200],"microscope-bio":[365000],"centrifuge-lab":[289000],"ultrasound-portable":[4850000],"ct-scanner-64":[285000000],"mri-scanner-15t":[520000000],"wheelchair-basic":[62000],"exam-couch":[94000],"mask-3layer":[1200],"bandage-sterile":[350],"bandage-elastic":[900],"wipes-alcohol":[1100],"syringe-insulin-1ml":[6800],"stethoscope":[8500],"glucometer":[11500],"ecg-portable":[345000],"ecg-home":[390000],"nebulizer":[21500],"scale-height-medical":[78000],"ophthalmoscope":[96000],"skin-transilluminator-ledx":[134000],"autoclave-benchtop":[1250000],"hematology-analyzer":[3900000],"biochem-analyzer-hemolab-biosemi":[2650000],"lab-refrigerator":[640000],"pipette-variable":[58000],"xray-digital":[38500000],"ultrasound-stationary":[14200000],"xray-dental":[2900000],"crutches":[9800],"walker":[21000],"mattress-antidecubitus":[38000],"bed-functional":[285000],"screen-medical":[54000],"kit-ai2":[1800],"kit-rescuex-trail":[14500],"kit-rescuex-compact":[9800],"kit-car":[3200],"kit-rescuex-tactical":[22500],"tourniquet-esmarch":[700],"tourniquet-tactical":[7800],"hemostat-rescuex-stop":[6500],"dressing-individual":[450],"splint-wire":[2400],"splint-rescuex-roll":[8900],"blanket-rescue":[600],"defibrillator-portable":[1450000],"surgical-set-surgsoft":[68000],"surgical-set-field-surgsoft":[54000],"instrument-set-general":[32000],"scalpel-disposable":[4200],"lamp-surgical":[385000],"transfusion-set":[29000],"peroxide-3":[450],"peroxide-concentrate":[17000],"medication-kit":[8500],"water-tablets-aquamed-pure":[1500],"saline-bottle":[600],"vitamins-aquamed-vita":[2200]};
-const BASELINE_SHA = "2cf2375d862fe18644115f720c9b1fbbb01d8c1108196a6bee93b569567dd46a";
+// Цены (и цены вариантов) исходных товаров на момент 0.40 (с 0.47 шприцы одной карточкой `syringe`: 62 вместо 63); любое изменение = красная проверка
+const BASELINE = {"syringe":[37,"insulin-syringe-1ml:68","regular-syringe-1ml:37","regular-syringe-2ml:41","regular-syringe-5ml:45","regular-syringe-10ml:48","regular-syringe-20ml:53","enlarged-syringe-200ml:7800","enlarged-syringe-300ml:9400"],"gloves-nitrile":[3800],"tonometer-auto":[18900],"pulse-oximeter":[9500],"thermometer-ir":[7200],"microscope-bio":[365000],"centrifuge-lab":[289000],"ultrasound-portable":[4850000],"ct-scanner-64":[285000000],"mri-scanner-15t":[520000000],"wheelchair-basic":[62000],"exam-couch":[94000],"mask-3layer":[1200],"bandage-sterile":[350],"bandage-elastic":[900],"wipes-alcohol":[1100],"stethoscope":[8500],"glucometer":[11500],"ecg-portable":[345000],"ecg-home":[390000],"nebulizer":[21500],"scale-height-medical":[78000],"ophthalmoscope":[96000],"skin-transilluminator-ledx":[134000],"autoclave-benchtop":[1250000],"hematology-analyzer":[3900000],"biochem-analyzer-hemolab-biosemi":[2650000],"lab-refrigerator":[640000],"pipette-variable":[58000],"xray-digital":[38500000],"ultrasound-stationary":[14200000],"xray-dental":[2900000],"crutches":[9800],"walker":[21000],"mattress-antidecubitus":[38000],"bed-functional":[285000],"screen-medical":[54000],"kit-ai2":[1800],"kit-rescuex-trail":[14500],"kit-rescuex-compact":[9800],"kit-car":[3200],"kit-rescuex-tactical":[22500],"tourniquet-esmarch":[700],"tourniquet-tactical":[7800],"hemostat-rescuex-stop":[6500],"dressing-individual":[450],"splint-wire":[2400],"splint-rescuex-roll":[8900],"blanket-rescue":[600],"defibrillator-portable":[1450000],"surgical-set-surgsoft":[68000],"surgical-set-field-surgsoft":[54000],"instrument-set-general":[32000],"scalpel-disposable":[4200],"lamp-surgical":[385000],"transfusion-set":[29000],"peroxide-3":[450],"peroxide-concentrate":[17000],"medication-kit":[8500],"water-tablets-aquamed-pure":[1500],"saline-bottle":[600],"vitamins-aquamed-vita":[2200]};
+const BASELINE_SHA = "9384d91700f63732c469c867697d18d756d6b34b38c829939fe5f6ea66eba5ae";
 const SKIPPED_LS = ["alcohol-70", "iodine-5"]; // ЛС: реестра продавцов нет, не добавлены
-const PENDING_IDS = ["iv-set","iv-catheter","scalpel-blades","lamp-handle-covers","instrument-forceps","instrument-scissors","instrument-clamps","sterilization-box","instrument-detergent","tonometer-wrist","tonometer-mechanical","ecg-3ch","ecg-12ch","holter-monitor","crutches-elbow","walker-wheeled","otoscope","head-mirror","ear-irrigation-set","dental-handpiece-turbine","dental-mirror-probe-set","dental-filling-material","baby-scale","baby-height-meter","pulse-oximeter-pediatric","nebulizer-pediatric","surgical-suit","gown-disposable","cap-disposable","goggles-protective","face-shield","coverall-protective","bandage-scissors","bandage-clips","tape-fixing-roll","absorbent-pads","bedpan","rubber-ring","mattress-cellular","mattress-air-compressor","mattress-cover","wheelchair-cushion","bed-rails","urine-bag","foley-catheter","ambu-bag","laryngoscope","ett-tubes","patient-monitor","defib-trainer","defib-gel","defib-pads-pediatric","syringe-animal","us-cardiac","xray-mobile","us-probe-cover","xray-lead-screen","xray-lead-glasses","thyroid-collar","microscope-binocular","microscope-trinocular","microscope-lamp","centrifuge-12","centrifuge-24","centrifuge-rotors","coagulometer","urine-analyzer","lab-temp-logger","wheelchair-electric","wheelchair-commode","bed-2section","bed-3section","kit-office","kit-school","glucometer-2","thermometer-contact"];
+const PENDING_IDS = ["iv-set","iv-catheter","scalpel-blades","lamp-handle-covers","instrument-forceps","instrument-scissors","instrument-clamps","sterilization-box","instrument-detergent","tonometer-wrist","tonometer-mechanical","ecg-3ch","ecg-12ch","holter-monitor","crutches-elbow","walker-wheeled","otoscope","head-mirror","ear-irrigation-set","dental-handpiece-turbine","dental-mirror-probe-set","dental-filling-material","baby-scale","baby-height-meter","pulse-oximeter-pediatric","nebulizer-pediatric","surgical-suit","gown-disposable","cap-disposable","goggles-protective","face-shield","coverall-protective","bandage-scissors","bandage-clips","tape-fixing-roll","absorbent-pads","bedpan","rubber-ring","mattress-cellular","mattress-air-compressor","mattress-cover","wheelchair-cushion","bed-rails","urine-bag","foley-catheter","ambu-bag","laryngoscope","ett-tubes","patient-monitor","defib-trainer","defib-gel","defib-pads-pediatric","us-cardiac","xray-mobile","us-probe-cover","xray-lead-screen","xray-lead-glasses","thyroid-collar","microscope-binocular","microscope-trinocular","microscope-lamp","centrifuge-12","centrifuge-24","centrifuge-rotors","coagulometer","urine-analyzer","lab-temp-logger","wheelchair-electric","wheelchair-commode","bed-2section","bed-3section","kit-office","kit-school","glucometer-2","thermometer-contact"];
 const APPROX = ["tourniquet-esmarch", "dressing-individual", "splint-wire", "blanket-rescue"];
 
 const baseIds = Object.keys(BASELINE);
@@ -91,10 +91,10 @@ const firmIds = new Set(firms.map((f) => f.id));
 const cyr = (s) => /\p{Script=Cyrillic}/u.test(s);
 
 // ---------- числа ----------
-check("исходных карточек 63", baseIds.length === 63);
-check("с полными данными: 63 + 62 + 76 = 201 (с 0.43; в 0.41 было 125)", products.length === 201, String(products.length));
+check("исходных карточек 62 (с 0.47; было 63)", baseIds.length === 62);
+check("с полными данными: 62 + 62 + 75 = 199 (с 0.47; с 0.43 было 201)", products.length === 199, String(products.length));
 check("«данные уточняются»: 0 (с 0.43; в 0.41 было 76, теперь все в products-priced.ts)", pendingProducts.length === 0, String(pendingProducts.length));
-check("всего в каталоге 201", products.length + pendingProducts.length === 201);
+check("всего в каталоге 199", products.length + pendingProducts.length === 199);
 const allIds = [...products.map((p) => p.id), ...pendingProducts.map((p) => p.id)];
 check("id уникальны во всём каталоге", new Set(allIds).size === allIds.length, allIds.filter((id, i) => allIds.indexOf(id) !== i).join(","));
 check("id: латиница, цифры, дефис", allIds.every((id) => /^[a-z0-9-]+$/.test(id)));
@@ -109,8 +109,8 @@ for (const id of baseIds) {
   if (p) nowBase[id] = [p.price, ...(p.variants ?? []).map((v) => `${v.variantId}:${v.price}`)];
   if (p) check(`цена ${id} без изменений`, JSON.stringify(nowBase[id]) === JSON.stringify(BASELINE[id]), `${JSON.stringify(nowBase[id])} ≠ ${JSON.stringify(BASELINE[id])}`);
 }
-check("хэш цен 63 старых сходится", createHash("sha256").update(JSON.stringify(nowBase)).digest("hex") === BASELINE_SHA);
-check("порядок: 63 старых идут первыми", JSON.stringify(products.slice(0, 63).map((p) => p.id)) === JSON.stringify(baseIds));
+check("хэш цен 62 исходных (с 0.47) сходится", createHash("sha256").update(JSON.stringify(nowBase)).digest("hex") === BASELINE_SHA);
+check("порядок: 63 старых идут первыми", JSON.stringify(products.slice(0, 62).map((p) => p.id)) === JSON.stringify(baseIds));
 check("пометка «цена ориентировочная» ровно у четырёх †", JSON.stringify(products.filter((p) => p.priceApprox).map((p) => p.id).sort()) === JSON.stringify([...APPROX].sort()));
 
 // Карточки, сменившие раздел в 0.46 (перераспределение категорий): ожидание «категория как в файле» берётся отсюда
@@ -118,7 +118,7 @@ const MOVED_0_46 = {"sterilization":["autoclave-benchtop","sterilization-indicat
 const CAT_0_46 = Object.fromEntries(Object.entries(MOVED_0_46).flatMap(([c, ids]) => ids.map((i) => [i, c])));
 
 // ---------- 62 новые карточки ----------
-check("62 новые карточки с ожидаемыми id", JSON.stringify(products.slice(63, 125).map((p) => p.id)) === JSON.stringify(newIds));
+check("62 новые карточки с ожидаемыми id", JSON.stringify(products.slice(62, 124).map((p) => p.id)) === JSON.stringify(newIds));
 for (const id of newIds) {
   const p = getProduct(id);
   if (!p) { check(`новый ${id} есть`, false); continue; }
@@ -156,7 +156,7 @@ for (const p of products) {
 check("виды связи: ровно четыре", PRODUCT_LINK_KINDS.length === 4);
 
 // ---------- «данные уточняются» ----------
-check("76 бывших «данные уточняются» идут после 125 с теми же id (с 0.43 в products-priced.ts)", JSON.stringify(products.slice(125).map((p) => p.id)) === JSON.stringify(PENDING_IDS));
+check("76 бывших «данные уточняются» идут после 125 с теми же id (с 0.43 в products-priced.ts)", JSON.stringify(products.slice(124).map((p) => p.id)) === JSON.stringify(PENDING_IDS));
 for (const p of pendingProducts) {
   check(`${p.id}: pending: true`, p.pending === true);
   check(`${p.id}: нет цены, единицы, упаковки, правила отпуска, фирмы, связей`, !("price" in p) && !("unit" in p) && !("variants" in p) && !("firmId" in p) && !("related" in p) && !("inPack" in p) && !("inBox" in p) && !("minQty" in p));
@@ -184,7 +184,7 @@ for (const id of newIds) { const p = getProduct(id); check(`поиск нахо�
 for (const p of pendingProducts) check(`поиск находит ${p.id} по названию`, search(p.name.ru).some((x) => x.id === p.id));
 check("поиск «респиратор» находит новую карточку, «тонометр на запястье» — pending", search("респиратор").some((x) => x.id === "respirator-ffp2") && search("запястье").some((x) => x.id === "tonometer-wrist"));
 const perCategory = categories.map((c) => [...products, ...pendingProducts].filter((p) => p.categoryId === c.id).length);
-check("счётчик по категориям сходится с 201", perCategory.reduce((a, b) => a + b, 0) === 201 && perCategory.every((n) => n > 0), perCategory.join("+"));
+check("счётчик по категориям сходится с 199", perCategory.reduce((a, b) => a + b, 0) === 199 && perCategory.every((n) => n > 0), perCategory.join("+"));
 
 // ---------- что не тронуто ----------
 runOld("check-i18n.mjs");

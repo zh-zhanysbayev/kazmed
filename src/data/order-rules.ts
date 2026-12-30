@@ -64,9 +64,6 @@ const ml = (n: number): Localized => ({ ru: `${n} мл`, kk: `${n} мл`, en: `$
 const pcs = (qty: number): Amount => ({ qty, unit: "pcs" });
 
 const BASE_ORDER_RULES: Record<string, OrderRule> = {
-  // Шприцы: цена каталога за 100 шт. (45 и 68 ₸ за штуку), отпуск коробкой 5000 шт.
-  "syringe-5ml": { unit: "pcs", priceBasis: 100, minQty: 5000, step: 5000, inPack: pcs(100), inBox: pcs(5000) },
-  "syringe-insulin-1ml": { unit: "pcs", priceBasis: 100, minQty: 5000, step: 5000, inPack: pcs(100), inBox: pcs(5000) },
   // Перчатки: цена за упаковку 100 шт., отпуск от 10 уп.
   "gloves-nitrile": { unit: "pack", priceBasis: 1, minQty: 10, step: 1, inPack: pcs(100) },
   // Маски и салфетки: цена за упаковку, отпуск целой коробкой 10 уп. (допущение А1: подтверждено автором)

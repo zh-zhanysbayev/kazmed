@@ -1,4 +1,4 @@
-// Проверки 0.43 (слой «данные»): 201 карточка с ценой и фирмой, 17 фирм, 76 бывших «данные уточняются», ребрендинг десяти. Лёгкая, без мутаций.
+// Проверки 0.43 (слой «данные»): 199 карточек с ценой и фирмой (с 0.47), 16 фирм, 75 бывших «данные уточняются», ребрендинг десяти. Лёгкая, без мутаций.
 //   node scripts/check-data-0-43.mjs [корень проекта]
 import { ROOT, check, finish, load, read } from "./check-lib.mjs";
 import { readdirSync, statSync } from "node:fs";
@@ -51,7 +51,6 @@ const EXPECT = {
   "lab-temp-logger": [2,38500,1,"hemolab"],
   "crutches-elbow": [2,11500,1,"orthostable"],
   "microscope-lamp": [2,8500,1,"hemolab"],
-  "syringe-animal": [2,7800,1,"vetapro"],
   "instrument-forceps": [3,3800,1,"surgsoft-ti-tools"],
   "instrument-scissors": [3,4200,1,"surgsoft-ti-tools"],
   "instrument-clamps": [3,3500,1,"surgsoft-ti-tools"],
@@ -107,9 +106,9 @@ const RENAMED = {
 
 // ---------- числа ----------
 const firmIds = new Set(firms.map((f) => f.id));
-check("201 карточка", products.length === 201, String(products.length));
+check("199 карточек (с 0.47; было 201)", products.length === 199, String(products.length));
 check("pending-карточек 0", pendingProducts.length === 0, String(pendingProducts.length));
-check("17 фирм, id уникальны", firms.length === 17 && firmIds.size === 17, String(firms.length));
+check("16 фирм (с 0.47), id уникальны", firms.length === 16 && firmIds.size === 16, String(firms.length));
 for (const id of ["surgsoft-ti-tools", "sametova-pozornost", "instant-view", "illumatron"]) check(`фирма ${id} есть`, firmIds.has(id));
 check("«Sametová pozornost» с диакритикой", firms.find((f) => f.id === "sametova-pozornost")?.name === "Sametová pozornost");
 check("легенда SurgSoft: «в Миннеаполисе»", firms.find((f) => f.id === "surgsoft-ti-tools")?.legend.includes("в Миннеаполисе"));
@@ -117,11 +116,11 @@ for (const p of products) {
   check(`${p.id}: цена целая > 0`, Number.isInteger(p.price) && p.price > 0, String(p.price));
   check(`${p.id}: есть фирма и она существует`, p.firmId !== undefined && firmIds.has(p.firmId), String(p.firmId));
 }
-check("у каждой из 17 фирм есть хотя бы одна карточка", firms.every((f) => products.some((p) => p.firmId === f.id)), firms.filter((f) => !products.some((p) => p.firmId === f.id)).map((f) => f.id).join(","));
+check("у каждой из 16 фирм есть хотя бы одна карточка", firms.every((f) => products.some((p) => p.firmId === f.id)), firms.filter((f) => !products.some((p) => p.firmId === f.id)).map((f) => f.id).join(","));
 
 // ---------- 76 бывших «данные уточняются» ----------
 const ids = Object.keys(EXPECT);
-check("76 строк в таблице ожиданий", ids.length === 76, String(ids.length));
+check("75 строк в таблице ожиданий (с 0.47; было 76)", ids.length === 75, String(ids.length));
 for (const id of ids) {
   const p = getProduct(id);
   if (!p) { check(`${id} есть в products`, false); continue; }
@@ -140,7 +139,7 @@ for (const id of ids) {
   }
 }
 check("единицы «туба» и «компл.» подписаны на трёх языках", ["tube", "kit"].every((u) => UNIT_LABELS[u] && UNIT_LABELS[u].ru && UNIT_LABELS[u].kk && UNIT_LABELS[u].en));
-check("шприц для животных: вторая цена 9 400 (в 0.43 в описании, с 0.45 в варианте 300 мл)", getProduct("syringe-animal").variants?.some((x) => x.variantId === "300ml" && x.price === 9400) === true);
+check("шприцы: цена 9 400 в варианте enlarged-syringe-300ml (с 0.47 в карточке syringe)", getProduct("syringe").variants?.some((x) => x.variantId === "enlarged-syringe-300ml" && x.price === 9400) === true);
 
 // ---------- ребрендинг десяти ----------
 for (const [id, [name, firm]] of Object.entries(RENAMED)) {
@@ -169,6 +168,6 @@ for (const file of srcFiles) {
 }
 check("старые названия в src/ не найдены", hits.length === 0, hits.slice(0, 5).join("; "));
 check("IFAK только в скобках у kit-rescuex-tactical", [ru, kk, en].length === 3 && ["ru", "kk", "en"].every((l) => /\(IFAK\)/.test(getProduct("kit-rescuex-tactical").name[l])));
-check("версия в подвале 0.44 (с 0.44; в 0.43 было 0.43)", [ru, kk, en].every((d) => /0\.4[456]/.test(d["footer.version"])));
+check("версия в подвале 0.44 (с 0.44; в 0.43 было 0.43)", [ru, kk, en].every((d) => /0\.4[4567]/.test(d["footer.version"])));
 
 finish("check-data-0-43");

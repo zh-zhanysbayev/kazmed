@@ -32,7 +32,7 @@ export const newProducts: Product[] = [
       en: "Demo catalog card: the price and ordering terms are shown above; other specifications are confirmed with the seller.",
     },
     image: null,
-    related: [{ id: "syringe-5ml", kind: "consumable" }, { id: "syringe-insulin-1ml", kind: "consumable" }, { id: "scalpel-disposable", kind: "consumable" }, { id: "transfusion-set", kind: "consumable" }],
+    related: [{ id: "syringe", kind: "consumable" }, { id: "scalpel-disposable", kind: "consumable" }, { id: "transfusion-set", kind: "consumable" }],
   },
   {
     id: "plaster-bactericidal",
@@ -830,7 +830,7 @@ export const newProducts: Product[] = [
       en: "Demo catalog card: the price and ordering terms are shown above; other specifications are confirmed with the seller.",
     },
     image: null,
-    related: [{ id: "surgical-set-surgsoft", kind: "consumable" }, { id: "syringe-5ml", kind: "consumable" }, { id: "bandage-sterile", kind: "consumable" }],
+    related: [{ id: "surgical-set-surgsoft", kind: "consumable" }, { id: "syringe", kind: "consumable" }, { id: "bandage-sterile", kind: "consumable" }],
   },
   {
     id: "surface-disinfectant",

@@ -49,7 +49,6 @@ const MASTER_NAMES = {
   "lab-temp-logger": "Логгер температуры",
   "crutches-elbow": "Костыли локтевые",
   "microscope-lamp": "Запасная лампа для микроскопа",
-  "syringe-animal": "Шприц большого объёма для животных (200 / 300 мл)",
   "instrument-forceps": "Пинцеты (отдельные)",
   "instrument-scissors": "Ножницы хирургические",
   "instrument-clamps": "Зажимы хирургические",
@@ -101,7 +100,6 @@ const MOVED = {
   "ppe": ["surgical-suit", "gown-disposable", "cap-disposable", "goggles-protective", "face-shield", "coverall-protective"],
   "patient-care": ["absorbent-pads", "bedpan", "rubber-ring", "mattress-cellular", "mattress-air-compressor", "mattress-cover", "wheelchair-cushion", "bed-rails", "urine-bag", "foley-catheter"],
   "anesthesiology": ["ambu-bag", "laryngoscope", "ett-tubes", "patient-monitor", "defib-trainer", "defib-gel", "defib-pads-pediatric"],
-  "veterinary": ["syringe-animal"],
   "first-aid": ["bandage-scissors", "bandage-clips", "tape-fixing-roll"]
 };
 
@@ -110,7 +108,7 @@ const TO_CONSUMABLES = ["iv-set", "iv-catheter"]; // lamp-handle-covers с 0.46 
 
 // id → [цена ₸, фирма] до правки 0.44 (голова 902935a)
 const BASELINE = {
-  "syringe-5ml": [4500, "lu-xen-sterile"],
+  "syringe": [37, "lu-xen-sterile"],
   "gloves-nitrile": [3800, "med-protect"],
   "tonometer-auto": [18900, "biopulse"],
   "pulse-oximeter": [9500, "biopulse"],
@@ -126,7 +124,6 @@ const BASELINE = {
   "bandage-sterile": [350, "lu-xen-sterile"],
   "bandage-elastic": [900, "lu-xen-sterile"],
   "wipes-alcohol": [1100, "med-protect"],
-  "syringe-insulin-1ml": [6800, "lu-xen-sterile"],
   "stethoscope": [8500, "biopulse"],
   "glucometer": [11500, "hemolab"],
   "ecg-portable": [345000, "biopulse"],
@@ -287,7 +284,6 @@ const BASELINE = {
   "defib-trainer": [385000, "rescuex"],
   "defib-gel": [650, "rescuex"],
   "defib-pads-pediatric": [16500, "rescuex"],
-  "syringe-animal": [7800, "vetapro"],
   "us-cardiac": [21500000, "energoluch"],
   "xray-mobile": [24500000, "energoluch"],
   "us-probe-cover": [3800, "radiaxis"],
@@ -315,8 +311,8 @@ const BASELINE = {
 
 const byId = new Map(products.map((p) => [p.id, p]));
 
-check("категорий 19 (с 0.46: «Офтальмология и ЛОР» поделена на «ЛОР» и «Офтальмология»; в 0.44 было 18)", categories.length === 19, String(categories.length));
-check("карточек 201", products.length === 201, String(products.length));
+check("категорий 18 (с 0.47 без «Ветеринарии»; с 0.46 было 19)", categories.length === 18, String(categories.length));
+check("карточек 199 (с 0.47; было 201)", products.length === 199, String(products.length));
 const categoryIds = new Set(categories.map((c) => c.id));
 for (const c of categories) check(`${c.id}: в категории есть карточка`, products.some((p) => p.categoryId === c.id));
 for (const p of products) check(`${p.id}: categoryId существует`, categoryIds.has(p.categoryId), p.categoryId);
@@ -330,14 +326,14 @@ let moved = 0;
 for (const [cat, ids] of Object.entries(MOVED)) {
   for (const id of ids) { moved++; check(`${id}: в категории ${cat}`, byId.get(id)?.categoryId === cat, byId.get(id)?.categoryId); }
 }
-check("перенос по таблице: 46 карточек (43 в новые + 3 в first-aid)", moved === 46, String(moved));
+check("перенос по таблице: 45 карточек (с 0.47; 42 в новые + 3 в first-aid; было 46)", moved === 45, String(moved));
 for (const id of TO_CONSUMABLES) check(`${id}: в consumables`, byId.get(id)?.categoryId === "consumables", byId.get(id)?.categoryId);
-check("новые категории: 79 карточек (с 0.46; в 0.44 было 43)", ["sterilization","cardiology","orthopedics","ent","ophthalmology","dentistry","pediatrics","ppe","patient-care","anesthesiology","veterinary"].reduce((n, c) => n + products.filter((p) => p.categoryId === c).length, 0) === 79);
+check("новые категории: 78 карточек (с 0.47; с 0.46 было 79: «Ветеринария» убрана)", ["sterilization","cardiology","orthopedics","ent","ophthalmology","dentistry","pediatrics","ppe","patient-care","anesthesiology"].reduce((n, c) => n + products.filter((p) => p.categoryId === c).length, 0) === 78);
 
 for (const [id, name] of Object.entries(MASTER_NAMES)) check(`${id}: ru-название = мастер`, byId.get(id)?.name.ru === name, byId.get(id)?.name.ru);
-check("ru-названий в мастере 76", Object.keys(MASTER_NAMES).length === 76);
+check("ru-названий в мастере 75 (с 0.47; было 76)", Object.keys(MASTER_NAMES).length === 75);
 
-check("id прежние и в прежнем порядке (201)", JSON.stringify(products.map((p) => p.id)) === JSON.stringify(Object.keys(BASELINE)));
+check("id прежние и в прежнем порядке (199: шприцы слиты в `syringe`, с 0.47)", JSON.stringify(products.map((p) => p.id)) === JSON.stringify(Object.keys(BASELINE)));
 for (const [id, [price, firm]] of Object.entries(BASELINE)) {
   const p = byId.get(id);
   check(`${id}: цена прежняя`, p?.price === price, String(p?.price));
@@ -355,7 +351,7 @@ for (const p of products) {
   const want = rule ? Math.max(1, Math.ceil(rule.minQty / rule.priceBasis)) : 1;
   check(`${p.id}: добавление = минимум правила в единицах корзины`, added(p.id) === want, `${added(p.id)} / ${want}`);
 }
-check("шприцы: в корзину сразу 50 уп. по 100 шт. (минимум 5000 шт.)", added("syringe-5ml") === 50 && added("syringe-insulin-1ml") === 50);
+check("шприцы (с 0.47, карточка syringe): обычный и инсулиновый сразу минимумом 5000 шт., увеличенный 1 шт.", addLine([], "syringe", "regular-syringe-5ml")[0].quantity === 5000 && addLine([], "syringe", "insulin-syringe-1ml")[0].quantity === 5000 && addLine([], "syringe", "enlarged-syringe-300ml")[0].quantity === 1);
 
 // Дефект 3: приведение набранного количества (минимум и шаг правила)
 check("defib-gel: набрано 3 → 24", normalizeCartQuantity("defib-gel", 3) === 24);
@@ -364,7 +360,7 @@ check("defib-gel: набрано 36 (середина) → 48", normalizeCartQua
 check("defib-gel: набрано 48 → 48", normalizeCartQuantity("defib-gel", 48) === 48);
 check("iv-set: набрано 130 → 100", normalizeCartQuantity("iv-set", 130) === 100);
 check("поштучный товар: 3 → 3, пусто и NaN → 1, 0 → 1", normalizeCartQuantity("tonometer-wrist", 3) === 3 && normalizeCartQuantity("tonometer-wrist", NaN) === 1 && normalizeCartQuantity("tonometer-wrist", 0) === 1);
-check("шприцы: набрано 3 → 50 уп., 120 → 100 уп.", normalizeCartQuantity("syringe-5ml", 3) === 50 && normalizeCartQuantity("syringe-5ml", 120) === 100);
+check("шприцы (с 0.47): набрано 3 → 5000 шт., 12000 → 10000 шт.", normalizeCartQuantity("syringe", 3, "regular-syringe-5ml") === 5000 && normalizeCartQuantity("syringe", 12000, "regular-syringe-5ml") === 10000);
 check("предел: не больше 10000", normalizeCartQuantity("tonometer-wrist", 99999) === 10000);
 const cart = read("src/pages/Cart.tsx");
 check("Cart.tsx: поле количества без принудительной единицы (нет `|| 1` в onChange)", !/onChange=\{\(e\) => setQuantity\([^)]*\|\| 1/.test(cart) && /onBlur/.test(cart) && /Enter/.test(cart));
@@ -411,5 +407,5 @@ check("у десяти карточек снята ссылка на старо�
   check("прежних десяти id нет нигде в src/, worker/, scripts/, public/ (кроме списка в этой проверке)", hits.length === 0, hits.slice(0, 5).join("; "));
 }
 
-check("версия в подвале 0.44", [ru, kk, en].every((d) => /0\.4[456]/.test(d["footer.version"])));
+check("версия в подвале 0.44", [ru, kk, en].every((d) => /0\.4[4567]/.test(d["footer.version"])));
 finish("check-data-0-44");

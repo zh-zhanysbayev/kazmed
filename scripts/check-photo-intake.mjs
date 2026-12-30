@@ -127,7 +127,7 @@ const SECRET = "проверочный-секрет";
 const NOW = Date.UTC(2026, 11, 29, 12, 0, 0);
 const TOKEN = "LEAKTOKEN".padEnd(43, "x"); // заведомо вымышленный токен из 43 допустимых символов
 const SHARE = `https://${intake.ALLOWED_HOST}/api/share/${TOKEN}`;
-const PRODUCT = "syringe-5ml";
+const PRODUCT = "syringe";
 const OTHER_PRODUCT = "gloves-nitrile";
 
 const seen = []; // всё, что вернул сервер, и всё, что попало в журнал: потом ищем в этом токен
@@ -275,7 +275,7 @@ async function replace(env, productId = PRODUCT, bytes = JPEG()) {
   check("тип: короткие и пустые данные", intake.detectImageType(new Uint8Array(0)) === null && intake.detectImageType(filler(2, 0xff, 0xd8)) === null);
 
   check("товар из каталога", intake.isProductId(PRODUCT));
-  check("не из каталога: пустая строка, служебные имена, путь, число", ["", "__proto__", "constructor", "../x", "syringe-5ml/../x", 5, null, undefined].every((id) => !intake.isProductId(id)));
+  check("не из каталога: пустая строка, служебные имена, путь, число", ["", "__proto__", "constructor", "../x", "syringe/../x", 5, null, undefined].every((id) => !intake.isProductId(id)));
 
   const chunked = (chunks, sizeEach) => {
     let pulled = 0;
@@ -1011,7 +1011,7 @@ const SECRET_NOTE = "СЕКРЕТНАЯ-СТРОКА-ABC-777";
   check("generate: ответ без кеша", ok.headers.get("Cache-Control") === "no-store");
   check("generate: модель вызвана один раз и это klein 4B", env.AI.calls.length === 1 && env.AI.calls[0].model === "@cf/black-forest-labs/flux-2-klein-4b");
   check("generate: размер результата 1024 по ширине, как в pholab", env.AI.calls[0].width === "1024");
-  check("generate: источник — исходный файл из каталога (без замены в KV)", env.ASSETS.calls.length === 1 && env.ASSETS.calls[0] === "/products/syringe-5ml.webp" && env.AI.calls[0].imageBytes.length === ORIGINAL_BYTES.length && env.AI.calls[0].imageBytes[4] === 0x4f);
+  check("generate: источник — исходный файл из каталога (без замены в KV)", env.ASSETS.calls.length === 1 && env.ASSETS.calls[0] === "/products/syringe.webp" && env.AI.calls[0].imageBytes.length === ORIGINAL_BYTES.length && env.AI.calls[0].imageBytes[4] === 0x4f);
   check("generate: в модель ушёл промпт с общими правилами первыми и всеми четырьмя правками", env.AI.calls[0].prompt === studio.buildStudioPrompt(ALL_IDS, "") && env.AI.calls[0].prompt.startsWith(studio.GENERAL_RULES));
   const kvPending = env.PHOTOS_KV.map.get(`pending:${ok.json.pendingId}`);
   check("generate: результат лёг в pending:<id> на 600 секунд с метаданными {productId, type, size}", kvPending && kvPending.ttl === 600 && kvPending.metadata.productId === PRODUCT && kvPending.metadata.type === "image/png" && kvPending.metadata.size === RESULT_BYTES.length);

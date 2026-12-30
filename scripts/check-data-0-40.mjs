@@ -9,11 +9,11 @@ const { ru } = await load("src/i18n/ru.ts");
 const { kk } = await load("src/i18n/kk.ts");
 const { en } = await load("src/i18n/en.ts");
 
-const FIRM_IDS = ["tesla-space", "biopulse", "med-protect", "energoluch", "orthostable", "lu-xen-sterile", "hemolab", "radiaxis", "aquamed", "dentora", "neocare", "vetapro", "rescuex", "surgsoft-ti-tools", "sametova-pozornost", "instant-view", "illumatron"];
-const FIRM_NAMES = ["Tesla Space", "Biopulse", "Med_protect", "Энерголуч", "Orthostable", "Lu Xen Sterile", "Hemolab", "Radiaxis", "Aquamed", "Dentora", "NeoCare", "VetaPro", "Rescuex", "SurgSoft TI.tools", "Sametová pozornost", "Instant View", "Illumatron"];
+const FIRM_IDS = ["tesla-space", "biopulse", "med-protect", "energoluch", "orthostable", "lu-xen-sterile", "hemolab", "radiaxis", "aquamed", "dentora", "neocare", "rescuex", "surgsoft-ti-tools", "sametova-pozornost", "instant-view", "illumatron"];
+const FIRM_NAMES = ["Tesla Space", "Biopulse", "Med_protect", "Энерголуч", "Orthostable", "Lu Xen Sterile", "Hemolab", "Radiaxis", "Aquamed", "Dentora", "NeoCare", "Rescuex", "SurgSoft TI.tools", "Sametová pozornost", "Instant View", "Illumatron"];
 
 // ---------- фирмы ----------
-check("17 фирм (с 0.43; в 0.40 было 13)", firms.length === 17, String(firms.length));
+check("16 фирм (с 0.47; с 0.43 было 17: «VetaPro» убрана вместе с карточкой для животных)", firms.length === 16, String(firms.length));
 check("id фирм уникальны", new Set(firms.map((f) => f.id)).size === firms.length);
 check("id фирм как в задании, по порядку", JSON.stringify(firms.map((f) => f.id)) === JSON.stringify(FIRM_IDS));
 check("названия фирм как в задании (Tesla Space, не Telsa)", JSON.stringify(firms.map((f) => f.name)) === JSON.stringify(FIRM_NAMES));
@@ -35,7 +35,7 @@ check("все firmId существуют", bound.every((p) => fids.has(p.firmId
 check("нет товара с несуществующей фирмой", products.every((p) => p.firmId === undefined || getFirm(p.firmId) !== undefined));
 check("у товара нет отдельного поля country", products.every((p) => !("country" in p)));
 check("есть привязанные товары", bound.length > 0);
-const KEY = { "ct-scanner-64": "tesla-space", "mri-scanner-15t": "tesla-space", "tonometer-auto": "biopulse", "pulse-oximeter": "biopulse", "ecg-portable": "biopulse", "gloves-nitrile": "med-protect", "xray-digital": "energoluch", "lamp-surgical": "energoluch", walker: "orthostable", "syringe-5ml": "lu-xen-sterile", "hematology-analyzer": "hemolab", "peroxide-3": "aquamed", "tourniquet-tactical": "rescuex" };
+const KEY = { "ct-scanner-64": "tesla-space", "mri-scanner-15t": "tesla-space", "tonometer-auto": "biopulse", "pulse-oximeter": "biopulse", "ecg-portable": "biopulse", "gloves-nitrile": "med-protect", "xray-digital": "energoluch", "lamp-surgical": "energoluch", walker: "orthostable", "syringe": "lu-xen-sterile", "hematology-analyzer": "hemolab", "peroxide-3": "aquamed", "tourniquet-tactical": "rescuex" };
 for (const [id, firm] of Object.entries(KEY)) check(`привязка ${id} → ${firm}`, products.find((p) => p.id === id)?.firmId === firm);
 
 // ---------- пометка «демо», НОО, нет ООН ----------

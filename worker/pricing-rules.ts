@@ -84,7 +84,6 @@ export const pricingRules: PricingRules = {
     "ppe": "А",
     "patient-care": "А",
     "anesthesiology": "Г",
-    "veterinary": "Г",
   },
   ladder: {
     type: "А",

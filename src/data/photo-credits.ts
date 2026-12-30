@@ -25,7 +25,7 @@ export type PhotoCredit = CommonsCredit | GeneratedCredit;
 
 export const photoCredits: PhotoCredit[] = [
   {
-    productId: "syringe-5ml",
+    productId: "syringe",
     file: "Empty 5ml plastic syringe.jpg",
     author: "Mike Shaw",
     license: "CC BY-SA 4.0",
@@ -151,14 +151,6 @@ export const photoCredits: PhotoCredit[] = [
     license: "CC BY-SA 4.0",
     licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0",
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Neodes_Alcoholdisinfectie_wipes,_Winschoten_(2020)_02.jpg",
-  },
-  {
-    productId: "syringe-insulin-1ml",
-    file: "Insulin syringes 001.jpg",
-    author: "أمين",
-    license: "CC BY-SA 4.0",
-    licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0",
-    sourceUrl: "https://commons.wikimedia.org/wiki/File:Insulin_syringes_001.jpg",
   },
   {
     productId: "stethoscope",
