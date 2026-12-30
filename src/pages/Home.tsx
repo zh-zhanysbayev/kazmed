@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils";
 import { HeroArt } from "@/components/HeroArt";
 import { ProductCard } from "@/components/ProductCard";
 import { Reveal } from "@/components/Reveal";
+import { UpcomingEvents } from "@/components/UpcomingEvents";
 
 interface Stat {
   label: MessageKey;
@@ -88,6 +89,8 @@ export function Home() {
           <StatTile key={stat.label} stat={stat} />
         ))}
       </section>
+
+      <UpcomingEvents />
 
       <section className="space-y-5">
         <h2 className="text-2xl">{t("nav.categories")}</h2>

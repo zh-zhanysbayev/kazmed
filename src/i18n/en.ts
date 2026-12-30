@@ -60,7 +60,7 @@ export const en: Dictionary = {
   "common.close": "Close",
 
   "footer.note": "KazMed is a study project. Products and prices are for demonstration only.",
-  "footer.version": "Demo catalog. Version 0.41 (beta)",
+  "footer.version": "Demo catalog. Version 0.42 (beta)",
   "footer.repo": "GitHub repository",
 
   "consult.open": "Consultant",
@@ -182,6 +182,9 @@ export const en: Dictionary = {
   "home.statCategories": "Categories",
   "home.statMin": "Lowest price",
   "home.statMax": "Highest price",
+  "home.events": "Upcoming events",
+  "home.eventsNote": "The calendar is a demo; no promotions are active.",
+  "home.eventsRu": "Event names are shown in Russian only for now.",
   "home.popular": "Popular",
 
   "product.addToCart": "Add to request list",
