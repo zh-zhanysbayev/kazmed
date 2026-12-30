@@ -137,7 +137,7 @@ const BASELINE = {
   "skin-transilluminator-ledx": [134000, "illumatron"],
   "autoclave-benchtop": [1250000, "med-protect"],
   "hematology-analyzer": [3900000, "hemolab"],
-  "biochem-analyzer-aceso-xpress": [2650000, "hemolab"],
+  "biochem-analyzer-hemolab-biosemi": [2650000, "hemolab"],
   "lab-refrigerator": [640000, "hemolab"],
   "pipette-variable": [58000, "hemolab"],
   "xray-digital": [38500000, "energoluch"],
@@ -149,20 +149,20 @@ const BASELINE = {
   "bed-functional": [285000, "orthostable"],
   "screen-medical": [54000, "orthostable"],
   "kit-ai2": [1800, "rescuex"],
-  "kit-salewa-first-aid": [14500, "rescuex"],
-  "kit-grizzly": [9800, "rescuex"],
+  "kit-rescuex-trail": [14500, "rescuex"],
+  "kit-rescuex-compact": [9800, "rescuex"],
   "kit-car": [3200, "aquamed"],
-  "kit-ifak": [22500, "rescuex"],
+  "kit-rescuex-tactical": [22500, "rescuex"],
   "tourniquet-esmarch": [700, "rescuex"],
   "tourniquet-tactical": [7800, "rescuex"],
-  "hemostat-calok-b": [6500, "rescuex"],
+  "hemostat-rescuex-stop": [6500, "rescuex"],
   "dressing-individual": [450, "rescuex"],
   "splint-wire": [2400, "rescuex"],
-  "splint-tigzresq": [8900, "rescuex"],
+  "splint-rescuex-roll": [8900, "rescuex"],
   "blanket-rescue": [600, "rescuex"],
   "defibrillator-portable": [1450000, "rescuex"],
-  "surgical-set-cms": [68000, "surgsoft-ti-tools"],
-  "surgical-set-field-surv12": [54000, "surgsoft-ti-tools"],
+  "surgical-set-surgsoft": [68000, "surgsoft-ti-tools"],
+  "surgical-set-field-surgsoft": [54000, "surgsoft-ti-tools"],
   "instrument-set-general": [32000, "surgsoft-ti-tools"],
   "scalpel-disposable": [4200, "surgsoft-ti-tools"],
   "lamp-surgical": [385000, "energoluch"],
@@ -170,9 +170,9 @@ const BASELINE = {
   "peroxide-3": [450, "aquamed"],
   "peroxide-concentrate": [17000, "aquamed"],
   "medication-kit": [8500, "aquamed"],
-  "water-tablets-aquapeps": [1500, "aquamed"],
+  "water-tablets-aquamed-pure": [1500, "aquamed"],
   "saline-bottle": [600, "aquamed"],
-  "vitamins-ololo": [2200, "aquamed"],
+  "vitamins-aquamed-vita": [2200, "aquamed"],
   "gauze-wipes-sterile": [250, "lu-xen-sterile"],
   "needle-container-kcb": [400, "lu-xen-sterile"],
   "plaster-bactericidal": [1500, "lu-xen-sterile"],
@@ -376,10 +376,40 @@ const search = (q) => {
   const needle = q.trim().toLowerCase();
   return products.filter((p) => [...Object.values(p.name), ...Object.values(p.description), ...(p.aliases ?? [])].some((s) => s.toLowerCase().includes(needle))).map((p) => p.id);
 };
-check("поиск «рескюекс» находит kit-grizzly", search("рескюекс").includes("kit-grizzly"));
-check("поиск «рескюэкс» находит kit-grizzly", search("рескюэкс").includes("kit-grizzly"));
-check("поиск «Rescuex» находит kit-grizzly", search("Rescuex").includes("kit-grizzly"));
-check("поиск «гризли» ничего не находит", search("гризли").length === 0, search("гризли").join());
+// 0.44.1: прежних названий десяти карточек нет ни в поиске, ни в данных, ни в id (решение автора 30.12)
+const NEW_IDS = ["biochem-analyzer-hemolab-biosemi", "kit-rescuex-trail", "kit-rescuex-compact", "hemostat-rescuex-stop", "splint-rescuex-roll", "vitamins-aquamed-vita", "water-tablets-aquamed-pure", "kit-rescuex-tactical", "surgical-set-surgsoft", "surgical-set-field-surgsoft"];
+const OLD_IDS = ["biochem-analyzer-aceso-xpress", "kit-salewa-first-aid", "kit-grizzly", "hemostat-calok-b", "splint-tigzresq", "vitamins-ololo", "water-tablets-aquapeps", "kit-ifak", "surgical-set-cms", "surgical-set-field-surv12"];
+const allIds = products.map((p) => p.id);
+check("десять новых id есть и уникальны", NEW_IDS.every((id) => allIds.filter((x) => x === id).length === 1), NEW_IDS.filter((id) => allIds.filter((x) => x === id).length !== 1).join());
+check("прежних десяти id в данных нет", OLD_IDS.every((id) => !allIds.includes(id)));
+check("все id товаров уникальны", new Set(allIds).size === allIds.length);
+check("поиск «Rescuex» находит kit-rescuex-compact", search("Rescuex").includes("kit-rescuex-compact"));
+check("поиск «rescuex» находит все пять карточек Rescuex", ["kit-rescuex-trail", "kit-rescuex-compact", "hemostat-rescuex-stop", "splint-rescuex-roll", "kit-rescuex-tactical"].every((id) => search("rescuex").includes(id)));
+check("поиск «рескюекс» ничего не находит", search("рескюекс").length === 0, search("рескюекс").join());
+check("поиск «рескюэкс» ничего не находит", search("рескюэкс").length === 0, search("рескюэкс").join());
+for (const w of ["гризли", "grizzly", "салева", "salewa", "ацесо", "aceso", "калок", "calok", "тигзреск", "tigzresq", "ололо", "ololo", "аквапепс", "aquapeps", "сурв12", "surv12"]) {
+  const found = search(w).filter((id) => NEW_IDS.includes(id));
+  check(`поиск «${w}» не находит ни одну из десяти карточек`, found.length === 0, found.join());
+}
+check("поиск «CMS» не находит surgical-set-surgsoft", !search("CMS").includes("surgical-set-surgsoft"));
+check("поиск «IFAK» находит kit-rescuex-tactical (по названию)", search("IFAK").includes("kit-rescuex-tactical"));
+check("поиск «компакт» (описательный алиас) находит kit-rescuex-compact", search("компакт").includes("kit-rescuex-compact"));
+check("у десяти карточек нет прежних слов в aliases", products.filter((p) => NEW_IDS.includes(p.id)).every((p) => (p.aliases ?? []).every((a) => !/рескю|гризли|grizzly|салева|salewa|ацесо|aceso|калок|calok|тигзреск|tigzresq|ололо|ololo|аквапепс|aquapeps|сурв12|surv12|cms/i.test(a))));
+check("у десяти карточек снята ссылка на старое фото (image: null)", products.filter((p) => NEW_IDS.includes(p.id)).every((p) => p.image === null));
+{
+  const fs = await import("node:fs");
+  const path = await import("node:path");
+  const root = process.argv[2] ?? ".";
+  const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]));
+  const files = ["src", "worker", "scripts", "public"].filter((d) => fs.existsSync(path.join(root, d))).flatMap((d) => walk(path.join(root, d))).filter((p) => !/check-data-0-44\.mjs$/.test(p));
+  const hits = [];
+  for (const file of files) {
+    if (/\.(webp|png|jpe?g|ico|woff2?)$/i.test(file)) { if (OLD_IDS.some((id) => file.includes(id))) hits.push(file); continue; }
+    const text = fs.readFileSync(file, "utf8");
+    for (const id of OLD_IDS) if (text.includes(id)) hits.push(file + ": " + id);
+  }
+  check("прежних десяти id нет нигде в src/, worker/, scripts/, public/ (кроме списка в этой проверке)", hits.length === 0, hits.slice(0, 5).join("; "));
+}
 
 check("версия в подвале 0.44", [ru, kk, en].every((d) => /0\.44/.test(d["footer.version"])));
 finish("check-data-0-44");

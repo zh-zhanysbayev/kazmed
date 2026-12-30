@@ -85,8 +85,8 @@ const BASE_ORDER_RULES: Record<string, OrderRule> = {
     step: 1,
     container: { ru: "5 л", kk: "5 л", en: "5 l" },
   },
-  // Таблетки для очистки воды (water-tablets-aquapeps): упаковка 10 таб., отпуск коробкой 100 уп. (допущения А1 и А3)
-  "water-tablets-aquapeps": {
+  // Таблетки для очистки воды (water-tablets-aquamed-pure): упаковка 10 таб., отпуск коробкой 100 уп. (допущения А1 и А3)
+  "water-tablets-aquamed-pure": {
     unit: "pack",
     priceBasis: 1,
     minQty: 100,
@@ -110,7 +110,7 @@ const BASE_ORDER_RULES: Record<string, OrderRule> = {
 const BASE_DISPLAY_ONLY: Record<string, Packaging & { unit: SaleUnit }> = {
   crutches: { unit: "pair" },
   "saline-bottle": { unit: "bottle", container: ml(250), inBox: { qty: 10, unit: "bottle" } },
-  "vitamins-ololo": {
+  "vitamins-aquamed-vita": {
     unit: "jar",
     container: { ru: "60 таб.", kk: "60 таблетка", en: "60 tablets" },
     inBox: { qty: 25, unit: "jar" },

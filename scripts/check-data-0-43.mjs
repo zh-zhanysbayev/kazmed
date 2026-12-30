@@ -93,16 +93,16 @@ const EXPECT = {
 };
 // десять переименованных: id → [ru, фирма]
 const RENAMED = {
-  "biochem-analyzer-aceso-xpress": ["Полуавтоматический биохимический анализатор Hemolab BioSemi", "hemolab"],
-  "kit-salewa-first-aid": ["Аптечка Rescuex Trail", "rescuex"],
-  "kit-grizzly": ["Аптечка Rescuex Compact", "rescuex"],
-  "hemostat-calok-b": ["Гемостатик Rescuex Stop", "rescuex"],
-  "splint-tigzresq": ["Шина Rescuex Roll", "rescuex"],
-  "vitamins-ololo": ["Витамины Aquamed Vita (банка)", "aquamed"],
-  "water-tablets-aquapeps": ["Таблетки для очистки воды Aquamed Pure", "aquamed"],
-  "kit-ifak": ["Аптечка тактическая индивидуальная Rescuex Tactical (IFAK)", "rescuex"],
-  "surgical-set-cms": ["Хирургический набор SurgSoft Set", "surgsoft-ti-tools"],
-  "surgical-set-field-surv12": ["Полевой хирургический набор SurgSoft Field", "surgsoft-ti-tools"],
+  "biochem-analyzer-hemolab-biosemi": ["Полуавтоматический биохимический анализатор Hemolab BioSemi", "hemolab"],
+  "kit-rescuex-trail": ["Аптечка Rescuex Trail", "rescuex"],
+  "kit-rescuex-compact": ["Аптечка Rescuex Compact", "rescuex"],
+  "hemostat-rescuex-stop": ["Гемостатик Rescuex Stop", "rescuex"],
+  "splint-rescuex-roll": ["Шина Rescuex Roll", "rescuex"],
+  "vitamins-aquamed-vita": ["Витамины Aquamed Vita (банка)", "aquamed"],
+  "water-tablets-aquamed-pure": ["Таблетки для очистки воды Aquamed Pure", "aquamed"],
+  "kit-rescuex-tactical": ["Аптечка тактическая индивидуальная Rescuex Tactical (IFAK)", "rescuex"],
+  "surgical-set-surgsoft": ["Хирургический набор SurgSoft Set", "surgsoft-ti-tools"],
+  "surgical-set-field-surgsoft": ["Полевой хирургический набор SurgSoft Field", "surgsoft-ti-tools"],
 };
 
 // ---------- числа ----------
@@ -168,7 +168,7 @@ for (const file of srcFiles) {
   for (const re of OLD) { const m = text.match(re); if (m) hits.push(`${file.slice(ROOT.length + 1)}: ${m[0]}`); }
 }
 check("старые названия в src/ не найдены", hits.length === 0, hits.slice(0, 5).join("; "));
-check("IFAK только в скобках у kit-ifak", [ru, kk, en].length === 3 && ["ru", "kk", "en"].every((l) => /\(IFAK\)/.test(getProduct("kit-ifak").name[l])));
+check("IFAK только в скобках у kit-rescuex-tactical", [ru, kk, en].length === 3 && ["ru", "kk", "en"].every((l) => /\(IFAK\)/.test(getProduct("kit-rescuex-tactical").name[l])));
 check("версия в подвале 0.44 (с 0.44; в 0.43 было 0.43)", [ru, kk, en].every((d) => /0\.44/.test(d["footer.version"])));
 
 finish("check-data-0-43");

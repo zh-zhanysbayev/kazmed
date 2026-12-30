@@ -100,7 +100,7 @@ const lines = products.slice(0, 125).map((p) => { // 0.43: снимок толь
   return { product_id: p.id, name: p.id, categoryId: p.categoryId, price: unitPrice(p.id) ?? p.price, quantity: q, sum: lineSum(p.id, q) };
 });
 const snapshot = JSON.stringify([...lines.map((l) => pr.applyPricingRules([l], { zone: "city", mode: "auto" })), pr.applyPricingRules(lines.slice(0, 40), { zone: "region", mode: "rail" }), pr.applyPricingRules(lines, { zone: "cis_world", mode: "air" })]);
-const SNAPSHOT_SHA = "d96b35559a714aad3a6bd2554876c8a39563090c188069779d48a2260d7c92bc";
+const SNAPSHOT_SHA = "771eaf5d505d7154d40017f912481eed0c1251ca7ea1e0024e1b0a7938f9563f";
 check("снимок applyPricingRules по 125 карточкам и двум корзинам не изменился (0.41)", createHash("sha256").update(snapshot).digest("hex") === SNAPSHOT_SHA, createHash("sha256").update(snapshot).digest("hex"));
 check("в ответах расчёта нет событий календаря", !/calendar|nauryz|new-year|event/i.test(snapshot));
 

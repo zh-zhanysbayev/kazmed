@@ -270,7 +270,7 @@ export const newProducts: Product[] = [
       en: "Demo catalog card: the price and ordering terms are shown above; other specifications are confirmed with the seller.",
     },
     image: null,
-    related: [{ id: "biochem-analyzer-aceso-xpress", kind: "consumable" }],
+    related: [{ id: "biochem-analyzer-hemolab-biosemi", kind: "consumable" }],
   },
   {
     id: "hematology-reagents",
@@ -312,7 +312,7 @@ export const newProducts: Product[] = [
       en: "Demo catalog card: the price and ordering terms are shown above; other specifications are confirmed with the seller.",
     },
     image: null,
-    related: [{ id: "biochem-analyzer-aceso-xpress", kind: "consumable" }, { id: "biochem-cuvettes", kind: "consumable" }],
+    related: [{ id: "biochem-analyzer-hemolab-biosemi", kind: "consumable" }, { id: "biochem-cuvettes", kind: "consumable" }],
   },
   {
     id: "biochem-cuvettes",
@@ -326,7 +326,7 @@ export const newProducts: Product[] = [
       en: "Demo catalog card: the price and ordering terms are shown above; other specifications are confirmed with the seller.",
     },
     image: null,
-    related: [{ id: "biochem-analyzer-aceso-xpress", kind: "consumable" }],
+    related: [{ id: "biochem-analyzer-hemolab-biosemi", kind: "consumable" }],
   },
   {
     id: "lab-control-calibrators",
@@ -340,7 +340,7 @@ export const newProducts: Product[] = [
       en: "Demo catalog card: the price and ordering terms are shown above; other specifications are confirmed with the seller.",
     },
     image: null,
-    related: [{ id: "hematology-analyzer", kind: "consumable" }, { id: "biochem-analyzer-aceso-xpress", kind: "consumable" }],
+    related: [{ id: "hematology-analyzer", kind: "consumable" }, { id: "biochem-analyzer-hemolab-biosemi", kind: "consumable" }],
   },
   {
     id: "sterilization-indicators",
@@ -718,7 +718,7 @@ export const newProducts: Product[] = [
       en: "Demo catalog card: the price and ordering terms are shown above; other specifications are confirmed with the seller.",
     },
     image: null,
-    related: [{ id: "kit-ai2", kind: "consumable" }, { id: "kit-salewa-first-aid", kind: "consumable" }, { id: "kit-grizzly", kind: "consumable" }, { id: "kit-car", kind: "consumable" }, { id: "kit-ifak", kind: "consumable" }],
+    related: [{ id: "kit-ai2", kind: "consumable" }, { id: "kit-rescuex-trail", kind: "consumable" }, { id: "kit-rescuex-compact", kind: "consumable" }, { id: "kit-car", kind: "consumable" }, { id: "kit-rescuex-tactical", kind: "consumable" }],
   },
   {
     id: "defib-battery",
@@ -760,7 +760,7 @@ export const newProducts: Product[] = [
       en: "Demo catalog card: the price and ordering terms are shown above; other specifications are confirmed with the seller.",
     },
     image: null,
-    related: [{ id: "defibrillator-portable", kind: "consumable" }, { id: "kit-ifak", kind: "consumable" }],
+    related: [{ id: "defibrillator-portable", kind: "consumable" }, { id: "kit-rescuex-tactical", kind: "consumable" }],
   },
   {
     id: "suture-material",
@@ -774,7 +774,7 @@ export const newProducts: Product[] = [
       en: "Demo catalog card: the price and ordering terms are shown above; other specifications are confirmed with the seller.",
     },
     image: null,
-    related: [{ id: "surgical-set-cms", kind: "consumable" }, { id: "surgical-set-field-surv12", kind: "consumable" }],
+    related: [{ id: "surgical-set-surgsoft", kind: "consumable" }, { id: "surgical-set-field-surgsoft", kind: "consumable" }],
   },
   {
     id: "gloves-surgical-sterile",
@@ -788,7 +788,7 @@ export const newProducts: Product[] = [
       en: "Demo catalog card: the price and ordering terms are shown above; other specifications are confirmed with the seller.",
     },
     image: null,
-    related: [{ id: "surgical-set-cms", kind: "consumable" }, { id: "surgical-set-field-surv12", kind: "consumable" }, { id: "scalpel-disposable", kind: "consumable" }],
+    related: [{ id: "surgical-set-surgsoft", kind: "consumable" }, { id: "surgical-set-field-surgsoft", kind: "consumable" }, { id: "scalpel-disposable", kind: "consumable" }],
   },
   {
     id: "surgical-gown-sterile",
@@ -802,7 +802,7 @@ export const newProducts: Product[] = [
       en: "Demo catalog card: the price and ordering terms are shown above; other specifications are confirmed with the seller.",
     },
     image: null,
-    related: [{ id: "surgical-set-cms", kind: "consumable" }],
+    related: [{ id: "surgical-set-surgsoft", kind: "consumable" }],
   },
   {
     id: "lamp-led-module",
@@ -830,7 +830,7 @@ export const newProducts: Product[] = [
       en: "Demo catalog card: the price and ordering terms are shown above; other specifications are confirmed with the seller.",
     },
     image: null,
-    related: [{ id: "surgical-set-cms", kind: "consumable" }, { id: "syringe-5ml", kind: "consumable" }, { id: "bandage-sterile", kind: "consumable" }],
+    related: [{ id: "surgical-set-surgsoft", kind: "consumable" }, { id: "syringe-5ml", kind: "consumable" }, { id: "bandage-sterile", kind: "consumable" }],
   },
   {
     id: "surface-disinfectant",

@@ -95,7 +95,7 @@ export interface Product {
   variants?: ProductVariant[];
   /**
    * Псевдонимы для запасного поиска консультанта (проход S1, 0.29): слова, которыми клиент называет товар, но которых нет в названиях
-   * («рескюекс», «компакт»). Ищутся только когда обычный поиск и транслитерация дали 0; клиенту не показываются и в ответ find_products не попадают.
+   * («компакт»). Ищутся только когда обычный поиск и транслитерация дали 0; клиенту не показываются и в ответ find_products не попадают.
    */
   aliases?: string[];
 }
@@ -799,7 +799,7 @@ const baseProducts: Product[] = [
     image: "/products/hematology-analyzer.webp",
   },
   {
-    id: "biochem-analyzer-aceso-xpress",
+    id: "biochem-analyzer-hemolab-biosemi",
     name: {
       ru: "Полуавтоматический биохимический анализатор Hemolab BioSemi",
       kk: "Hemolab BioSemi жартылай автоматты биохимиялық анализаторы",
@@ -813,7 +813,7 @@ const baseProducts: Product[] = [
       kk: "Биохимиялық анализатор; демонстрациялық каталогтағы позиция.",
       en: "Biochemistry analyzer; a demo catalog item.",
     },
-    image: "/products/biochem-analyzer-aceso-xpress.webp",
+    image: null,
   },
   {
     id: "lab-refrigerator",
@@ -1004,7 +1004,7 @@ const baseProducts: Product[] = [
     image: "/products/kit-ai2.webp",
   },
   {
-    id: "kit-salewa-first-aid",
+    id: "kit-rescuex-trail",
     name: {
       ru: "Аптечка Rescuex Trail",
       kk: "Rescuex Trail дәрі қобдишасы",
@@ -1018,16 +1018,16 @@ const baseProducts: Product[] = [
       kk: "Алғашқы көмек жиынтығы; демонстрациялық каталогтағы позиция.",
       en: "First aid set; a demo catalog item.",
     },
-    image: "/products/kit-salewa-first-aid.webp",
+    image: null,
   },
   {
-    id: "kit-grizzly",
+    id: "kit-rescuex-compact",
     name: {
       ru: "Аптечка Rescuex Compact",
       kk: "Rescuex Compact дәрі қобдишасы",
       en: "Rescuex Compact first aid kit",
     },
-    aliases: ["рескюекс", "рескюэкс", "компакт"],
+    aliases: ["компакт"],
     categoryId: "first-aid",
     firmId: "rescuex",
     price: 9800,
@@ -1036,7 +1036,7 @@ const baseProducts: Product[] = [
       kk: "Алғашқы көмек жиынтығы; демонстрациялық каталогтағы позиция.",
       en: "First aid set; a demo catalog item.",
     },
-    image: "/products/kit-grizzly.webp",
+    image: null,
   },
   {
     id: "kit-car",
@@ -1056,7 +1056,7 @@ const baseProducts: Product[] = [
     image: "/products/kit-car.webp",
   },
   {
-    id: "kit-ifak",
+    id: "kit-rescuex-tactical",
     name: {
       ru: "Аптечка тактическая индивидуальная Rescuex Tactical (IFAK)",
       kk: "Rescuex Tactical (IFAK) жеке тактикалық дәрі қобдишасы",
@@ -1070,7 +1070,7 @@ const baseProducts: Product[] = [
       kk: "Қалташаға салынған жеке алғашқы көмек жиынтығы.",
       en: "Individual first aid set in a pouch.",
     },
-    image: "/products/kit-ifak.webp",
+    image: null,
   },
   {
     id: "tourniquet-esmarch",
@@ -1109,7 +1109,7 @@ const baseProducts: Product[] = [
     images: ["/products/tourniquet-tactical-2.webp"],
   },
   {
-    id: "hemostat-calok-b",
+    id: "hemostat-rescuex-stop",
     name: {
       ru: "Гемостатик Rescuex Stop",
       kk: "Rescuex Stop гемостатигі",
@@ -1123,7 +1123,7 @@ const baseProducts: Product[] = [
       kk: "Гемостатикалық құрал; демонстрациялық каталогтағы позиция.",
       en: "Hemostatic agent; a demo catalog item.",
     },
-    image: "/products/hemostat-calok-b.webp",
+    image: null,
   },
   {
     id: "dressing-individual",
@@ -1162,7 +1162,7 @@ const baseProducts: Product[] = [
     image: "/products/splint-wire.webp",
   },
   {
-    id: "splint-tigzresq",
+    id: "splint-rescuex-roll",
     name: {
       ru: "Шина Rescuex Roll",
       kk: "Rescuex Roll шинасы",
@@ -1176,7 +1176,7 @@ const baseProducts: Product[] = [
       kk: "Шина; демонстрациялық каталогтағы позиция.",
       en: "Splint; a demo catalog item.",
     },
-    image: "/products/splint-tigzresq.webp",
+    image: null,
   },
   {
     id: "blanket-rescue",
@@ -1214,7 +1214,7 @@ const baseProducts: Product[] = [
     image: "/products/defibrillator-portable.webp",
   },
   {
-    id: "surgical-set-cms",
+    id: "surgical-set-surgsoft",
     name: {
       ru: "Хирургический набор SurgSoft Set",
       kk: "SurgSoft Set хирургиялық жиынтығы",
@@ -1228,10 +1228,10 @@ const baseProducts: Product[] = [
       kk: "Хирургиялық аспаптар жиынтығы; демонстрациялық каталогтағы позиция.",
       en: "Set of surgical instruments; a demo catalog item.",
     },
-    image: "/products/surgical-set-cms.webp",
+    image: null,
   },
   {
-    id: "surgical-set-field-surv12",
+    id: "surgical-set-field-surgsoft",
     name: {
       ru: "Полевой хирургический набор SurgSoft Field",
       kk: "SurgSoft Field далалық хирургиялық жиынтығы",
@@ -1245,7 +1245,7 @@ const baseProducts: Product[] = [
       kk: "Хирургиялық аспаптар жиынтығы; демонстрациялық каталогтағы позиция.",
       en: "Set of surgical instruments; a demo catalog item.",
     },
-    image: "/products/surgical-set-field-surv12.webp",
+    image: null,
   },
   {
     id: "instrument-set-general",
@@ -1367,7 +1367,7 @@ const baseProducts: Product[] = [
     image: "/products/medication-kit.webp",
   },
   {
-    id: "water-tablets-aquapeps",
+    id: "water-tablets-aquamed-pure",
     name: {
       ru: "Таблетки для очистки воды Aquamed Pure",
       kk: "Aquamed Pure суды тазартуға арналған таблеткалар",
@@ -1381,7 +1381,7 @@ const baseProducts: Product[] = [
       kk: "Суды тазартуға арналған таблеткалар; демонстрациялық каталогтағы позиция.",
       en: "Water purification tablets; a demo catalog item.",
     },
-    image: "/products/water-tablets-aquapeps.webp",
+    image: null,
   },
   {
     id: "saline-bottle",
@@ -1402,7 +1402,7 @@ const baseProducts: Product[] = [
     demoOnly: true,
   },
   {
-    id: "vitamins-ololo",
+    id: "vitamins-aquamed-vita",
     name: {
       ru: "Витамины Aquamed Vita (банка)",
       kk: "Aquamed Vita дәрумендері (банка)",
@@ -1416,7 +1416,7 @@ const baseProducts: Product[] = [
       kk: "Aquamed Vita дәрумендері банкасы.",
       en: "Jar of Aquamed Vita vitamins.",
     },
-    image: "/products/vitamins-ololo.webp",
+    image: null,
     demoOnly: true,
   },
 ];
