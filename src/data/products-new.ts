@@ -10,6 +10,7 @@ export const newProducts: Product[] = [
     id: "gauze-wipes-sterile",
     name: { ru: "Салфетки марлевые стерильные", kk: "Стерильді дәке майлықтар", en: "Sterile gauze swabs" },
     categoryId: "consumables",
+    firmId: "lu-xen-sterile",
     price: 250,
     description: {
       ru: "Демонстрационная карточка каталога: цена и условия отпуска указаны выше, остальные характеристики уточняются у продавца.",
@@ -23,6 +24,7 @@ export const newProducts: Product[] = [
     id: "needle-container-kcb",
     name: { ru: "Контейнер для острых отходов 1 л", kk: "Өткір қалдықтарға арналған контейнер 1 л", en: "Sharps disposal container 1 l" },
     categoryId: "consumables",
+    firmId: "lu-xen-sterile",
     price: 400,
     description: {
       ru: "Демонстрационная карточка каталога: цена и условия отпуска указаны выше, остальные характеристики уточняются у продавца.",
@@ -36,6 +38,7 @@ export const newProducts: Product[] = [
     id: "plaster-bactericidal",
     name: { ru: "Пластырь бактерицидный", kk: "Бактерицидті пластырь", en: "Bactericidal adhesive plaster" },
     categoryId: "consumables",
+    firmId: "lu-xen-sterile",
     price: 1500,
     description: {
       ru: "Демонстрационная карточка каталога: цена и условия отпуска указаны выше, остальные характеристики уточняются у продавца.",
@@ -49,6 +52,7 @@ export const newProducts: Product[] = [
     id: "cotton-wool-medical",
     name: { ru: "Вата медицинская гигиеническая 100 г", kk: "Медициналық гигиеналық мақта 100 г", en: "Medical hygienic cotton wool 100 g" },
     categoryId: "consumables",
+    firmId: "lu-xen-sterile",
     price: 300,
     description: {
       ru: "Демонстрационная карточка каталога: цена и условия отпуска указаны выше, остальные характеристики уточняются у продавца.",
@@ -90,6 +94,7 @@ export const newProducts: Product[] = [
     id: "glucometer-strips",
     name: { ru: "Тест-полоски к глюкометру", kk: "Глюкометрге арналған тест-жолақтар", en: "Glucometer test strips" },
     categoryId: "diagnostics",
+    firmId: "hemolab",
     price: 4500,
     description: {
       ru: "Демонстрационная карточка каталога: цена и условия отпуска указаны выше, остальные характеристики уточняются у продавца.",
@@ -103,6 +108,7 @@ export const newProducts: Product[] = [
     id: "lancets",
     name: { ru: "Ланцеты стерильные", kk: "Стерильді ланцеттер", en: "Sterile lancets" },
     categoryId: "diagnostics",
+    firmId: "lu-xen-sterile",
     price: 900,
     description: {
       ru: "Демонстрационная карточка каталога: цена и условия отпуска указаны выше, остальные характеристики уточняются у продавца.",
@@ -116,6 +122,7 @@ export const newProducts: Product[] = [
     id: "glucometer-control",
     name: { ru: "Контрольный раствор для глюкометра", kk: "Глюкометрге арналған бақылау ерітіндісі", en: "Glucometer control solution" },
     categoryId: "diagnostics",
+    firmId: "hemolab",
     price: 1100,
     description: {
       ru: "Демонстрационная карточка каталога: цена и условия отпуска указаны выше, остальные характеристики уточняются у продавца.",
@@ -129,6 +136,7 @@ export const newProducts: Product[] = [
     id: "spo2-sensors",
     name: { ru: "Датчик SpO₂ (палец, ухо, детский)", kk: "SpO₂ датчигі (саусақ, құлақ, балалар)", en: "SpO₂ sensor (finger, ear, pediatric)" },
     categoryId: "diagnostics",
+    firmId: "biopulse",
     price: 6500,
     description: {
       ru: "Демонстрационная карточка каталога: цена и условия отпуска указаны выше, остальные характеристики уточняются у продавца.",
@@ -142,6 +150,7 @@ export const newProducts: Product[] = [
     id: "ecg-electrodes",
     name: { ru: "Электроды одноразовые для ЭКГ", kk: "ЭКГ-ға арналған бір реттік электродтар", en: "Disposable ECG electrodes" },
     categoryId: "diagnostics",
+    firmId: "biopulse",
     price: 3200,
     description: {
       ru: "Демонстрационная карточка каталога: цена и условия отпуска указаны выше, остальные характеристики уточняются у продавца.",
@@ -155,6 +164,7 @@ export const newProducts: Product[] = [
     id: "ecg-gel",
     name: { ru: "Гель электродный 250 мл", kk: "Электродты гель 250 мл", en: "Electrode gel 250 ml" },
     categoryId: "diagnostics",
+    firmId: "biopulse",
     price: 600,
     description: {
       ru: "Демонстрационная карточка каталога: цена и условия отпуска указаны выше, остальные характеристики уточняются у продавца.",
@@ -168,6 +178,7 @@ export const newProducts: Product[] = [
     id: "ecg-paper",
     name: { ru: "Бумага для ЭКГ (рулон)", kk: "ЭКГ қағазы (орам)", en: "ECG paper (roll)" },
     categoryId: "diagnostics",
+    firmId: "biopulse",
     price: 700,
     description: {
       ru: "Демонстрационная карточка каталога: цена и условия отпуска указаны выше, остальные характеристики уточняются у продавца.",
@@ -181,6 +192,7 @@ export const newProducts: Product[] = [
     id: "nebulizer-kit",
     name: { ru: "Комплект для небулайзера (маска, камера)", kk: "Небулайзерге арналған жиынтық (маска, камера)", en: "Nebulizer kit (mask, chamber)" },
     categoryId: "diagnostics",
+    firmId: "neocare",
     price: 2400,
     description: {
       ru: "Демонстрационная карточка каталога: цена и условия отпуска указаны выше, остальные характеристики уточняются у продавца.",
@@ -194,6 +206,7 @@ export const newProducts: Product[] = [
     id: "tonometer-cuff",
     name: { ru: "Манжета для тонометра (запасная)", kk: "Тонометрге арналған манжета (қосымша)", en: "Blood pressure monitor cuff (spare)" },
     categoryId: "diagnostics",
+    firmId: "biopulse",
     price: 2800,
     description: {
       ru: "Демонстрационная карточка каталога: цена и условия отпуска указаны выше, остальные характеристики уточняются у продавца.",
@@ -207,6 +220,7 @@ export const newProducts: Product[] = [
     id: "ophthalmoscope-kit",
     name: { ru: "Лампа и насадки для офтальмоскопа и отоскопа", kk: "Офтальмоскоп пен отоскопқа арналған шам және саптамалар", en: "Lamp and attachments for ophthalmoscope and otoscope" },
     categoryId: "diagnostics",
+    firmId: "instant-view",
     price: 18000,
     description: {
       ru: "Демонстрационная карточка каталога: цена и условия отпуска указаны выше, остальные характеристики уточняются у продавца.",
@@ -220,6 +234,7 @@ export const newProducts: Product[] = [
     id: "pipette-tips",
     name: { ru: "Наконечники для дозатора 1000 мкл", kk: "Дозаторға арналған ұштықтар 1000 мкл", en: "Pipette tips 1000 µl" },
     categoryId: "laboratory",
+    firmId: "hemolab",
     price: 3500,
     description: {
       ru: "Демонстрационная карточка каталога: цена и условия отпуска указаны выше, остальные характеристики уточняются у продавца.",
@@ -233,6 +248,7 @@ export const newProducts: Product[] = [
     id: "vacuum-tubes-edta",
     name: { ru: "Пробирки вакуумные с ЭДТА", kk: "ЭДТА бар вакуумды пробиркалар", en: "Vacuum tubes with EDTA" },
     categoryId: "laboratory",
+    firmId: "lu-xen-sterile",
     price: 5200,
     description: {
       ru: "Демонстрационная карточка каталога: цена и условия отпуска указаны выше, остальные характеристики уточняются у продавца.",
@@ -246,6 +262,7 @@ export const newProducts: Product[] = [
     id: "vacuum-tubes-gel",
     name: { ru: "Пробирки вакуумные с гелем", kk: "Гелі бар вакуумды пробиркалар", en: "Vacuum tubes with gel" },
     categoryId: "laboratory",
+    firmId: "lu-xen-sterile",
     price: 5600,
     description: {
       ru: "Демонстрационная карточка каталога: цена и условия отпуска указаны выше, остальные характеристики уточняются у продавца.",
@@ -273,6 +290,7 @@ export const newProducts: Product[] = [
     id: "hematology-wash",
     name: { ru: "Промывающий раствор для гематологического анализатора", kk: "Гематологиялық анализаторға арналған жуу ерітіндісі", en: "Washing solution for hematology analyzer" },
     categoryId: "laboratory",
+    firmId: "hemolab",
     price: 24000,
     description: {
       ru: "Демонстрационная карточка каталога: цена и условия отпуска указаны выше, остальные характеристики уточняются у продавца.",
@@ -300,6 +318,7 @@ export const newProducts: Product[] = [
     id: "biochem-cuvettes",
     name: { ru: "Кюветы для биохимического анализатора", kk: "Биохимиялық анализаторға арналған кюветалар", en: "Cuvettes for biochemistry analyzer" },
     categoryId: "laboratory",
+    firmId: "hemolab",
     price: 16000,
     description: {
       ru: "Демонстрационная карточка каталога: цена и условия отпуска указаны выше, остальные характеристики уточняются у продавца.",
@@ -313,6 +332,7 @@ export const newProducts: Product[] = [
     id: "lab-control-calibrators",
     name: { ru: "Контрольные материалы и калибраторы", kk: "Бақылау материалдары мен калибраторлар", en: "Control materials and calibrators" },
     categoryId: "laboratory",
+    firmId: "hemolab",
     price: 38000,
     description: {
       ru: "Демонстрационная карточка каталога: цена и условия отпуска указаны выше, остальные характеристики уточняются у продавца.",
@@ -326,6 +346,7 @@ export const newProducts: Product[] = [
     id: "sterilization-indicators",
     name: { ru: "Индикаторы стерильности (полоски)", kk: "Стерильдік индикаторлары (жолақтар)", en: "Sterility indicators (strips)" },
     categoryId: "laboratory",
+    firmId: "med-protect",
     price: 7800,
     description: {
       ru: "Демонстрационная карточка каталога: цена и условия отпуска указаны выше, остальные характеристики уточняются у продавца.",
@@ -339,6 +360,7 @@ export const newProducts: Product[] = [
     id: "distilled-water",
     name: { ru: "Вода дистиллированная 5 л", kk: "Дистилденген су 5 л", en: "Distilled water 5 l" },
     categoryId: "laboratory",
+    firmId: "med-protect",
     price: 1800,
     description: {
       ru: "Демонстрационная карточка каталога: цена и условия отпуска указаны выше, остальные характеристики уточняются у продавца.",
@@ -352,6 +374,7 @@ export const newProducts: Product[] = [
     id: "sterilization-pouches",
     name: { ru: "Пакеты для стерилизации", kk: "Зарарсыздандыруға арналған пакеттер", en: "Sterilization pouches" },
     categoryId: "laboratory",
+    firmId: "med-protect",
     price: 6500,
     description: {
       ru: "Демонстрационная карточка каталога: цена и условия отпуска указаны выше, остальные характеристики уточняются у продавца.",
@@ -365,6 +388,7 @@ export const newProducts: Product[] = [
     id: "microscope-slides",
     name: { ru: "Стёкла предметные", kk: "Заттық шынылар", en: "Microscope slides" },
     categoryId: "laboratory",
+    firmId: "hemolab",
     price: 900,
     description: {
       ru: "Демонстрационная карточка каталога: цена и условия отпуска указаны выше, остальные характеристики уточняются у продавца.",
@@ -378,6 +402,7 @@ export const newProducts: Product[] = [
     id: "centrifuge-tubes",
     name: { ru: "Пробирки центрифужные 15 мл", kk: "Центрифуга пробиркалары 15 мл", en: "Centrifuge tubes 15 ml" },
     categoryId: "laboratory",
+    firmId: "lu-xen-sterile",
     price: 2600,
     description: {
       ru: "Демонстрационная карточка каталога: цена и условия отпуска указаны выше, остальные характеристики уточняются у продавца.",
@@ -419,6 +444,7 @@ export const newProducts: Product[] = [
     id: "developer-fixer-set",
     name: { ru: "Проявитель и фиксаж (набор растворов)", kk: "Проявитель және фиксаж (ерітінділер жиынтығы)", en: "Developer and fixer (solution set)" },
     categoryId: "imaging",
+    firmId: "radiaxis",
     price: 4800,
     description: {
       ru: "Демонстрационная карточка каталога: цена и условия отпуска указаны выше, остальные характеристики уточняются у продавца.",
@@ -432,6 +458,7 @@ export const newProducts: Product[] = [
     id: "film-cassette",
     name: { ru: "Кассета для плёнки", kk: "Пленка кассетасы", en: "Film cassette" },
     categoryId: "imaging",
+    firmId: "radiaxis",
     price: 22000,
     description: {
       ru: "Демонстрационная карточка каталога: цена и условия отпуска указаны выше, остальные характеристики уточняются у продавца.",
@@ -501,6 +528,7 @@ export const newProducts: Product[] = [
     id: "us-probe-convex",
     name: { ru: "Датчик УЗИ конвексный", kk: "Конвексті УДЗ датчигі", en: "Convex ultrasound probe" },
     categoryId: "imaging",
+    firmId: "energoluch",
     price: 280000,
     description: {
       ru: "Демонстрационная карточка каталога: цена и условия отпуска указаны выше, остальные характеристики уточняются у продавца.",
@@ -514,6 +542,7 @@ export const newProducts: Product[] = [
     id: "us-probe-linear",
     name: { ru: "Датчик УЗИ линейный", kk: "Сызықтық УДЗ датчигі", en: "Linear ultrasound probe" },
     categoryId: "imaging",
+    firmId: "energoluch",
     price: 260000,
     description: {
       ru: "Демонстрационная карточка каталога: цена и условия отпуска указаны выше, остальные характеристики уточняются у продавца.",
@@ -527,6 +556,7 @@ export const newProducts: Product[] = [
     id: "us-probe-sector",
     name: { ru: "Датчик УЗИ секторный", kk: "Секторлық УДЗ датчигі", en: "Sector ultrasound probe" },
     categoryId: "imaging",
+    firmId: "energoluch",
     price: 350000,
     description: {
       ru: "Демонстрационная карточка каталога: цена и условия отпуска указаны выше, остальные характеристики уточняются у продавца.",
@@ -596,6 +626,7 @@ export const newProducts: Product[] = [
     id: "ct-injector-set",
     name: { ru: "Одноразовый комплект для КТ-инжектора", kk: "КТ-инжекторға арналған бір реттік жиынтық", en: "Disposable set for CT injector" },
     categoryId: "imaging",
+    firmId: "radiaxis",
     price: 3400,
     description: {
       ru: "Демонстрационная карточка каталога: цена и условия отпуска указаны выше, остальные характеристики уточняются у продавца.",
@@ -609,6 +640,7 @@ export const newProducts: Product[] = [
     id: "exam-couch-paper",
     name: { ru: "Простыни одноразовые в рулоне 60 см × 100 м", kk: "Орамдағы бір реттік жаймалар 60 см × 100 м", en: "Disposable couch paper roll 60 cm × 100 m" },
     categoryId: "rehab",
+    firmId: "med-protect",
     price: 2100,
     description: {
       ru: "Демонстрационная карточка каталога: цена и условия отпуска указаны выше, остальные характеристики уточняются у продавца.",
@@ -622,6 +654,7 @@ export const newProducts: Product[] = [
     id: "crutch-tips",
     name: { ru: "Резиновые насадки для костылей и ходунков (пара)", kk: "Балдақтар мен жүргіздіргіштерге арналған резеңке ұштықтар (жұп)", en: "Rubber tips for crutches and walkers (pair)" },
     categoryId: "rehab",
+    firmId: "orthostable",
     price: 450,
     description: {
       ru: "Демонстрационная карточка каталога: цена и условия отпуска указаны выше, остальные характеристики уточняются у продавца.",
@@ -663,6 +696,7 @@ export const newProducts: Product[] = [
     id: "defib-electrodes",
     name: { ru: "Электроды для дефибриллятора (комплект, взрослые)", kk: "Дефибрилляторға арналған электродтар (жиынтық, ересектер)", en: "Defibrillator electrodes (set, adult)" },
     categoryId: "first-aid",
+    firmId: "rescuex",
     price: 18500,
     description: {
       ru: "Демонстрационная карточка каталога: цена и условия отпуска указаны выше, остальные характеристики уточняются у продавца.",
@@ -676,6 +710,7 @@ export const newProducts: Product[] = [
     id: "kit-refill",
     name: { ru: "Набор для пополнения аптечки", kk: "Дәрі қобдишасын толықтыруға арналған жиынтық", en: "First aid kit refill set" },
     categoryId: "first-aid",
+    firmId: "rescuex",
     price: 2900,
     description: {
       ru: "Демонстрационная карточка каталога: цена и условия отпуска указаны выше, остальные характеристики уточняются у продавца.",
@@ -689,6 +724,7 @@ export const newProducts: Product[] = [
     id: "defib-battery",
     name: { ru: "Аккумулятор для дефибриллятора", kk: "Дефибрилляторға арналған аккумулятор", en: "Defibrillator battery" },
     categoryId: "first-aid",
+    firmId: "rescuex",
     price: 62000,
     description: {
       ru: "Демонстрационная карточка каталога: цена и условия отпуска указаны выше, остальные характеристики уточняются у продавца.",
@@ -702,6 +738,7 @@ export const newProducts: Product[] = [
     id: "triangular-bandage",
     name: { ru: "Косынка медицинская", kk: "Медициналық орамал (косынка)", en: "Triangular bandage" },
     categoryId: "first-aid",
+    firmId: "rescuex",
     price: 180,
     description: {
       ru: "Демонстрационная карточка каталога: цена и условия отпуска указаны выше, остальные характеристики уточняются у продавца.",
@@ -715,6 +752,7 @@ export const newProducts: Product[] = [
     id: "cpr-mask",
     name: { ru: "Маска для искусственного дыхания с клапаном", kk: "Қақпақшасы бар жасанды тыныс алдыруға арналған маска", en: "CPR mask with valve" },
     categoryId: "first-aid",
+    firmId: "rescuex",
     price: 1100,
     description: {
       ru: "Демонстрационная карточка каталога: цена и условия отпуска указаны выше, остальные характеристики уточняются у продавца.",
@@ -728,6 +766,7 @@ export const newProducts: Product[] = [
     id: "suture-material",
     name: { ru: "Шовный материал стерильный", kk: "Стерильді тігіс материалы", en: "Sterile suture material" },
     categoryId: "surgery",
+    firmId: "lu-xen-sterile",
     price: 5400,
     description: {
       ru: "Демонстрационная карточка каталога: цена и условия отпуска указаны выше, остальные характеристики уточняются у продавца.",
@@ -769,6 +808,7 @@ export const newProducts: Product[] = [
     id: "lamp-led-module",
     name: { ru: "Светодиодный модуль для операционной лампы", kk: "Операциялық шамға арналған жарықдиодты модуль", en: "LED module for operating lamp" },
     categoryId: "surgery",
+    firmId: "energoluch",
     price: 48000,
     description: {
       ru: "Демонстрационная карточка каталога: цена и условия отпуска указаны выше, остальные характеристики уточняются у продавца.",

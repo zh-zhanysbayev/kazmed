@@ -27,9 +27,9 @@ export type Localized = Record<Lang, string>;
 const LANGS = ["ru", "kk", "en"] as const;
 
 /** Единица продажи для товаров с правилом отпуска: штука, упаковка, флакон (фл.), бутыль (бут.) */
-export type OrderUnit = "pcs" | "pack" | "bottle" | "jug" | "roll" | "set" | "canister" | "pair";
+export type OrderUnit = "pcs" | "pack" | "bottle" | "jug" | "roll" | "set" | "canister" | "pair" | "tube";
 /** Единица продажи для показа: к единицам отпуска добавлены пара и банка (товары без правила отпуска) */
-export type SaleUnit = OrderUnit | "pair" | "jar";
+export type SaleUnit = OrderUnit | "pair" | "jar" | "kit";
 /** Единица в строках «В упаковке» и «В коробке»: ещё и таблетка */
 export type ContentUnit = SaleUnit | "tab" | "sheet";
 
@@ -85,7 +85,7 @@ const BASE_ORDER_RULES: Record<string, OrderRule> = {
     step: 1,
     container: { ru: "5 л", kk: "5 л", en: "5 l" },
   },
-  // Аквапепс: упаковка 10 таб., отпуск коробкой 100 уп. (допущения А1 и А3)
+  // Таблетки для очистки воды (water-tablets-aquapeps): упаковка 10 таб., отпуск коробкой 100 уп. (допущения А1 и А3)
   "water-tablets-aquapeps": {
     unit: "pack",
     priceBasis: 1,
@@ -172,6 +172,8 @@ export const UNIT_LABELS: Record<SaleUnit, Localized> = {
   roll: { ru: "рул.", kk: "орам", en: "rolls" },
   set: { ru: "набор", kk: "жиынтық", en: "sets" },
   canister: { ru: "канистр", kk: "канистра", en: "canisters" },
+  tube: { ru: "туб", kk: "түтік", en: "tubes" },
+  kit: { ru: "компл.", kk: "жинақ", en: "kits" },
 };
 
 const CONTENT_LABELS: Record<ContentUnit, Localized> = {
@@ -191,10 +193,12 @@ const PER_UNIT: Record<SaleUnit, Localized> = {
   roll: { ru: "рул.", kk: "орам", en: "roll" },
   set: { ru: "набор", kk: "жиынтық", en: "set" },
   canister: { ru: "канистру", kk: "канистра", en: "canister" },
+  tube: { ru: "тубу", kk: "түтік", en: "tube" },
+  kit: { ru: "компл.", kk: "жинақ", en: "kit" },
 };
 
 /** Казахское «от N единиц» (исходный падеж): окончание зависит от слова */
-const FROM_KK: Record<OrderUnit, string> = { pcs: "данадан", pack: "қаптамадан", bottle: "құтыдан", jug: "бөтелкеден", roll: "орамнан", set: "жиынтықтан", canister: "канистрадан", pair: "жұптан" };
+const FROM_KK: Record<OrderUnit, string> = { pcs: "данадан", pack: "қаптамадан", bottle: "құтыдан", jug: "бөтелкеден", roll: "орамнан", set: "жиынтықтан", canister: "канистрадан", tube: "түтіктен", pair: "жұптан" };
 
 /** Тексты ошибок количества для показа посетителю. Подстановки: {name} {qty} {min} {step} {max} {unit} {box} {near} {stepnote} */
 export const ORDER_MESSAGES = {

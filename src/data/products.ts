@@ -4,6 +4,7 @@
 import type { Localized } from "../i18n/lang";
 import type { OrderRule } from "./order-rules";
 import { newProducts } from "./products-new";
+import { pricedProducts } from "./products-priced";
 
 export type CategoryId =
   | "consumables"
@@ -84,7 +85,7 @@ export interface Product {
   variants?: ProductVariant[];
   /**
    * Псевдонимы для запасного поиска консультанта (проход S1, 0.29): слова, которыми клиент называет товар, но которых нет в названиях
-   * («гризли», «медведь»). Ищутся только когда обычный поиск и транслитерация дали 0; клиенту не показываются и в ответ find_products не попадают.
+   * («рескюекс», «компакт»). Ищутся только когда обычный поиск и транслитерация дали 0; клиенту не показываются и в ответ find_products не попадают.
    */
   aliases?: string[];
 }
@@ -274,6 +275,7 @@ const baseProducts: Product[] = [
       en: "Non-contact infrared thermometer",
     },
     categoryId: "diagnostics",
+    firmId: "biopulse",
     price: 7200,
     description: {
       ru: "Бесконтактное измерение температуры за секунду.",
@@ -324,6 +326,7 @@ const baseProducts: Product[] = [
       en: "Portable ultrasound scanner",
     },
     categoryId: "imaging",
+    firmId: "energoluch",
     price: 4850000,
     description: {
       ru: "Портативный ультразвуковой сканер с конвексным датчиком.",
@@ -459,6 +462,7 @@ const baseProducts: Product[] = [
       en: "Alcohol wipes",
     },
     categoryId: "consumables",
+    firmId: "med-protect",
     price: 1100,
     description: {
       ru: "Одноразовые салфетки в индивидуальной упаковке. В упаковке 100 шт.",
@@ -492,6 +496,7 @@ const baseProducts: Product[] = [
       en: "Stethoscope",
     },
     categoryId: "diagnostics",
+    firmId: "biopulse",
     price: 8500,
     description: {
       ru: "Инструмент для выслушивания сердца и дыхания.",
@@ -508,6 +513,7 @@ const baseProducts: Product[] = [
       en: "Blood glucose meter",
     },
     categoryId: "diagnostics",
+    firmId: "hemolab",
     price: 11500,
     description: {
       ru: "Компактный прибор для измерения уровня глюкозы в крови.",
@@ -558,6 +564,7 @@ const baseProducts: Product[] = [
       en: "Nebulizer",
     },
     categoryId: "diagnostics",
+    firmId: "neocare",
     price: 21500,
     description: {
       ru: "Прибор для ингаляций в виде аэрозоля.",
@@ -574,6 +581,7 @@ const baseProducts: Product[] = [
       en: "Medical scale with height rod",
     },
     categoryId: "diagnostics",
+    firmId: "neocare",
     price: 78000,
     description: {
       ru: "Напольные весы со стойкой для измерения роста.",
@@ -590,6 +598,7 @@ const baseProducts: Product[] = [
       en: "Ophthalmoscope",
     },
     categoryId: "diagnostics",
+    firmId: "instant-view",
     price: 96000,
     description: {
       ru: "Инструмент для осмотра глазного дна.",
@@ -606,6 +615,7 @@ const baseProducts: Product[] = [
       en: "LEDX LED skin transilluminator",
     },
     categoryId: "diagnostics",
+    firmId: "illumatron",
     price: 134000,
     description: {
       ru: "Трансиллюминатор кожи; позиция демонстрационного каталога.",
@@ -622,6 +632,7 @@ const baseProducts: Product[] = [
       en: "Benchtop autoclave",
     },
     categoryId: "laboratory",
+    firmId: "med-protect",
     price: 1250000,
     description: {
       ru: "Настольный паровой стерилизатор для инструментов.",
@@ -650,9 +661,9 @@ const baseProducts: Product[] = [
   {
     id: "biochem-analyzer-aceso-xpress",
     name: {
-      ru: "Полуавтоматический биохимический анализатор Aceso Xpress",
-      kk: "Aceso Xpress жартылай автоматты биохимиялық анализаторы",
-      en: "Aceso Xpress semi-automatic biochemistry analyzer",
+      ru: "Полуавтоматический биохимический анализатор Hemolab BioSemi",
+      kk: "Hemolab BioSemi жартылай автоматты биохимиялық анализаторы",
+      en: "Hemolab BioSemi semi-automatic biochemistry analyzer",
     },
     categoryId: "laboratory",
     firmId: "hemolab",
@@ -672,6 +683,7 @@ const baseProducts: Product[] = [
       en: "Laboratory refrigerator",
     },
     categoryId: "laboratory",
+    firmId: "hemolab",
     price: 640000,
     description: {
       ru: "Холодильный шкаф для хранения лабораторных материалов.",
@@ -688,6 +700,7 @@ const baseProducts: Product[] = [
       en: "Variable-volume pipette",
     },
     categoryId: "laboratory",
+    firmId: "hemolab",
     price: 58000,
     description: {
       ru: "Ручная пипетка с настраиваемым объёмом набора.",
@@ -721,6 +734,7 @@ const baseProducts: Product[] = [
       en: "Stationary ultrasound scanner",
     },
     categoryId: "imaging",
+    firmId: "energoluch",
     price: 14200000,
     description: {
       ru: "Ультразвуковой сканер для кабинета диагностики.",
@@ -823,6 +837,7 @@ const baseProducts: Product[] = [
       en: "Medical privacy screen",
     },
     categoryId: "rehab",
+    firmId: "orthostable",
     price: 54000,
     description: {
       ru: "Переносная перегородка для кабинета или палаты.",
@@ -851,9 +866,9 @@ const baseProducts: Product[] = [
   {
     id: "kit-salewa-first-aid",
     name: {
-      ru: "Аптечка Salewa First Aid Kit",
-      kk: "Salewa First Aid Kit дәрі қобдишасы",
-      en: "Salewa First Aid Kit",
+      ru: "Аптечка Rescuex Trail",
+      kk: "Rescuex Trail дәрі қобдишасы",
+      en: "Rescuex Trail first aid kit",
     },
     categoryId: "first-aid",
     firmId: "rescuex",
@@ -868,11 +883,11 @@ const baseProducts: Product[] = [
   {
     id: "kit-grizzly",
     name: {
-      ru: "Аптечка Grizzly",
-      kk: "Grizzly дәрі қобдишасы",
-      en: "Grizzly first aid kit",
+      ru: "Аптечка Rescuex Compact",
+      kk: "Rescuex Compact дәрі қобдишасы",
+      en: "Rescuex Compact first aid kit",
     },
-    aliases: ["гризли", "медведь", "медвежий", "медвежья"],
+    aliases: ["рескюекс", "компакт"],
     categoryId: "first-aid",
     firmId: "rescuex",
     price: 9800,
@@ -891,6 +906,7 @@ const baseProducts: Product[] = [
       en: "Car first aid kit",
     },
     categoryId: "first-aid",
+    firmId: "aquamed",
     price: 3200,
     description: {
       ru: "Набор первой помощи для автомобиля.",
@@ -902,9 +918,9 @@ const baseProducts: Product[] = [
   {
     id: "kit-ifak",
     name: {
-      ru: "Аптечка тактическая индивидуальная IFAK",
-      kk: "IFAK жеке тактикалық дәрі қобдишасы",
-      en: "IFAK individual tactical first aid kit",
+      ru: "Аптечка тактическая индивидуальная Rescuex Tactical (IFAK)",
+      kk: "Rescuex Tactical (IFAK) жеке тактикалық дәрі қобдишасы",
+      en: "Rescuex Tactical (IFAK) individual tactical first aid kit",
     },
     categoryId: "first-aid",
     firmId: "rescuex",
@@ -955,11 +971,12 @@ const baseProducts: Product[] = [
   {
     id: "hemostat-calok-b",
     name: {
-      ru: "Гемостатик CALOK-B",
-      kk: "CALOK-B гемостатигі",
-      en: "CALOK-B hemostatic agent",
+      ru: "Гемостатик Rescuex Stop",
+      kk: "Rescuex Stop гемостатигі",
+      en: "Rescuex Stop hemostatic agent",
     },
     categoryId: "first-aid",
+    firmId: "rescuex",
     price: 6500,
     description: {
       ru: "Гемостатическое средство; позиция демонстрационного каталога.",
@@ -976,6 +993,7 @@ const baseProducts: Product[] = [
       en: "Individual dressing pack",
     },
     categoryId: "first-aid",
+    firmId: "rescuex",
     priceApprox: true,
     price: 450,
     description: {
@@ -1006,9 +1024,9 @@ const baseProducts: Product[] = [
   {
     id: "splint-tigzresq",
     name: {
-      ru: "Шина Tigzresq",
-      kk: "Tigzresq шинасы",
-      en: "Tigzresq splint",
+      ru: "Шина Rescuex Roll",
+      kk: "Rescuex Roll шинасы",
+      en: "Rescuex Roll splint",
     },
     categoryId: "first-aid",
     firmId: "rescuex",
@@ -1046,6 +1064,7 @@ const baseProducts: Product[] = [
       en: "Portable defibrillator",
     },
     categoryId: "first-aid",
+    firmId: "rescuex",
     price: 1450000,
     description: {
       ru: "Переносной дефибриллятор для оснащения помещений и бригад.",
@@ -1057,11 +1076,12 @@ const baseProducts: Product[] = [
   {
     id: "surgical-set-cms",
     name: {
-      ru: "Хирургический набор CMS",
-      kk: "CMS хирургиялық жиынтығы",
-      en: "CMS surgical set",
+      ru: "Хирургический набор SurgSoft Set",
+      kk: "SurgSoft Set хирургиялық жиынтығы",
+      en: "SurgSoft Set surgical set",
     },
     categoryId: "surgery",
+    firmId: "surgsoft-ti-tools",
     price: 68000,
     description: {
       ru: "Набор хирургических инструментов; позиция демонстрационного каталога.",
@@ -1073,11 +1093,12 @@ const baseProducts: Product[] = [
   {
     id: "surgical-set-field-surv12",
     name: {
-      ru: "Полевой хирургический набор Surv12",
-      kk: "Surv12 далалық хирургиялық жиынтығы",
-      en: "Surv12 field surgical set",
+      ru: "Полевой хирургический набор SurgSoft Field",
+      kk: "SurgSoft Field далалық хирургиялық жиынтығы",
+      en: "SurgSoft Field surgical set",
     },
     categoryId: "surgery",
+    firmId: "surgsoft-ti-tools",
     price: 54000,
     description: {
       ru: "Набор хирургических инструментов; позиция демонстрационного каталога.",
@@ -1094,6 +1115,7 @@ const baseProducts: Product[] = [
       en: "General medical instrument set",
     },
     categoryId: "surgery",
+    firmId: "surgsoft-ti-tools",
     price: 32000,
     description: {
       ru: "Базовые инструменты для медицинского кабинета.",
@@ -1110,6 +1132,7 @@ const baseProducts: Product[] = [
       en: "Disposable sterile scalpels",
     },
     categoryId: "surgery",
+    firmId: "surgsoft-ti-tools",
     price: 4200,
     description: {
       ru: "Скальпели в индивидуальной стерильной упаковке. В упаковке 10 шт.",
@@ -1143,6 +1166,7 @@ const baseProducts: Product[] = [
       en: "Blood transfusion set",
     },
     categoryId: "surgery",
+    firmId: "hemolab",
     price: 29000,
     description: {
       ru: "Комплект расходных изделий для медицинского персонала.",
@@ -1205,11 +1229,12 @@ const baseProducts: Product[] = [
   {
     id: "water-tablets-aquapeps",
     name: {
-      ru: "Таблетки для очистки воды «Аквапепс»",
-      kk: "«Аквапепс» суды тазартуға арналған таблеткалар",
-      en: "Aquapeps water purification tablets",
+      ru: "Таблетки для очистки воды Aquamed Pure",
+      kk: "Aquamed Pure суды тазартуға арналған таблеткалар",
+      en: "Aquamed Pure water purification tablets",
     },
     categoryId: "solutions",
+    firmId: "aquamed",
     price: 1500,
     description: {
       ru: "Таблетки для очистки воды; позиция демонстрационного каталога.",
@@ -1239,17 +1264,17 @@ const baseProducts: Product[] = [
   {
     id: "vitamins-ololo",
     name: {
-      ru: "Витамины OLOLO (банка)",
-      kk: "OLOLO дәрумендері (банка)",
-      en: "OLOLO vitamins (jar)",
+      ru: "Витамины Aquamed Vita (банка)",
+      kk: "Aquamed Vita дәрумендері (банка)",
+      en: "Aquamed Vita vitamins (jar)",
     },
     categoryId: "solutions",
     firmId: "aquamed",
     price: 2200,
     description: {
-      ru: "Банка витаминов с названием OLOLO.",
-      kk: "OLOLO атауы бар дәрумендер банкасы.",
-      en: "Jar of vitamins under the OLOLO name.",
+      ru: "Банка витаминов Aquamed Vita.",
+      kk: "Aquamed Vita дәрумендері банкасы.",
+      en: "Jar of Aquamed Vita vitamins.",
     },
     image: "/products/vitamins-ololo.webp",
     demoOnly: true,
@@ -1257,7 +1282,7 @@ const baseProducts: Product[] = [
 ];
 
 /** Все карточки с ценой: исходные 63 и новые из легенд. Карточки «данные уточняются» живут отдельно (pending-products.ts) */
-export const products: Product[] = [...baseProducts, ...newProducts];
+export const products: Product[] = [...baseProducts, ...newProducts, ...pricedProducts];
 
 export function getProduct(id: string): Product | undefined {
   return products.find((p) => p.id === id);

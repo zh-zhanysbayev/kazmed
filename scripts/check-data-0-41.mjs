@@ -92,8 +92,8 @@ const cyr = (s) => /\p{Script=Cyrillic}/u.test(s);
 
 // ---------- числа ----------
 check("исходных карточек 63", baseIds.length === 63);
-check("с полными данными: 63 + 62 = 125", products.length === 125, String(products.length));
-check("«данные уточняются»: 76", pendingProducts.length === 76, String(pendingProducts.length));
+check("с полными данными: 63 + 62 + 76 = 201 (с 0.43; в 0.41 было 125)", products.length === 201, String(products.length));
+check("«данные уточняются»: 0 (с 0.43; в 0.41 было 76, теперь все в products-priced.ts)", pendingProducts.length === 0, String(pendingProducts.length));
 check("всего в каталоге 201", products.length + pendingProducts.length === 201);
 const allIds = [...products.map((p) => p.id), ...pendingProducts.map((p) => p.id)];
 check("id уникальны во всём каталоге", new Set(allIds).size === allIds.length, allIds.filter((id, i) => allIds.indexOf(id) !== i).join(","));
@@ -114,14 +114,14 @@ check("порядок: 63 старых идут первыми", JSON.stringify(
 check("пометка «цена ориентировочная» ровно у четырёх †", JSON.stringify(products.filter((p) => p.priceApprox).map((p) => p.id).sort()) === JSON.stringify([...APPROX].sort()));
 
 // ---------- 62 новые карточки ----------
-check("62 новые карточки с ожидаемыми id", JSON.stringify(products.slice(63).map((p) => p.id)) === JSON.stringify(newIds));
+check("62 новые карточки с ожидаемыми id", JSON.stringify(products.slice(63, 125).map((p) => p.id)) === JSON.stringify(newIds));
 for (const id of newIds) {
   const p = getProduct(id);
   if (!p) { check(`новый ${id} есть`, false); continue; }
   const [price, minSum, cat, firm, links] = EXPECT[id];
   check(`${id}: цена как в легенде`, p.price === price && Number.isInteger(p.price) && p.price > 0, String(p.price));
   check(`${id}: категория как в файле`, p.categoryId === cat && categoryIds.has(p.categoryId));
-  check(`${id}: фирма как в таблице или явно без фирмы`, (p.firmId ?? null) === firm && (p.firmId === undefined || firmIds.has(p.firmId)), String(p.firmId));
+  check(`${id}: фирма как в таблице (с 0.43 фирма есть у всех: у бывших «без фирмы» любая существующая)`, (firm === null ? p.firmId !== undefined : p.firmId === firm) && firmIds.has(p.firmId), String(p.firmId));
   check(`${id}: названия ru, kk, en; в en нет кириллицы`, p.name.ru && p.name.kk && p.name.en && !cyr(p.name.en) && p.description.ru && p.description.kk && p.description.en && !cyr(p.description.en));
   check(`${id}: фото нет (заглушка), файлы не придуманы`, p.image === null && p.images === undefined);
   check(`${id}: связей ${links}`, (p.related ?? []).length === links);
@@ -138,7 +138,7 @@ for (const id of newIds) {
     check(`${id}: без правила: поштучно (минимум = цене) или демо`, minSum === null || minSum === price);
   }
 }
-check("лишних правил отпуска нет (всё в ORDER_RULES — старые или новые)", Object.keys(ORDER_RULES).every((id) => baseIds.includes(id) || newIds.includes(id)));
+check("лишних правил отпуска нет (всё в ORDER_RULES — старые или новые)", Object.keys(ORDER_RULES).every((id) => baseIds.includes(id) || newIds.includes(id) || PENDING_IDS.includes(id)));
 check("ringer-400: демо, не продаётся, как физраствор", getProduct("ringer-400")?.demoOnly === true && DISPLAY_ONLY["ringer-400"]?.unit === "bottle");
 
 // ---------- связи ----------
@@ -152,7 +152,7 @@ for (const p of products) {
 check("виды связи: ровно четыре", PRODUCT_LINK_KINDS.length === 4);
 
 // ---------- «данные уточняются» ----------
-check("id «данные уточняются» как в расширенном каталоге (план v2 и пробел)", JSON.stringify(pendingProducts.map((p) => p.id)) === JSON.stringify(PENDING_IDS));
+check("76 бывших «данные уточняются» идут после 125 с теми же id (с 0.43 в products-priced.ts)", JSON.stringify(products.slice(125).map((p) => p.id)) === JSON.stringify(PENDING_IDS));
 for (const p of pendingProducts) {
   check(`${p.id}: pending: true`, p.pending === true);
   check(`${p.id}: нет цены, единицы, упаковки, правила отпуска, фирмы, связей`, !("price" in p) && !("unit" in p) && !("variants" in p) && !("firmId" in p) && !("related" in p) && !("inPack" in p) && !("inBox" in p) && !("minQty" in p));

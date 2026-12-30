@@ -60,7 +60,7 @@ export const en: Dictionary = {
   "common.close": "Close",
 
   "footer.note": "KazMed is a study project. Products and prices are for demonstration only.",
-  "footer.version": "Demo catalog. Version 0.42 (beta)",
+  "footer.version": "Demo catalog. Version 0.43 (beta)",
   "footer.repo": "GitHub repository",
 
   "consult.open": "Consultant",
@@ -104,6 +104,7 @@ export const en: Dictionary = {
   "draft.unit.roll": "rolls",
   "draft.unit.set": "sets",
   "draft.unit.canister": "canisters",
+  "draft.unit.tube": "tubes",
   "draft.unit.pair": "pairs",
   "draft.total": "Total: {total}",
   "draft.zone.city": "within the city",
