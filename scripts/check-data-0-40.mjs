@@ -71,7 +71,7 @@ check("монограмма: цвета только из переменных �
 check("легенда выводится как текст (нет dangerouslySetInnerHTML)", !/dangerouslySetInnerHTML|innerHTML/.test(firmUi + about));
 check("легенда раскрывается по кнопке с aria-expanded", firmUi.includes("aria-expanded") && firmUi.includes('type="button"'));
 check("на kk и en легенда с пометкой «только на русском»", firmUi.includes("firm.legendRu") && kk["firm.legendRu"] && en["firm.legendRu"] && !/\p{Script=Cyrillic}/u.test(en["firm.legendRu"]));
-check("версия в подвале 0.40 (ru, kk, en)", /0\.40/.test(ru["footer.version"]) && /0\.40/.test(kk["footer.version"]) && /0\.40/.test(en["footer.version"]));
+check("версия в подвале 0.4x (ru, kk, en)", /0\.4\d/.test(ru["footer.version"]) && /0\.4\d/.test(kk["footer.version"]) && /0\.4\d/.test(en["footer.version"]));
 
 // ---------- старые проверки не ослаблены ----------
 runOld("check-i18n.mjs");

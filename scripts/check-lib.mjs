@@ -1,23 +1,10 @@
 // Общие помощники проверок данных (0.40+): раннер, корень проекта (можно подменить копией для мутаций), загрузка .ts.
 //   node scripts/check-data-0-40.mjs [корень проекта]   — по умолчанию корень рядом со scripts/
-import { registerHooks } from "node:module";
+import "./ts-hooks.mjs";
 import { readFileSync, existsSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { resolve, dirname } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-
-registerHooks({
-  resolve(specifier, context, nextResolve) {
-    if ((specifier.startsWith("./") || specifier.startsWith("../")) && !/\.[a-z]+$/i.test(specifier)) {
-      try {
-        return nextResolve(`${specifier}.ts`, context);
-      } catch {
-        // нет такого .ts: пробуем как есть
-      }
-    }
-    return nextResolve(specifier, context);
-  },
-});
 
 export const ROOT = resolve(process.argv[2] ?? resolve(dirname(fileURLToPath(import.meta.url)), ".."));
 export const load = (rel) => import(pathToFileURL(resolve(ROOT, rel)).href);

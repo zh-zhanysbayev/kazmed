@@ -17,6 +17,7 @@
 import { formatMoney } from "../lib/format";
 import { DEFAULT_VARIANT_ID, getVariant, mergeVariantRules } from "./variant-lookup";
 import { getProduct, type Product } from "./products";
+import { NEW_DISPLAY_ONLY, NEW_ORDER_RULES } from "./order-rules-new";
 
 /** Как предел формы заявки (MAX_QTY в src/lib/request-rules.ts): больше форма не принимает */
 export const MAX_ORDER_QTY = 10_000;
@@ -26,11 +27,11 @@ export type Localized = Record<Lang, string>;
 const LANGS = ["ru", "kk", "en"] as const;
 
 /** Единица продажи для товаров с правилом отпуска: штука, упаковка, флакон (фл.), бутыль (бут.) */
-export type OrderUnit = "pcs" | "pack" | "bottle" | "jug";
+export type OrderUnit = "pcs" | "pack" | "bottle" | "jug" | "roll" | "set" | "canister" | "pair";
 /** Единица продажи для показа: к единицам отпуска добавлены пара и банка (товары без правила отпуска) */
 export type SaleUnit = OrderUnit | "pair" | "jar";
 /** Единица в строках «В упаковке» и «В коробке»: ещё и таблетка */
-export type ContentUnit = SaleUnit | "tab";
+export type ContentUnit = SaleUnit | "tab" | "sheet";
 
 /** Число и единица: «100 шт.», «10 уп.» */
 export interface Amount {
@@ -62,7 +63,7 @@ export interface OrderRule extends Packaging {
 const ml = (n: number): Localized => ({ ru: `${n} мл`, kk: `${n} мл`, en: `${n} ml` });
 const pcs = (qty: number): Amount => ({ qty, unit: "pcs" });
 
-export const ORDER_RULES: Record<string, OrderRule> = {
+const BASE_ORDER_RULES: Record<string, OrderRule> = {
   // Шприцы: цена каталога за 100 шт. (45 и 68 ₸ за штуку), отпуск коробкой 5000 шт.
   "syringe-5ml": { unit: "pcs", priceBasis: 100, minQty: 5000, step: 5000, inPack: pcs(100), inBox: pcs(5000) },
   "syringe-insulin-1ml": { unit: "pcs", priceBasis: 100, minQty: 5000, step: 5000, inPack: pcs(100), inBox: pcs(5000) },
@@ -106,7 +107,7 @@ export const ORDER_RULES: Record<string, OrderRule> = {
  * Товары, у которых известна единица и упаковка, но правила отпуска нет: показ единицы и коробки,
  * расчёт и проверка количества их не касаются (костыли продаются парой, физраствор и витамины демонстрационные).
  */
-export const DISPLAY_ONLY: Record<string, Packaging & { unit: SaleUnit }> = {
+const BASE_DISPLAY_ONLY: Record<string, Packaging & { unit: SaleUnit }> = {
   crutches: { unit: "pair" },
   "saline-bottle": { unit: "bottle", container: ml(250), inBox: { qty: 10, unit: "bottle" } },
   "vitamins-ololo": {
@@ -115,6 +116,9 @@ export const DISPLAY_ONLY: Record<string, Packaging & { unit: SaleUnit }> = {
     inBox: { qty: 25, unit: "jar" },
   },
 };
+
+export const ORDER_RULES: Record<string, OrderRule> = { ...BASE_ORDER_RULES, ...NEW_ORDER_RULES };
+export const DISPLAY_ONLY: Record<string, Packaging & { unit: SaleUnit }> = { ...BASE_DISPLAY_ONLY, ...NEW_DISPLAY_ONLY };
 
 /** Строка без варианта и строка `default` — одно и то же: товарные цена и правила, как до V2а */
 function isDefaultVariant(variantId: string | undefined): boolean {
@@ -165,11 +169,15 @@ export const UNIT_LABELS: Record<SaleUnit, Localized> = {
   jug: { ru: "бут.", kk: "бөтелке", en: "jugs" },
   pair: { ru: "пар", kk: "жұп", en: "pairs" },
   jar: { ru: "банок", kk: "банка", en: "jars" },
+  roll: { ru: "рул.", kk: "орам", en: "rolls" },
+  set: { ru: "набор", kk: "жиынтық", en: "sets" },
+  canister: { ru: "канистр", kk: "канистра", en: "canisters" },
 };
 
 const CONTENT_LABELS: Record<ContentUnit, Localized> = {
   ...UNIT_LABELS,
   tab: { ru: "таб.", kk: "таблетка", en: "tablets" },
+  sheet: { ru: "лист.", kk: "парақ", en: "sheets" },
 };
 
 /** Единица в цене «за …»: единственное число, у русского в винительном падеже */
@@ -180,10 +188,13 @@ const PER_UNIT: Record<SaleUnit, Localized> = {
   jug: { ru: "бут.", kk: "бөтелке", en: "jug" },
   pair: { ru: "пару", kk: "жұп", en: "pair" },
   jar: { ru: "банку", kk: "банка", en: "jar" },
+  roll: { ru: "рул.", kk: "орам", en: "roll" },
+  set: { ru: "набор", kk: "жиынтық", en: "set" },
+  canister: { ru: "канистру", kk: "канистра", en: "canister" },
 };
 
 /** Казахское «от N единиц» (исходный падеж): окончание зависит от слова */
-const FROM_KK: Record<OrderUnit, string> = { pcs: "данадан", pack: "қаптамадан", bottle: "құтыдан", jug: "бөтелкеден" };
+const FROM_KK: Record<OrderUnit, string> = { pcs: "данадан", pack: "қаптамадан", bottle: "құтыдан", jug: "бөтелкеден", roll: "орамнан", set: "жиынтықтан", canister: "канистрадан", pair: "жұптан" };
 
 /** Тексты ошибок количества для показа посетителю. Подстановки: {name} {qty} {min} {step} {max} {unit} {box} {near} {stepnote} */
 export const ORDER_MESSAGES = {

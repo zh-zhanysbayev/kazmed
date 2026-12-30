@@ -53,6 +53,11 @@ export function ProductCard({ product }: { product: Product }) {
         <FirmInfo firmId={product.firmId} />
         <div className="mt-auto pt-1">
           <p className="text-lg font-bold">{priceText}</p>
+          {product.priceApprox && (
+            <p data-price-approx="" className="text-sm text-muted-foreground">
+              {t("product.priceApprox")}
+            </p>
+          )}
           {pack && (
             <p data-pack-info="" className="text-sm text-muted-foreground">
               {pack}

@@ -3,6 +3,7 @@
 
 import type { Localized } from "../i18n/lang";
 import type { OrderRule } from "./order-rules";
+import { newProducts } from "./products-new";
 
 export type CategoryId =
   | "consumables"
@@ -47,12 +48,26 @@ export interface ProductVariant {
   rules?: VariantRules;
 }
 
+/** Вид связи между карточками (catalog_rules 24.12.2026, п. 2): расходник или аксессуар, аналог, комплект кабинета, сервис */
+export type ProductLinkKind = "consumable" | "alternative" | "kit" | "service";
+export const PRODUCT_LINK_KINDS: readonly ProductLinkKind[] = ["consumable", "alternative", "kit", "service"];
+
+/** Связь с другой карточкой (id существующей карточки каталога, в том числе с `pending`) */
+export interface ProductLink {
+  id: string;
+  kind: ProductLinkKind;
+}
+
 export interface Product {
   id: string;
   name: Localized;
   categoryId: CategoryId;
   /** Фирма-производитель (`src/data/firms.ts`); нет поля = товар без фирмы. Данные демонстрационные */
   firmId?: string;
+  /** Связанные карточки («расходники и сопутствующие» и др.); пока только данные, на сайте не показываются */
+  related?: ProductLink[];
+  /** Цена в данных автора отсутствовала, цифра — предложение tester (пометка † в легенд-файлах): показывается «цена ориентировочная» */
+  priceApprox?: boolean;
   /** Цена в тенге, целое число */
   price: number;
   description: Localized;
@@ -181,7 +196,8 @@ export const categories: Category[] = [
   },
 ];
 
-export const products: Product[] = [
+/** Исходные 63 карточки; новые из легенд (0.41) лежат в products-new.ts */
+const baseProducts: Product[] = [
   {
     id: "syringe-5ml",
     name: {
@@ -909,6 +925,7 @@ export const products: Product[] = [
     },
     categoryId: "first-aid",
     firmId: "rescuex",
+    priceApprox: true,
     price: 700,
     description: {
       ru: "Эластичный кровоостанавливающий жгут.",
@@ -959,6 +976,7 @@ export const products: Product[] = [
       en: "Individual dressing pack",
     },
     categoryId: "first-aid",
+    priceApprox: true,
     price: 450,
     description: {
       ru: "Упакованный перевязочный материал для одного применения.",
@@ -976,6 +994,7 @@ export const products: Product[] = [
     },
     categoryId: "first-aid",
     firmId: "rescuex",
+    priceApprox: true,
     price: 2400,
     description: {
       ru: "Гибкая проволочная шина для фиксации конечности.",
@@ -1010,6 +1029,7 @@ export const products: Product[] = [
     },
     categoryId: "first-aid",
     firmId: "rescuex",
+    priceApprox: true,
     price: 600,
     description: {
       ru: "Тонкое складное покрывало для сохранения тепла.",
@@ -1235,6 +1255,9 @@ export const products: Product[] = [
     demoOnly: true,
   },
 ];
+
+/** Все карточки с ценой: исходные 63 и новые из легенд. Карточки «данные уточняются» живут отдельно (pending-products.ts) */
+export const products: Product[] = [...baseProducts, ...newProducts];
 
 export function getProduct(id: string): Product | undefined {
   return products.find((p) => p.id === id);

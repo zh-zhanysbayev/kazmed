@@ -1,12 +1,14 @@
 // Проверка словарей и многоязычных данных. Только Node (22.18+: сам читает .ts).
 //   node scripts/check-i18n.mjs            — проверка, при нарушении код выхода 1
 //   node scripts/check-i18n.mjs --review   — проверка и docs/i18n-review-kk.md для вычитки
+import "./ts-hooks.mjs";
 import { writeFileSync } from "node:fs";
-import { en } from "../src/i18n/en.ts";
-import { kk } from "../src/i18n/kk.ts";
-import { ru } from "../src/i18n/ru.ts";
-import { categories, products } from "../src/data/products.ts";
-import { validateVariants } from "../src/data/variants-validate.ts";
+// Динамические импорты: хук ts-hooks.mjs должен успеть зарегистрироваться до разбора импортов без расширения (0.41)
+const { en } = await import("../src/i18n/en.ts");
+const { kk } = await import("../src/i18n/kk.ts");
+const { ru } = await import("../src/i18n/ru.ts");
+const { categories, products } = await import("../src/data/products.ts");
+const { validateVariants } = await import("../src/data/variants-validate.ts");
 
 const errors = [];
 const forms = (value) => (typeof value === "string" ? [value] : Object.values(value ?? {}));

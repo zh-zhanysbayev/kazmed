@@ -19,6 +19,8 @@ import {
 } from "@/components/ui/sheet";
 import { useI18n } from "@/i18n";
 import { categories, products } from "@/data/products";
+import { pendingProducts } from "@/data/pending-products";
+import { PendingCard } from "@/components/PendingCard";
 import { ProductCard } from "@/components/ProductCard";
 import { Reveal } from "@/components/Reveal";
 
@@ -96,12 +98,13 @@ export function Catalog() {
 
   const needle = query.trim().toLowerCase();
   // Поиск идёт по названиям и описаниям на всех трёх языках, порядок — по названию на текущем
-  const filtered = products
+  // Карточки «данные уточняются» (0.41) идут в том же списке; у них поиск только по названию (описание у всех одинаковое)
+  const filtered = [...products, ...pendingProducts]
     .filter(
       (p) =>
         (category === "" || p.categoryId === category) &&
         (needle === "" ||
-          [...Object.values(p.name), ...Object.values(p.description)].some((s) => s.toLowerCase().includes(needle))),
+          ("pending" in p ? Object.values(p.name) : [...Object.values(p.name), ...Object.values(p.description)]).some((s) => s.toLowerCase().includes(needle))),
     )
     .sort((a, b) => l(a.name).localeCompare(l(b.name), lang, { ignorePunctuation: true }));
 
@@ -154,7 +157,7 @@ export function Catalog() {
             <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 @max-[27rem]:grid-cols-1 xl:grid-cols-3 2xl:grid-cols-4">
               {filtered.map((p, i) => (
                 <Reveal key={p.id} index={i} className="h-full">
-                  <ProductCard product={p} />
+                  {"pending" in p ? <PendingCard product={p} /> : <ProductCard product={p} />}
                 </Reveal>
               ))}
             </div>

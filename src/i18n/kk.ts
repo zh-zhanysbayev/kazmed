@@ -61,7 +61,7 @@ export const kk: Dictionary = {
   "common.close": "Жабу",
 
   "footer.note": "KazMed — оқу жобасы. Тауарлар мен бағалар көрсетілім үшін берілген.",
-  "footer.version": "Демо-каталог. Нұсқа 0.40 (бета)",
+  "footer.version": "Демо-каталог. Нұсқа 0.41 (бета)",
   "footer.repo": "GitHub репозиторийі",
 
   "consult.open": "Кеңесші",
@@ -102,6 +102,10 @@ export const kk: Dictionary = {
   "draft.unit.pack": "қаптама",
   "draft.unit.bottle": "құты",
   "draft.unit.jug": "бөтелке",
+  "draft.unit.roll": "орам",
+  "draft.unit.set": "жиынтық",
+  "draft.unit.canister": "канистра",
+  "draft.unit.pair": "жұп",
   "draft.total": "Жиыны: {total}",
   "draft.zone.city": "қала бойынша",
   "draft.zone.region": "өңір, облыс, басқа қала",
@@ -183,6 +187,8 @@ export const kk: Dictionary = {
 
   "product.addToCart": "Сұраныс тізіміне",
   "product.photoSoon": "Фото дайындалуда",
+  "product.pending": "Баға мен шарттар нақтылануда",
+  "product.priceApprox": "баға шамамен",
   "product.gallery": "Тауар фотосуреттері",
   "product.photoN": "{n}-фото, барлығы {total}",
   "product.notFound": "Тауар табылмады",

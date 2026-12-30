@@ -9,7 +9,7 @@ export function ProductImage({
   className,
   src,
 }: {
-  product: Product;
+  product: Pick<Product, "id" | "image" | "categoryId" | "name">;
   className?: string;
   /** Другое фото этого товара (миниатюры на странице товара); по умолчанию главное */
   src?: string | null;

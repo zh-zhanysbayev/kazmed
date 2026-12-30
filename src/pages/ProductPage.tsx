@@ -3,6 +3,9 @@ import { ArrowLeft, ShoppingCart } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useI18n } from "@/i18n";
 import { FirmInfo } from "@/components/FirmInfo";
+import { PendingBadge } from "@/components/PendingCard";
+import { ProductImage } from "@/components/ProductImage";
+import { getPending, type PendingProduct } from "@/data/pending-products";
 import { orderRuleLabel, packLabel, unitPriceLine } from "@/data/order-rules";
 import { getCategory, getProduct } from "@/data/products";
 import { canAddToCart, getFromPrice, hasExplicitVariants, hasPriceSpread, variantRows } from "@/data/variants";
@@ -13,12 +16,47 @@ import { useCart } from "@/lib/cart";
 import { ProductGallery } from "@/components/ProductGallery";
 import { DemoBadge, DisabledCartButton } from "@/components/DemoOnly";
 
+/** Страница карточки «данные уточняются»: название, категория, плашка; без цены, единицы, правил отпуска и кнопки заказа */
+function PendingPage({ product }: { product: PendingProduct }) {
+  const { t, l } = useI18n();
+  const category = getCategory(product.categoryId);
+  const style = getCategoryStyle(product.categoryId);
+  const Icon = style.icon;
+  return (
+    <div className="space-y-6">
+      <Button asChild variant="ghost" size="sm" className="-ml-2">
+        <Link to="/catalog">
+          <ArrowLeft />
+          {t("product.back")}
+        </Link>
+      </Button>
+      <div className="grid gap-8 md:grid-cols-2">
+        <ProductImage product={product} className="rounded-2xl" />
+        <div className="flex flex-col items-start gap-4" data-pending-page="">
+          {category && (
+            <span className={cn("inline-flex min-h-8 max-w-full items-center gap-1.5 rounded-full px-3 py-1 text-sm leading-tight font-medium", style.chip)}>
+              <Icon className="size-5 shrink-0" aria-hidden="true" />
+              {l(category.name)}
+            </span>
+          )}
+          <h1 className="text-3xl">{l(product.name)}</h1>
+          <PendingBadge />
+          <p className="text-base text-muted-foreground">{l(product.description)}</p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function ProductPage() {
   const { id } = useParams();
   const { add } = useCart();
   const { t, l, lang } = useI18n();
   const { price } = useCurrency();
   const product = id ? getProduct(id) : undefined;
+  const pending = !product && id ? getPending(id) : undefined;
+
+  if (pending) return <PendingPage product={pending} />;
 
   if (!product) {
     return (
@@ -72,6 +110,11 @@ export function ProductPage() {
           <p className="text-base text-muted-foreground">{l(product.description)}</p>
           <FirmInfo firmId={product.firmId} className="text-base" />
           <p className="text-3xl font-bold">{headlinePrice}</p>
+          {product.priceApprox && (
+            <p data-price-approx="" className="text-base text-muted-foreground">
+              {t("product.priceApprox")}
+            </p>
+          )}
           {packText && (
             <p data-pack-info="" className="text-base text-muted-foreground">
               {packText}
