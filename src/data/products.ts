@@ -24,7 +24,8 @@ export type CategoryId =
   | "pediatrics"
   | "ppe"
   | "patient-care"
-  | "anesthesiology";
+  | "anesthesiology"
+  | "veterinary";
 
 export interface Category {
   id: CategoryId;
@@ -335,6 +336,19 @@ export const categories: Category[] = [
       en: "Ambu bags, laryngoscopes, intubation, monitors and defibrillation.",
     },
   },
+  {
+    id: "veterinary",
+    name: {
+      ru: "Ветеринария",
+      kk: "Ветеринария",
+      en: "Veterinary",
+    },
+    description: {
+      ru: "Товары для животных.",
+      kk: "Жануарларға арналған тауарлар.",
+      en: "Supplies for animals.",
+    },
+  },
 ];
 
 /**
@@ -364,12 +378,12 @@ const baseProducts: Product[] = [
     /** Цена самого дешёвого варианта (обычный 1 мл), ₸ за штуку */
     price: 37,
     description: {
-      ru: "Одноразовые шприцы трёх видов: инсулиновые, обычные и увеличенные. Выберите вид и объём.",
-      kk: "Үш түрлі бір реттік шприцтер: инсулинді, қарапайым және үлкейтілген. Түрі мен көлемін таңдаңыз.",
-      en: "Single-use syringes of three kinds: insulin, regular and enlarged. Choose the kind and the volume.",
+      ru: "Одноразовые шприцы двух видов: инсулиновые и обычные. Выберите вид и объём.",
+      kk: "Екі түрлі бір реттік шприцтер: инсулинді және қарапайым. Түрі мен көлемін таңдаңыз.",
+      en: "Single-use syringes of two kinds: insulin and regular. Choose the kind and the volume.",
     },
     image: "/products/syringe.webp",
-    aliases: ["инсулиновый шприц", "шприц большого объёма"],
+    aliases: ["инсулиновый шприц"],
     variants: [
       { variantId: "insulin-syringe-1ml", label: { ru: "Инсулиновый 1 мл", kk: "Инсулинді 1 мл", en: "Insulin 1 ml" }, price: 68, sortOrder: 10, rules: SYRINGE_BOX_RULES },
       { variantId: "regular-syringe-1ml", label: { ru: "Обычный 1 мл", kk: "Қарапайым 1 мл", en: "Regular 1 ml" }, price: 37, sortOrder: 20, rules: SYRINGE_BOX_RULES },
@@ -377,8 +391,6 @@ const baseProducts: Product[] = [
       { variantId: "regular-syringe-5ml", label: { ru: "Обычный 5 мл", kk: "Қарапайым 5 мл", en: "Regular 5 ml" }, price: 45, sortOrder: 40, rules: SYRINGE_BOX_RULES },
       { variantId: "regular-syringe-10ml", label: { ru: "Обычный 10 мл", kk: "Қарапайым 10 мл", en: "Regular 10 ml" }, price: 48, sortOrder: 50, rules: SYRINGE_BOX_RULES },
       { variantId: "regular-syringe-20ml", label: { ru: "Обычный 20 мл", kk: "Қарапайым 20 мл", en: "Regular 20 ml" }, price: 53, sortOrder: 60, rules: SYRINGE_BOX_RULES },
-      { variantId: "enlarged-syringe-200ml", label: { ru: "Увеличенный 200 мл", kk: "Үлкейтілген 200 мл", en: "Enlarged 200 ml" }, price: 7800, sortOrder: 70 },
-      { variantId: "enlarged-syringe-300ml", label: { ru: "Увеличенный 300 мл", kk: "Үлкейтілген 300 мл", en: "Enlarged 300 ml" }, price: 9400, sortOrder: 80 },
     ],
   },
   {

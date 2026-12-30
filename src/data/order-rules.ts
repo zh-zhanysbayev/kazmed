@@ -385,6 +385,20 @@ export function unitsInBox(rule: OrderRule): number | undefined {
   return undefined;
 }
 
+/**
+ * Вклад строки в значок корзины в шапке (0.47.1): у шприцов-коробок (вариант со своим правилом и коробкой) считаются коробки,
+ * у остальных строк, включая увеличенные шприцы, штуки как есть. Количество в самой строке корзины не меняется.
+ */
+export function badgeUnits(productId: string, quantity: number, variantId?: string): number {
+  if (isDefaultVariant(variantId)) return quantity;
+  const product = getProduct(productId);
+  const variant = product ? getVariant(product, variantId as string) : undefined;
+  if (!variant?.rules?.inBox) return quantity;
+  const rule = mergeVariantRules(ORDER_RULES[productId], variant);
+  const perBox = rule ? unitsInBox(rule) : undefined;
+  return perBox !== undefined && perBox > 0 ? Math.ceil(quantity / perBox) : quantity;
+}
+
 /** Цена за единицу продажи для показа, ₸: у товаров с данными, иначе undefined (подписей нет, как раньше) */
 export function displayUnitPrice(productId: string, variantId?: string): number | undefined {
   if (!isDefaultVariant(variantId)) return lineData(productId, variantId)?.rule ? unitPrice(productId, variantId) : undefined;

@@ -1,4 +1,4 @@
-// Проверки 0.47 (слой «шприцы одной карточкой»): карточка `syringe` с восемью вариантами, три прежние карточки слиты, раздел «Ветеринария» убран.
+// Проверки 0.47 (слой «шприцы одной карточкой»): карточка `syringe` с вариантами, три прежние карточки слиты. С 0.47.1: шесть вариантов, «Ветеринария» и увеличенный шприц `enlarged-syringe` вернулись (см. check-data-0-47-1.mjs).
 //   node scripts/check-data-0-47.mjs [корень проекта]
 import { createHash } from "node:crypto";
 import { readdirSync, readFileSync, statSync } from "node:fs";
@@ -22,10 +22,10 @@ const OLD = [["syringe", "5ml"], ["syringe", "insulin", "1ml"], ["syringe", "ani
 const VET = ["veter", "inary"].join("");
 
 // 1. Категории
-check("категорий 18", categories.length === 18, String(categories.length));
-check("категории «Ветеринария» нет (данные, стили, тип скидки)", !categories.some((c) => c.id === VET) && !(VET in categoryStyles) && !(VET in pricingRules.categoryType));
+check("категорий 19 (с 0.47.1; в 0.47 было 18)", categories.length === 19, String(categories.length));
+check("категория «Ветеринария» на месте (данные, стили, тип скидки; с 0.47.1)", categories.some((c) => c.id === VET) && VET in categoryStyles && VET in pricingRules.categoryType);
 check("у каждой категории есть карточки, у каждой карточки существующая категория", categories.every((c) => products.some((p) => p.categoryId === c.id)) && products.every((p) => categories.some((c) => c.id === p.categoryId)));
-check("число карточек 199", products.length === 199, String(products.length));
+check("число карточек 200 (с 0.47.1; в 0.47 было 199)", products.length === 200, String(products.length));
 
 // 2. Карточка syringe
 const syringe = getProduct("syringe");
@@ -42,10 +42,8 @@ const TABLE = [
   ["regular-syringe-5ml", "Обычный 5 мл", 45, true],
   ["regular-syringe-10ml", "Обычный 10 мл", 48, true],
   ["regular-syringe-20ml", "Обычный 20 мл", 53, true],
-  ["enlarged-syringe-200ml", "Увеличенный 200 мл", 7800, false],
-  ["enlarged-syringe-300ml", "Увеличенный 300 мл", 9400, false],
 ];
-check("восемь вариантов в порядке таблицы (sortOrder по возрастанию)", JSON.stringify(v.map((x) => x.variantId)) === JSON.stringify(TABLE.map((t) => t[0])) && v.every((x, i) => i === 0 || x.sortOrder > v[i - 1].sortOrder));
+check("шесть вариантов в порядке таблицы (с 0.47.1; в 0.47 было восемь) (sortOrder по возрастанию)", JSON.stringify(v.map((x) => x.variantId)) === JSON.stringify(TABLE.map((t) => t[0])) && v.every((x, i) => i === 0 || x.sortOrder > v[i - 1].sortOrder));
 // Цены прежних карточек в голове: 5 мл 4 500 и инсулиновый 6 800 были заданы за 100 шт. (priceBasis 100) = 45 и 68 ₸ за штуку (решение автора 30.12)
 const PREV_PER_100 = { "regular-syringe-5ml": 4500, "insulin-syringe-1ml": 6800 };
 const OLD_RULE = { minQty: 5000, step: 5000, inPack: { qty: 100, unit: "pcs" }, inBox: { qty: 5000, unit: "pcs" }, unit: "pcs" };
@@ -82,22 +80,21 @@ const hitsVet = [];
   }
 })(ROOT);
 check("прежних трёх id нет в src, worker, scripts, public", hitsOld.length === 0, hitsOld.join(", "));
-check("id категории «Ветеринария» нет в src, worker, scripts, public", hitsVet.length === 0, hitsVet.join(", "));
 check("прежних карточек нет в products", OLD.every((id) => getProduct(id) === undefined));
 check("связи related не ведут на несуществующие карточки", products.every((p) => (p.related ?? []).every((l) => getProduct(l.id) !== undefined)));
 check("related: syringe без дублей", products.every((p) => new Set((p.related ?? []).map((l) => l.id)).size === (p.related ?? []).length));
 check("старые файлы фото убраны, syringe.webp на месте", OLD.every((id) => !exists(`public/products/${id}.webp`)) && exists("public/products/syringe.webp"));
 check("photo-credits: запись syringe есть, прежних нет", photoCredits.some((c) => c.productId === "syringe") && photoCredits.every((c) => !OLD.includes(c.productId)));
-check("фирма VetaPro убрана вместе с карточкой, фирм 16", !firms.some((f) => f.id === "vetapro") && firms.length === 16 && firms.every((f) => products.some((p) => p.firmId === f.id)));
+check("фирма VetaPro на месте (с 0.47.1), фирм 17", firms.some((f) => f.id === "vetapro") && firms.length === 17 && firms.every((f) => products.some((p) => p.firmId === f.id)));
 
-// 4. Цены остальных карточек как в голове 3eb6d08 (без трёх прежних шприцов и без syringe)
-const others = products.filter((p) => p.id !== "syringe").map((p) => `${p.id}:${p.price}`).sort().join(",");
+// 4. Цены остальных карточек как в голове 3eb6d08 (без трёх прежних шприцов, без syringe и без enlarged-syringe)
+const others = products.filter((p) => p.id !== "syringe" && p.id !== "enlarged-syringe").map((p) => `${p.id}:${p.price}`).sort().join(",");
 check("набор id → цена у остальных 198 карточек как в голове 3eb6d08", createHash("sha256").update(others).digest("hex") === "623ccdcff0c9830c55e431a5751235ab80f6a27dbde1b74d67b14c975ceb0acb");
 
 // 5. Расчёт (до скидок)
-let cart = addLine([], "syringe", "enlarged-syringe-200ml");
-cart = setLineQuantity(cart, "syringe", 2, "enlarged-syringe-200ml");
-cart = addLine(cart, "syringe", "enlarged-syringe-300ml");
+let cart = addLine([], "enlarged-syringe", "enlarged-syringe-200ml");
+cart = setLineQuantity(cart, "enlarged-syringe", 2, "enlarged-syringe-200ml");
+cart = addLine(cart, "enlarged-syringe", "enlarged-syringe-300ml");
 const total = cart.reduce((s, l) => s + lineSum(l.productId, l.quantity, l.variantId), 0);
 check("2 × 200 мл + 1 × 300 мл = 25 000 ₸, две строки", total === 25000 && cart.length === 2, String(total));
 const regular1 = addLine([], "syringe", "regular-syringe-1ml")[0];
@@ -105,15 +102,15 @@ check("обычный 1 мл: сразу минимум 5 000 шт. = 185 000 �
 check("обычный 5 мл: сразу 5 000 шт. = 225 000 ₸ (как прежние 50 уп. × 4 500)", addLine([], "syringe", "regular-syringe-5ml")[0].quantity === 5000 && lineSum("syringe", 5000, "regular-syringe-5ml") === 225000);
 check("инсулиновый: 5 000 шт. = 340 000 ₸ (6 800 за 100 шт. × 50)", addLine([], "syringe", "insulin-syringe-1ml")[0].quantity === 5000 && lineSum("syringe", 5000, "insulin-syringe-1ml") === 340000);
 check("набранное количество обычного: 3 → 5 000, 12 000 → 10 000", normalizeCartQuantity("syringe", 3, "regular-syringe-2ml") === 5000 && normalizeCartQuantity("syringe", 12000, "regular-syringe-2ml") === 10000);
-check("увеличенный 300 мл: сразу 1 шт. = 9 400 ₸, количество любое целое", addLine([], "syringe", "enlarged-syringe-300ml")[0].quantity === 1 && lineSum("syringe", 1, "enlarged-syringe-300ml") === 9400 && normalizeCartQuantity("syringe", 3, "enlarged-syringe-300ml") === 3);
+check("увеличенный 300 мл: сразу 1 шт. = 9 400 ₸, количество любое целое", addLine([], "enlarged-syringe", "enlarged-syringe-300ml")[0].quantity === 1 && lineSum("enlarged-syringe", 1, "enlarged-syringe-300ml") === 9400 && normalizeCartQuantity("enlarged-syringe", 3, "enlarged-syringe-300ml") === 3);
 
 // 6. Подвал и пересчёт старых проверок
 check("версия в подвале 0.47 (ru/kk/en)", [ru, kk, en].every((d) => /0\.47/.test(d["footer.version"])));
-runOld("check-data-0-40.mjs", 162);
+runOld("check-data-0-40.mjs", 169);
 runOld("check-data-0-41.mjs", 1309);
-runOld("check-data-0-44.mjs", 1024);
-runOld("check-data-0-45.mjs", 35);
-runOld("check-data-0-46.mjs", 103);
+runOld("check-data-0-44.mjs", 1033);
+runOld("check-data-0-45.mjs", 37);
+runOld("check-data-0-46.mjs", 105);
 runOld("check-i18n.mjs");
 
 finish("check-data-0-47");

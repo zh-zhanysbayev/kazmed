@@ -9,6 +9,7 @@ import {
   FlaskConical,
   HandHeart,
   HeartPulse,
+  PawPrint,
   ScanLine,
   Scissors,
   ShieldCheck,
@@ -186,6 +187,14 @@ export const categoryStyles: Record<CategoryId, CategoryStyle> = {
     chip: "chip bg-cat-blue/15 text-cat-blue",
     gradient: "bg-gradient-to-br from-cat-blue/30 via-cat-blue/10 to-transparent",
     hover: `${lift} hover:border-cat-blue/70 hover:shadow-[0_14px_32px_-10px_color-mix(in_oklab,var(--cat-blue)_60%,transparent)] dark:hover:shadow-[0_0_34px_-4px_color-mix(in_oklab,var(--cat-blue)_55%,transparent)]`,
+  },
+  veterinary: {
+    accent: "orange",
+    icon: PawPrint,
+    text: "text-cat-orange",
+    chip: "chip bg-cat-orange/15 text-cat-orange",
+    gradient: "bg-gradient-to-br from-cat-orange/30 via-cat-orange/10 to-transparent",
+    hover: `${lift} hover:border-cat-orange/70 hover:shadow-[0_14px_32px_-10px_color-mix(in_oklab,var(--cat-orange)_60%,transparent)] dark:hover:shadow-[0_0_34px_-4px_color-mix(in_oklab,var(--cat-orange)_55%,transparent)]`,
   },
 };
 

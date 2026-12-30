@@ -79,6 +79,7 @@ const MASTER_NAMES = {
   "ett-tubes": "Интубационные трубки",
   "us-probe-cover": "Чехлы для датчиков УЗИ",
   "defib-pads-pediatric": "Электроды для дефибриллятора детские (комплект)",
+  "enlarged-syringe": "Шприц большого объёма для животных (200 / 300 мл)",
   "kit-office": "Аптечка для офиса",
   "kit-school": "Аптечка для школы",
   "ear-irrigation-set": "Набор для промывания уха",
@@ -100,6 +101,7 @@ const MOVED = {
   "ppe": ["surgical-suit", "gown-disposable", "cap-disposable", "goggles-protective", "face-shield", "coverall-protective"],
   "patient-care": ["absorbent-pads", "bedpan", "rubber-ring", "mattress-cellular", "mattress-air-compressor", "mattress-cover", "wheelchair-cushion", "bed-rails", "urine-bag", "foley-catheter"],
   "anesthesiology": ["ambu-bag", "laryngoscope", "ett-tubes", "patient-monitor", "defib-trainer", "defib-gel", "defib-pads-pediatric"],
+  "veterinary": ["enlarged-syringe"],
   "first-aid": ["bandage-scissors", "bandage-clips", "tape-fixing-roll"]
 };
 
@@ -284,6 +286,7 @@ const BASELINE = {
   "defib-trainer": [385000, "rescuex"],
   "defib-gel": [650, "rescuex"],
   "defib-pads-pediatric": [16500, "rescuex"],
+  "enlarged-syringe": [7800, "vetapro"],
   "us-cardiac": [21500000, "energoluch"],
   "xray-mobile": [24500000, "energoluch"],
   "us-probe-cover": [3800, "radiaxis"],
@@ -311,8 +314,8 @@ const BASELINE = {
 
 const byId = new Map(products.map((p) => [p.id, p]));
 
-check("категорий 18 (с 0.47 без «Ветеринарии»; с 0.46 было 19)", categories.length === 18, String(categories.length));
-check("карточек 199 (с 0.47; было 201)", products.length === 199, String(products.length));
+check("категорий 19 (с 0.47.1 «Ветеринария» снова; в 0.47 было 18, в 0.46 было 19)", categories.length === 19, String(categories.length));
+check("карточек 200 (с 0.47.1; в 0.47 было 199, до 0.47 было 201)", products.length === 200, String(products.length));
 const categoryIds = new Set(categories.map((c) => c.id));
 for (const c of categories) check(`${c.id}: в категории есть карточка`, products.some((p) => p.categoryId === c.id));
 for (const p of products) check(`${p.id}: categoryId существует`, categoryIds.has(p.categoryId), p.categoryId);
@@ -326,14 +329,14 @@ let moved = 0;
 for (const [cat, ids] of Object.entries(MOVED)) {
   for (const id of ids) { moved++; check(`${id}: в категории ${cat}`, byId.get(id)?.categoryId === cat, byId.get(id)?.categoryId); }
 }
-check("перенос по таблице: 45 карточек (с 0.47; 42 в новые + 3 в first-aid; было 46)", moved === 45, String(moved));
+check("перенос по таблице: 46 карточек (с 0.47.1: 43 в новые + 3 в first-aid; в 0.47 было 45)", moved === 46, String(moved));
 for (const id of TO_CONSUMABLES) check(`${id}: в consumables`, byId.get(id)?.categoryId === "consumables", byId.get(id)?.categoryId);
-check("новые категории: 78 карточек (с 0.47; с 0.46 было 79: «Ветеринария» убрана)", ["sterilization","cardiology","orthopedics","ent","ophthalmology","dentistry","pediatrics","ppe","patient-care","anesthesiology"].reduce((n, c) => n + products.filter((p) => p.categoryId === c).length, 0) === 78);
+check("новые категории: 79 карточек (с 0.47.1; в 0.47 было 78: «Ветеринария» убрана)", ["sterilization","cardiology","orthopedics","ent","ophthalmology","dentistry","pediatrics","ppe","patient-care","anesthesiology","veterinary"].reduce((n, c) => n + products.filter((p) => p.categoryId === c).length, 0) === 79);
 
 for (const [id, name] of Object.entries(MASTER_NAMES)) check(`${id}: ru-название = мастер`, byId.get(id)?.name.ru === name, byId.get(id)?.name.ru);
-check("ru-названий в мастере 75 (с 0.47; было 76)", Object.keys(MASTER_NAMES).length === 75);
+check("ru-названий в мастере 76 (с 0.47.1; в 0.47 было 75)", Object.keys(MASTER_NAMES).length === 76);
 
-check("id прежние и в прежнем порядке (199: шприцы слиты в `syringe`, с 0.47)", JSON.stringify(products.map((p) => p.id)) === JSON.stringify(Object.keys(BASELINE)));
+check("id прежние и в прежнем порядке (200: шприцы слиты в `syringe` с 0.47, `enlarged-syringe` отдельно с 0.47.1)", JSON.stringify(products.map((p) => p.id)) === JSON.stringify(Object.keys(BASELINE)));
 for (const [id, [price, firm]] of Object.entries(BASELINE)) {
   const p = byId.get(id);
   check(`${id}: цена прежняя`, p?.price === price, String(p?.price));

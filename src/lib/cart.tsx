@@ -7,7 +7,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { catalogPrice } from "../data/order-rules";
+import { badgeUnits, catalogPrice } from "../data/order-rules";
 import { DEFAULT_VARIANT_ID } from "../data/variant-lookup";
 import { addLine, mergeLines, migrateCartV1toV2, normalizeLines, dropVariantRequired, removeLine, setLineQuantity, type CartLine } from "../data/lines";
 
@@ -45,8 +45,9 @@ export function calculateCartTotal(items: CartItem[]): number {
   }, 0);
 }
 
+/** Число для значка корзины: у шприцов-коробок коробки, у остальных строк штуки (см. badgeUnits) */
 export function calculateCartCount(items: CartItem[]): number {
-  return items.reduce((sum, item) => sum + item.quantity, 0);
+  return items.reduce((sum, item) => sum + badgeUnits(item.productId, item.quantity, item.variantId), 0);
 }
 
 interface CartContextValue {

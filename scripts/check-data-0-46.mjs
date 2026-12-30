@@ -15,10 +15,10 @@ const { en } = await load("src/i18n/en.ts");
 
 // 1. Категории
 const ids = categories.map((c) => c.id);
-check("категорий 18 (с 0.47 без «Ветеринарии»; в 0.46 было 19)", categories.length === 18, String(categories.length));
+check("категорий 19 (с 0.47.1 «Ветеринария» снова; в 0.47 было 18)", categories.length === 19, String(categories.length));
 check("ent-ophthalmology в списке категорий нет", !ids.includes("ent-ophthalmology"));
 check("есть ent и ophthalmology рядом, на месте прежней (после orthopedics, перед dentistry)", ids.slice(ids.indexOf("orthopedics") + 1, ids.indexOf("dentistry")).join() === "ent,ophthalmology");
-check("порядок остальных категорий прежний", ids.filter((i) => i !== "ent" && i !== "ophthalmology").join() === "consumables,diagnostics,laboratory,imaging,rehab,first-aid,surgery,solutions,sterilization,cardiology,orthopedics,dentistry,pediatrics,ppe,patient-care,anesthesiology");
+check("порядок остальных категорий прежний", ids.filter((i) => i !== "ent" && i !== "ophthalmology").join() === "consumables,diagnostics,laboratory,imaging,rehab,first-aid,surgery,solutions,sterilization,cardiology,orthopedics,dentistry,pediatrics,ppe,patient-care,anesthesiology,veterinary");
 const byId = new Map(categories.map((c) => [c.id, c]));
 check("названия: ЛОР / ENT, Офтальмология / Ophthalmology", byId.get("ent")?.name.ru === "ЛОР" && byId.get("ent")?.name.en === "ENT" && byId.get("ophthalmology")?.name.ru === "Офтальмология" && byId.get("ophthalmology")?.name.en === "Ophthalmology");
 for (const id of ["ent", "ophthalmology"]) {
@@ -27,7 +27,7 @@ for (const id of ["ent", "ophthalmology"]) {
   check(`${id}: есть стиль и иконка`, categoryStyles[id]?.icon !== undefined);
   check(`${id}: тип скидки В (как у прежней)`, pricingRules.categoryType[id] === "В");
 }
-check("в categoryStyles и categoryType ровно 18 записей (с 0.47), без ent-ophthalmology", Object.keys(categoryStyles).length === 18 && Object.keys(pricingRules.categoryType).length === 18 && !("ent-ophthalmology" in categoryStyles) && !("ent-ophthalmology" in pricingRules.categoryType));
+check("в categoryStyles и categoryType ровно 19 записей (с 0.47.1; в 0.47 было 18), без ent-ophthalmology", Object.keys(categoryStyles).length === 19 && Object.keys(pricingRules.categoryType).length === 19 && !("ent-ophthalmology" in categoryStyles) && !("ent-ophthalmology" in pricingRules.categoryType));
 for (const c of categories) check(`${c.id}: в категории есть карточки`, products.some((p) => p.categoryId === c.id));
 check("у каждой карточки существующая категория", products.every((p) => ids.includes(p.categoryId)));
 
@@ -53,14 +53,14 @@ for (const [id, cat] of [["exam-couch-paper", "rehab"], ["distilled-water", "lab
 check("nebulizer остался в diagnostics, nebulizer-pediatric в pediatrics (решение автора)", pById.get("nebulizer")?.categoryId === "diagnostics" && pById.get("nebulizer-pediatric")?.categoryId === "pediatrics");
 
 // 3. Ожидаемые числа
-const EXPECT = { ent: 3, ophthalmology: 2, sterilization: 10, cardiology: 12, orthopedics: 7, dentistry: 4, ppe: 12, "patient-care": 13, anesthesiology: 11, pediatrics: 4 };
+const EXPECT = { ent: 3, ophthalmology: 2, sterilization: 10, cardiology: 12, orthopedics: 7, dentistry: 4, ppe: 12, "patient-care": 13, anesthesiology: 11, veterinary: 1, pediatrics: 4 };
 for (const [cat, n] of Object.entries(EXPECT)) check(`${cat}: ${n} карточек`, products.filter((p) => p.categoryId === cat).length === n, String(products.filter((p) => p.categoryId === cat).length));
-check("всего 199 карточек (с 0.47; в 0.46 было 201), сумма по категориям 199", products.length === 199 && categories.reduce((s, c) => s + products.filter((p) => p.categoryId === c.id).length, 0) === 199);
+check("всего 200 карточек (с 0.47.1; в 0.47 было 199, в 0.46 было 201), сумма по категориям 200", products.length === 200 && categories.reduce((s, c) => s + products.filter((p) => p.categoryId === c.id).length, 0) === 200);
 
 // 4. id и цены как в голове 63e68df
-const hash = createHash("sha256").update(products.filter((p) => p.id !== "syringe").map((p) => `${p.id}:${p.price}`).sort().join(",")).digest("hex");
-check("набор id → цена: 198 прежних карточек без шприцов как в голове 63e68df (шприцы слиты в 0.47, см. 0-47)", hash === "623ccdcff0c9830c55e431a5751235ab80f6a27dbde1b74d67b14c975ceb0acb", hash);
-check("варианты только у syringe (с 0.47)", products.filter((p) => p.variants !== undefined).map((p) => p.id).join() === "syringe");
+const hash = createHash("sha256").update(products.filter((p) => p.id !== "syringe" && p.id !== "enlarged-syringe").map((p) => `${p.id}:${p.price}`).sort().join(",")).digest("hex");
+check("набор id → цена: 198 прежних карточек без шприцов как в голове 63e68df (шприцы слиты в 0.47, увеличенный отдельно с 0.47.1, см. 0-47)", hash === "623ccdcff0c9830c55e431a5751235ab80f6a27dbde1b74d67b14c975ceb0acb", hash);
+check("варианты только у syringe и enlarged-syringe (с 0.47.1)", products.filter((p) => p.variants !== undefined).map((p) => p.id).sort().join() === "enlarged-syringe,syringe");
 
 // 5. Старого id нет нигде (исходники, данные, проверки, public)
 const SKIP = new Set(["node_modules", "dist", ".git", ".wrangler"]);
@@ -79,10 +79,10 @@ check("ent-ophthalmology нет в src, worker, scripts, public", hits.length ==
 
 // 6. Подвал и пересчёт старых проверок
 check("версия в подвале 0.46 (ru/kk/en)", [ru, kk, en].every((d) => /0\.4[67]/.test(d["footer.version"])));
-runOld("check-data-0-40.mjs", 162);
+runOld("check-data-0-40.mjs", 169);
 runOld("check-data-0-41.mjs", 1309);
-runOld("check-data-0-44.mjs", 1024);
-runOld("check-data-0-45.mjs", 35);
+runOld("check-data-0-44.mjs", 1033);
+runOld("check-data-0-45.mjs", 37);
 runOld("check-i18n.mjs");
 
 finish("check-data-0-46");

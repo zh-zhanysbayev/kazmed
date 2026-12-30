@@ -9,11 +9,11 @@ const { ru } = await load("src/i18n/ru.ts");
 const { kk } = await load("src/i18n/kk.ts");
 const { en } = await load("src/i18n/en.ts");
 
-const FIRM_IDS = ["tesla-space", "biopulse", "med-protect", "energoluch", "orthostable", "lu-xen-sterile", "hemolab", "radiaxis", "aquamed", "dentora", "neocare", "rescuex", "surgsoft-ti-tools", "sametova-pozornost", "instant-view", "illumatron"];
-const FIRM_NAMES = ["Tesla Space", "Biopulse", "Med_protect", "Энерголуч", "Orthostable", "Lu Xen Sterile", "Hemolab", "Radiaxis", "Aquamed", "Dentora", "NeoCare", "Rescuex", "SurgSoft TI.tools", "Sametová pozornost", "Instant View", "Illumatron"];
+const FIRM_IDS = ["tesla-space", "biopulse", "med-protect", "energoluch", "orthostable", "lu-xen-sterile", "hemolab", "radiaxis", "aquamed", "dentora", "neocare", "vetapro", "rescuex", "surgsoft-ti-tools", "sametova-pozornost", "instant-view", "illumatron"];
+const FIRM_NAMES = ["Tesla Space", "Biopulse", "Med_protect", "Энерголуч", "Orthostable", "Lu Xen Sterile", "Hemolab", "Radiaxis", "Aquamed", "Dentora", "NeoCare", "VetaPro", "Rescuex", "SurgSoft TI.tools", "Sametová pozornost", "Instant View", "Illumatron"];
 
 // ---------- фирмы ----------
-check("16 фирм (с 0.47; с 0.43 было 17: «VetaPro» убрана вместе с карточкой для животных)", firms.length === 16, String(firms.length));
+check("17 фирм (с 0.47.1 снова; в 0.47 было 16: «VetaPro» возвращена вместе с карточкой для животных)", firms.length === 17, String(firms.length));
 check("id фирм уникальны", new Set(firms.map((f) => f.id)).size === firms.length);
 check("id фирм как в задании, по порядку", JSON.stringify(firms.map((f) => f.id)) === JSON.stringify(FIRM_IDS));
 check("названия фирм как в задании (Tesla Space, не Telsa)", JSON.stringify(firms.map((f) => f.name)) === JSON.stringify(FIRM_NAMES));
