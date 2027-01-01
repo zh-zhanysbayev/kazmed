@@ -78,3 +78,9 @@ export const getFirmForOwner = (id: string | undefined): Firm | undefined => (id
 
 // Категории: не демо-записи, пометки нет; идут через дверь, чтобы читатель знал одно место
 export { categories, getCategory, firmMonogram };
+
+// 0.52: режим данных для серверного журнала консультанта (worker/consult-log.ts); единственное, что дверь отдаёт сверх записей.
+// Воркер вызывает эту функцию, а не showDemo(): SHOW_DEMO и showDemo читаются только в mode.ts и здесь.
+export function dataMode(): "demo_visible" | "real_only" {
+  return showDemo() ? "demo_visible" : "real_only";
+}

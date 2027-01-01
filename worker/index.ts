@@ -7,10 +7,12 @@
  */
 
 import { staffContacts } from "../src/data/contacts";
+import { dataMode } from "../src/data/access";
 import { isCurrency, type Currency } from "../src/data/currency";
 import type { Lang } from "../src/i18n/lang";
 import { REPLY_LANGUAGE_NOTE, withLanguageRule, withReplyLanguage } from "./answer-language";
 import { buildSystemPrompt } from "./catalog-hint";
+import { addUsage, buildConsultLog, buildRateLimitedLog, newMeter, outcomeOfError, type ModelMeter } from "./consult-log";
 import { DEEPEN_INSTRUCTION, NOT_FOUND_ANSWER, pickCards } from "./cards";
 import {
   buildContextNote,
@@ -208,7 +210,7 @@ async function askModel(
   messages: unknown[],
   allowTools: boolean,
   timeoutMs: number,
-): Promise<ModelMessage> {
+): Promise<{ message: ModelMessage; usage: unknown }> {
   let timer: number | null = null;
   const timeout = new Promise<never>((_, reject) => {
     timer = setTimeout(() => reject(new Error("model_timeout")), timeoutMs);
@@ -224,10 +226,11 @@ async function askModel(
       temperature: 0.2,
       ...MODEL_PARAMS[model],
     } as never);
-    const output = (await Promise.race([run, timeout])) as { choices?: { message?: ModelMessage }[] };
+    const output = (await Promise.race([run, timeout])) as { choices?: { message?: ModelMessage }[]; usage?: unknown };
     const message = output.choices?.[0]?.message;
     if (!message) throw new Error("model_bad_response");
-    return message;
+    // usage нужен только журналу (0.52); остальные поля ответа по-прежнему отбрасываются
+    return { message, usage: output.usage };
   } finally {
     clearTimeout(timer);
   }
@@ -284,6 +287,8 @@ async function consult(
   calls: CallLogEntry[],
   argsKinds: ArgsKind[],
   trace: { retry?: "empty" | "markup"; deepened?: true; notFound?: true },
+  /** Счётчик обращений к модели и токенов для журнала */
+  meter: ModelMeter,
   /** Товары, которые вернула find_products или вошли в расчёт: из них код выбирает карточки под ответом */
   candidates: string[],
   tz: string | undefined,
@@ -311,7 +316,9 @@ async function consult(
     if (left <= 0) throw new Error("model_timeout");
     // Последнее обращение только для ответа: функции уже вызывать нельзя
     const allowTools = step < limit;
-    const message = await askModel(env, model, messages, allowTools, Math.min(MODEL_TIMEOUT_MS, left));
+    meter.steps += 1;
+    const { message, usage } = await askModel(env, model, messages, allowTools, Math.min(MODEL_TIMEOUT_MS, left));
+    addUsage(meter, usage);
     const content = stripChannelMarkup(message.content ?? "");
     const markup = TOOL_MARKUP.test(content);
     const parsed = allowTools ? requestedCalls(message, step) : [];
@@ -409,14 +416,16 @@ async function handleConsult(request: Request, env: Env, url: URL): Promise<Resp
   const input = await readInput(request);
   if ("error" in input) return json({ error: input.error }, 400);
 
+  const { question, lang, tz, currency, history } = input;
   // Считаются только запросы, которые дошли бы до модели и тратили бы квоту
   if (!(await withinRateLimit(request, env))) {
+    // Короткое событие журнала: текста вопроса нет, только длина
+    console.log(JSON.stringify(buildRateLimitedLog({ lang, length: question.length, dataMode: dataMode() })));
     return json({ error: "Слишком много вопросов. Повторите через минуту." }, 429, {
       "Retry-After": String(RATE_PERIOD_SECONDS),
     });
   }
 
-  const { question, lang, tz, currency, history } = input;
   const model = pickModel(url);
   const started = Date.now();
   const calls: CallLogEntry[] = [];
@@ -424,26 +433,31 @@ async function handleConsult(request: Request, env: Env, url: URL): Promise<Resp
   const trace: { retry?: "empty" | "markup"; deepened?: true; notFound?: true } = {};
   const candidates: string[] = [];
   const turnResults: TurnResult[] = [];
-  // Текст вопроса в журнал не пишется: только длина, язык, имена функций, вид аргументов и время
-  const log = (status: number, extra: Record<string, unknown> = {}) =>
+  const meter = newMeter();
+  // Текст вопроса в журнал не пишется: только длина, язык, имена функций, вид аргументов, время, исход и токены (0.52: consult-log.ts)
+  const log = (status: number, outcome: "ok" | "not_found" | "model_timeout" | "model_error" | "bad_output", extra: Record<string, unknown> = {}) =>
     console.log(
-      JSON.stringify({
-        event: "consult",
-        status,
-        lang,
-        length: question.length,
-        ...(history ? { history: history.length } : {}),
-        calls: calls.map((call) => call.name),
-        argsKind: argsKinds,
-        ms: Date.now() - started,
-        ...trace,
-        ...extra,
-      }),
+      JSON.stringify(
+        buildConsultLog({
+          status,
+          outcome,
+          lang,
+          length: question.length,
+          ...(history ? { history: history.length } : {}),
+          calls: calls.map((call) => ({ name: call.name, ok: call.ok })),
+          argsKind: argsKinds,
+          ms: Date.now() - started,
+          trace,
+          meter,
+          dataMode: dataMode(),
+          extra,
+        }),
+      ),
     );
 
   try {
-    const answer = await consult(env, model, question, lang, calls, argsKinds, trace, candidates, tz, currency, turnResults, history ?? []);
-    log(200);
+    const answer = await consult(env, model, question, lang, calls, argsKinds, trace, meter, candidates, tz, currency, turnResults, history ?? []);
+    log(200, trace.notFound ? "not_found" : "ok");
     // Карточки только если ответ не «не нашлось»: после пустого повтора товаров под ответом нет
     const cards = trace.notFound ? [] : pickCards(candidates, answer);
     // context_note строит код из результатов функций; после «не нашлось» ответ кодом и данных хода нет
@@ -455,7 +469,7 @@ async function handleConsult(request: Request, env: Env, url: URL): Promise<Resp
     // Ошибка может повторять тело обращения, поэтому вырезается и вопрос в виде JSON-строки
     const safe = reason.replaceAll(question, "[вопрос]").replaceAll(JSON.stringify(question).slice(1, -1), "[вопрос]");
     const errorType = error instanceof Error ? error.name.slice(0, 40) : typeof error;
-    log(502, { code, aiCode, errorType, error: safe.slice(0, 200) });
+    log(502, outcomeOfError(reason), { code, aiCode, errorType, error: safe.slice(0, 200) });
     return json(
       {
         error:

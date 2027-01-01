@@ -58,7 +58,7 @@ export const en: Dictionary = {
   "header.menuDescription": "Navigation, categories and site settings",
   "common.close": "Close",
 
-  "footer.version": "Version 0.51 (beta)",
+  "footer.version": "Version 0.52 (beta)",
   "footer.repo": "GitHub repository",
 
   "gate.title": "Entering the site",

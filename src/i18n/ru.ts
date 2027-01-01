@@ -61,7 +61,7 @@ export const ru = {
   "header.menuDescription": "Навигация, категории и настройки сайта",
   "common.close": "Закрыть",
 
-  "footer.version": "Версия 0.51 (бета)",
+  "footer.version": "Версия 0.52 (бета)",
   "footer.repo": "Репозиторий на GitHub",
 
   "gate.title": "Вход на сайт",

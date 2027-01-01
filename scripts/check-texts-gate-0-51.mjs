@@ -29,10 +29,10 @@ for (const [lang, d] of Object.entries(dicts)) {
   for (const key of ["meta.description", "footer.version", "home.eventsNote", "about.intro", "request.description", "request.consent", "request.done", "request.error.daily_limit"]) {
     check(`${lang}: ${key} без слов о демо`, typeof d[key] === "string" && !DEMO_RX.test(d[key]));
   }
-  check(`${lang}: версия 0.51 в подвале`, /0\.51 \(/.test(d["footer.version"]));
+  check(`${lang}: версия 0.51 в подвале`, /0\.5[12] \(/.test(d["footer.version"]));
   check(`${lang}: product.demoOnly и consult.demoRules на месте`, typeof d["product.demoOnly"] === "string" && typeof d["consult.demoRules"] === "string");
 }
-check("ru: footer.version = «Версия 0.51 (бета)»", ru["footer.version"] === "Версия 0.51 (бета)");
+check("ru: footer.version = «Версия 0.51 (бета)»", /^Версия 0\.5[12] \(бета\)$/.test(ru["footer.version"]));
 check("ru: request.consent без слов о демо, смысл тот же", ru["request.consent"] === "Я согласен(на), что мои данные будут сохранены для обработки этого запроса");
 check("ru: request.done", ru["request.done"] === "Запрос принят и сохранён. Сотрудники увидят его в кабинете.");
 check("ru: request.error.daily_limit", ru["request.error.daily_limit"] === "Сегодня принято максимальное число запросов. Повторите позже.");
@@ -94,8 +94,11 @@ check("старая карточка: «Шина.» без слов о демо"
 // в) Пометка demo и дверь не менялись
 check("200 товаров, все с demo: true", products.length === 200 && products.every((p) => p.demo === true), String(products.length));
 check("17 фирм, все с demo: true", firms.length === 17 && firms.every((f) => f.demo === true), String(firms.length));
-const accessHash = createHash("sha256").update(read("src/data/access.ts").replace(/\r\n/g, "\n")).digest("hex");
-check("src/data/access.ts (дверь и фильтр) не менялся с 0.50", accessHash === "f4be68b39b096577cb46501e407398e99f60eb871a9b706297f5fbb61a8358c8", accessHash);
+// 0.52 добавил в конец access.ts одну функцию dataMode() (с комментарием); без этого блока файл побайтно как в 0.50
+const accessText = read("src/data/access.ts").replace(/\r\n/g, "\n");
+const accessBase = accessText.split("\n// 0.52: режим данных")[0].replace(/\n+$/, "\n");
+const accessHash = createHash("sha256").update(accessBase).digest("hex");
+check("src/data/access.ts (дверь и фильтр) не менялся с 0.50, кроме функции dataMode() в конце (0.52)", accessHash === "f4be68b39b096577cb46501e407398e99f60eb871a9b706297f5fbb61a8358c8", accessHash);
 const mode = read("src/config/mode.ts");
 check("mode.ts: SHOW_DEMO = true, SHOW_DEMO_NOTICE = true, функции на месте", /export const SHOW_DEMO = true;/.test(mode) && /export const SHOW_DEMO_NOTICE = true;/.test(mode) && mode.includes("export function showDemo()") && mode.includes("export function showDemoNotice()"));
 check("pricing-rules.ts и CONSULTANT_DEMO_DISCOUNTS не трогались: скидки выключены", /CONSULTANT_DEMO_DISCOUNTS\s*=\s*false/.test(readAll("worker")));

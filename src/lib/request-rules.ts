@@ -2,7 +2,7 @@
  * Правила запроса к персоналу, общие для формы (подсказки сразу) и Worker (окончательная проверка).
  * Решает всегда сервер: проверка в форме только удобство.
  */
-export const CONSENT_VERSION = "consent-v0-demo";
+export const CONSENT_VERSION = "consent-v1";
 export const MAX_ITEMS = 30;
 export const MAX_QTY = 10_000;
 export const MAX_NOTE = 500;

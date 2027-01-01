@@ -114,7 +114,7 @@ for (const [lang, d] of [["ru", ru], ["kk", kk], ["en", en]]) {
   check(`${lang}: подписи блока есть`, ["home.events", "home.eventsNote", "home.eventsRu"].every((k) => typeof d[k] === "string" && d[k].length > 3));
 }
 check("ru: «Акции пока не действуют.» (0.51, без слов о демо)", ru["home.eventsNote"] === "Акции пока не действуют.");
-check("версия в подвале 0.44 (с 0.44; в 0.43 было 0.43, в 0.42 было 0.42)", /0\.(4[45678]|5[01])/.test(ru["footer.version"]) && /0\.(4[45678]|5[01])/.test(kk["footer.version"]) && /0\.(4[45678]|5[01])/.test(en["footer.version"]));
+check("версия в подвале 0.44 (с 0.44; в 0.43 было 0.43, в 0.42 было 0.42)", /0\.(4[45678]|5[012])/.test(ru["footer.version"]) && /0\.(4[45678]|5[012])/.test(kk["footer.version"]) && /0\.(4[45678]|5[012])/.test(en["footer.version"]));
 
 // ---------- старые проверки ----------
 runOld("check-i18n.mjs");

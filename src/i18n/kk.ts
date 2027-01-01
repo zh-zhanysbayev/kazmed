@@ -59,7 +59,7 @@ export const kk: Dictionary = {
   "header.menuDescription": "Навигация, санаттар және сайт баптаулары",
   "common.close": "Жабу",
 
-  "footer.version": "Нұсқа 0.51 (бета)",
+  "footer.version": "Нұсқа 0.52 (бета)",
   "footer.repo": "GitHub репозиторийі",
 
   "gate.title": "Сайтқа кіру",
