@@ -5,7 +5,7 @@
  * модель по нему не отвечает. Включается флагом CATALOG_HINT_ENABLED.
  */
 
-import { products } from "../src/data/products";
+import { listProducts } from "../src/data/access";
 import type { Lang } from "../src/i18n/lang";
 
 /** Флаг эксперимента: false — system prompt остаётся прежним, код блока не используется. Выключен после живого прогона 6.1в: на двух вопросах из шести модель перестала вызывать find_products (см. лог 6.1в) */
@@ -25,7 +25,7 @@ function shortName(name: string): string {
 }
 
 function list(lang: Lang): string {
-  return products
+  return listProducts()
     .filter((product) => !product.demoOnly)
     .map((product) => `${product.id}: ${shortName(product.name[lang])}`)
     .join("\n");

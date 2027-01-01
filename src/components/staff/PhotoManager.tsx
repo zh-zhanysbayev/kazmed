@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { getProduct, products } from "@/data/products";
+import { getProductForOwner, listProductsForOwner } from "@/data/access";
 import { staffApi, type CheckResult, type PhotoPending, type ReplacedPhoto, type StudioStatus } from "@/lib/staff-api";
 import {
   CHAIN_MAX_ESTIMATE,
@@ -105,7 +105,7 @@ const listbox =
   "w-full rounded-lg border border-input bg-transparent px-2.5 py-2 text-base shadow-xs outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50";
 
 function productName(id: string): string {
-  return getProduct(id)?.name.ru ?? id;
+  return getProductForOwner(id)?.name.ru ?? id;
 }
 
 function formatSize(bytes: number): string {
@@ -147,7 +147,7 @@ export function PhotoManager({ onExpired, onMessage }: Props) {
 
   const found = useMemo(() => {
     const query = search.trim().toLowerCase();
-    return products.filter((product) => query === "" || product.name.ru.toLowerCase().includes(query));
+    return listProductsForOwner().filter((product) => query === "" || product.name.ru.toLowerCase().includes(query));
   }, [search]);
 
   const loadList = useCallback(async () => {
@@ -185,7 +185,7 @@ export function PhotoManager({ onExpired, onMessage }: Props) {
         fileName: downloadName(productId, item.type ? (EXTENSION[item.type] ?? null) : null),
       };
     }
-    const original = getProduct(productId)?.image ?? null;
+    const original = getProductForOwner(productId)?.image ?? null;
     return {
       src: original,
       caption: T.photoCurrentOriginal,
@@ -475,6 +475,7 @@ export function PhotoManager({ onExpired, onMessage }: Props) {
                 {found.map((product) => (
                   <option key={product.id} value={product.id}>
                     {product.name.ru}
+                    {product.demo ? ` (${T.demoMark})` : ""}
                   </option>
                 ))}
               </select>

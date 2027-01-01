@@ -8,6 +8,7 @@ import type { Product } from "./products";
 export const newProducts: Product[] = [
   {
     id: "gauze-wipes-sterile",
+    demo: true,
     name: { ru: "Салфетки марлевые стерильные", kk: "Стерильді дәке майлықтар", en: "Sterile gauze swabs" },
     categoryId: "consumables",
     firmId: "lu-xen-sterile",
@@ -22,6 +23,7 @@ export const newProducts: Product[] = [
   },
   {
     id: "needle-container-kcb",
+    demo: true,
     name: { ru: "Контейнер для острых отходов 1 л", kk: "Өткір қалдықтарға арналған контейнер 1 л", en: "Sharps disposal container 1 l" },
     categoryId: "consumables",
     firmId: "lu-xen-sterile",
@@ -36,6 +38,7 @@ export const newProducts: Product[] = [
   },
   {
     id: "plaster-bactericidal",
+    demo: true,
     name: { ru: "Пластырь бактерицидный", kk: "Бактерицидті пластырь", en: "Bactericidal adhesive plaster" },
     categoryId: "consumables",
     firmId: "lu-xen-sterile",
@@ -50,6 +53,7 @@ export const newProducts: Product[] = [
   },
   {
     id: "cotton-wool-medical",
+    demo: true,
     name: { ru: "Вата медицинская гигиеническая 100 г", kk: "Медициналық гигиеналық мақта 100 г", en: "Medical hygienic cotton wool 100 g" },
     categoryId: "consumables",
     firmId: "lu-xen-sterile",
@@ -64,6 +68,7 @@ export const newProducts: Product[] = [
   },
   {
     id: "respirator-ffp2",
+    demo: true,
     name: { ru: "Респиратор FFP2", kk: "FFP2 респираторы", en: "FFP2 respirator" },
     categoryId: "ppe",
     firmId: "med-protect",
@@ -78,6 +83,7 @@ export const newProducts: Product[] = [
   },
   {
     id: "shoe-covers",
+    demo: true,
     name: { ru: "Бахилы одноразовые", kk: "Бір реттік бахилалар", en: "Disposable shoe covers" },
     categoryId: "ppe",
     firmId: "med-protect",
@@ -92,6 +98,7 @@ export const newProducts: Product[] = [
   },
   {
     id: "glucometer-strips",
+    demo: true,
     name: { ru: "Тест-полоски к глюкометру", kk: "Глюкометрге арналған тест-жолақтар", en: "Glucometer test strips" },
     categoryId: "diagnostics",
     firmId: "hemolab",
@@ -106,6 +113,7 @@ export const newProducts: Product[] = [
   },
   {
     id: "lancets",
+    demo: true,
     name: { ru: "Ланцеты стерильные", kk: "Стерильді ланцеттер", en: "Sterile lancets" },
     categoryId: "diagnostics",
     firmId: "lu-xen-sterile",
@@ -120,6 +128,7 @@ export const newProducts: Product[] = [
   },
   {
     id: "glucometer-control",
+    demo: true,
     name: { ru: "Контрольный раствор для глюкометра", kk: "Глюкометрге арналған бақылау ерітіндісі", en: "Glucometer control solution" },
     categoryId: "diagnostics",
     firmId: "hemolab",
@@ -134,6 +143,7 @@ export const newProducts: Product[] = [
   },
   {
     id: "spo2-sensors",
+    demo: true,
     name: { ru: "Датчик SpO₂ (палец, ухо, детский)", kk: "SpO₂ датчигі (саусақ, құлақ, балалар)", en: "SpO₂ sensor (finger, ear, pediatric)" },
     categoryId: "diagnostics",
     firmId: "biopulse",
@@ -148,6 +158,7 @@ export const newProducts: Product[] = [
   },
   {
     id: "ecg-electrodes",
+    demo: true,
     name: { ru: "Электроды одноразовые для ЭКГ", kk: "ЭКГ-ға арналған бір реттік электродтар", en: "Disposable ECG electrodes" },
     categoryId: "cardiology",
     firmId: "biopulse",
@@ -162,6 +173,7 @@ export const newProducts: Product[] = [
   },
   {
     id: "ecg-gel",
+    demo: true,
     name: { ru: "Гель электродный 250 мл", kk: "Электродты гель 250 мл", en: "Electrode gel 250 ml" },
     categoryId: "cardiology",
     firmId: "biopulse",
@@ -176,6 +188,7 @@ export const newProducts: Product[] = [
   },
   {
     id: "ecg-paper",
+    demo: true,
     name: { ru: "Бумага для ЭКГ (рулон)", kk: "ЭКГ қағазы (орам)", en: "ECG paper (roll)" },
     categoryId: "cardiology",
     firmId: "biopulse",
@@ -190,6 +203,7 @@ export const newProducts: Product[] = [
   },
   {
     id: "nebulizer-kit",
+    demo: true,
     name: { ru: "Комплект для небулайзера (маска, камера)", kk: "Небулайзерге арналған жиынтық (маска, камера)", en: "Nebulizer kit (mask, chamber)" },
     categoryId: "diagnostics",
     firmId: "neocare",
@@ -204,6 +218,7 @@ export const newProducts: Product[] = [
   },
   {
     id: "tonometer-cuff",
+    demo: true,
     name: { ru: "Манжета для тонометра (запасная)", kk: "Тонометрге арналған манжета (қосымша)", en: "Blood pressure monitor cuff (spare)" },
     categoryId: "cardiology",
     firmId: "biopulse",
@@ -218,6 +233,7 @@ export const newProducts: Product[] = [
   },
   {
     id: "ophthalmoscope-kit",
+    demo: true,
     name: { ru: "Лампа и насадки для офтальмоскопа и отоскопа", kk: "Офтальмоскоп пен отоскопқа арналған шам және саптамалар", en: "Lamp and attachments for ophthalmoscope and otoscope" },
     categoryId: "ophthalmology",
     firmId: "instant-view",
@@ -232,6 +248,7 @@ export const newProducts: Product[] = [
   },
   {
     id: "pipette-tips",
+    demo: true,
     name: { ru: "Наконечники для дозатора 1000 мкл", kk: "Дозаторға арналған ұштықтар 1000 мкл", en: "Pipette tips 1000 µl" },
     categoryId: "laboratory",
     firmId: "hemolab",
@@ -246,6 +263,7 @@ export const newProducts: Product[] = [
   },
   {
     id: "vacuum-tubes-edta",
+    demo: true,
     name: { ru: "Пробирки вакуумные с ЭДТА", kk: "ЭДТА бар вакуумды пробиркалар", en: "Vacuum tubes with EDTA" },
     categoryId: "laboratory",
     firmId: "lu-xen-sterile",
@@ -260,6 +278,7 @@ export const newProducts: Product[] = [
   },
   {
     id: "vacuum-tubes-gel",
+    demo: true,
     name: { ru: "Пробирки вакуумные с гелем", kk: "Гелі бар вакуумды пробиркалар", en: "Vacuum tubes with gel" },
     categoryId: "laboratory",
     firmId: "lu-xen-sterile",
@@ -274,6 +293,7 @@ export const newProducts: Product[] = [
   },
   {
     id: "hematology-reagents",
+    demo: true,
     name: { ru: "Набор реагентов для гематологического анализатора", kk: "Гематологиялық анализаторға арналған реагенттер жиынтығы", en: "Reagent kit for hematology analyzer" },
     categoryId: "laboratory",
     firmId: "hemolab",
@@ -288,6 +308,7 @@ export const newProducts: Product[] = [
   },
   {
     id: "hematology-wash",
+    demo: true,
     name: { ru: "Промывающий раствор для гематологического анализатора", kk: "Гематологиялық анализаторға арналған жуу ерітіндісі", en: "Washing solution for hematology analyzer" },
     categoryId: "laboratory",
     firmId: "hemolab",
@@ -302,6 +323,7 @@ export const newProducts: Product[] = [
   },
   {
     id: "biochem-reagents",
+    demo: true,
     name: { ru: "Набор реагентов для биохимического анализатора", kk: "Биохимиялық анализаторға арналған реагенттер жиынтығы", en: "Reagent kit for biochemistry analyzer" },
     categoryId: "laboratory",
     firmId: "hemolab",
@@ -316,6 +338,7 @@ export const newProducts: Product[] = [
   },
   {
     id: "biochem-cuvettes",
+    demo: true,
     name: { ru: "Кюветы для биохимического анализатора", kk: "Биохимиялық анализаторға арналған кюветалар", en: "Cuvettes for biochemistry analyzer" },
     categoryId: "laboratory",
     firmId: "hemolab",
@@ -330,6 +353,7 @@ export const newProducts: Product[] = [
   },
   {
     id: "lab-control-calibrators",
+    demo: true,
     name: { ru: "Контрольные материалы и калибраторы", kk: "Бақылау материалдары мен калибраторлар", en: "Control materials and calibrators" },
     categoryId: "laboratory",
     firmId: "hemolab",
@@ -344,6 +368,7 @@ export const newProducts: Product[] = [
   },
   {
     id: "sterilization-indicators",
+    demo: true,
     name: { ru: "Индикаторы стерильности (полоски)", kk: "Стерильдік индикаторлары (жолақтар)", en: "Sterility indicators (strips)" },
     categoryId: "sterilization",
     firmId: "med-protect",
@@ -358,6 +383,7 @@ export const newProducts: Product[] = [
   },
   {
     id: "distilled-water",
+    demo: true,
     name: { ru: "Вода дистиллированная 5 л", kk: "Дистилденген су 5 л", en: "Distilled water 5 l" },
     categoryId: "laboratory",
     firmId: "med-protect",
@@ -372,6 +398,7 @@ export const newProducts: Product[] = [
   },
   {
     id: "sterilization-pouches",
+    demo: true,
     name: { ru: "Пакеты для стерилизации", kk: "Зарарсыздандыруға арналған пакеттер", en: "Sterilization pouches" },
     categoryId: "sterilization",
     firmId: "med-protect",
@@ -386,6 +413,7 @@ export const newProducts: Product[] = [
   },
   {
     id: "microscope-slides",
+    demo: true,
     name: { ru: "Стёкла предметные", kk: "Заттық шынылар", en: "Microscope slides" },
     categoryId: "laboratory",
     firmId: "hemolab",
@@ -400,6 +428,7 @@ export const newProducts: Product[] = [
   },
   {
     id: "centrifuge-tubes",
+    demo: true,
     name: { ru: "Пробирки центрифужные 15 мл", kk: "Центрифуга пробиркалары 15 мл", en: "Centrifuge tubes 15 ml" },
     categoryId: "laboratory",
     firmId: "lu-xen-sterile",
@@ -414,6 +443,7 @@ export const newProducts: Product[] = [
   },
   {
     id: "fluorograph-film-old",
+    demo: true,
     name: { ru: "Флюорограф плёночный (старый образец)", kk: "Пленкалы флюорограф (ескі үлгі)", en: "Film fluorograph (old model)" },
     categoryId: "imaging",
     firmId: "energoluch",
@@ -428,6 +458,7 @@ export const newProducts: Product[] = [
   },
   {
     id: "fluoro-film-roll",
+    demo: true,
     name: { ru: "Плёнка флюорографическая рулонная", kk: "Флюорографиялық орамды пленка", en: "Fluorographic film roll" },
     categoryId: "imaging",
     firmId: "radiaxis",
@@ -442,6 +473,7 @@ export const newProducts: Product[] = [
   },
   {
     id: "developer-fixer-set",
+    demo: true,
     name: { ru: "Проявитель и фиксаж (набор растворов)", kk: "Проявитель және фиксаж (ерітінділер жиынтығы)", en: "Developer and fixer (solution set)" },
     categoryId: "imaging",
     firmId: "radiaxis",
@@ -456,6 +488,7 @@ export const newProducts: Product[] = [
   },
   {
     id: "film-cassette",
+    demo: true,
     name: { ru: "Кассета для плёнки", kk: "Пленка кассетасы", en: "Film cassette" },
     categoryId: "imaging",
     firmId: "radiaxis",
@@ -470,6 +503,7 @@ export const newProducts: Product[] = [
   },
   {
     id: "fluorograph-digital",
+    demo: true,
     name: { ru: "Флюорограф цифровой (новый образец)", kk: "Сандық флюорограф (жаңа үлгі)", en: "Digital fluorograph (new model)" },
     categoryId: "imaging",
     firmId: "energoluch",
@@ -484,6 +518,7 @@ export const newProducts: Product[] = [
   },
   {
     id: "imager-dry-printer",
+    demo: true,
     name: { ru: "Принтер для медицинских снимков на сухой плёнке (имиджер)", kk: "Құрғақ пленкаға медициналық суреттер басатын принтер (имиджер)", en: "Dry-film medical image printer (imager)" },
     categoryId: "imaging",
     firmId: "radiaxis",
@@ -498,6 +533,7 @@ export const newProducts: Product[] = [
   },
   {
     id: "dry-film-35x43",
+    demo: true,
     name: { ru: "Плёнка сухая медицинская 35 × 43 см", kk: "Медициналық құрғақ пленка 35 × 43 см", en: "Medical dry film 35 × 43 cm" },
     categoryId: "imaging",
     firmId: "radiaxis",
@@ -512,6 +548,7 @@ export const newProducts: Product[] = [
   },
   {
     id: "dry-film-25x30",
+    demo: true,
     name: { ru: "Плёнка сухая медицинская 25 × 30 см", kk: "Медициналық құрғақ пленка 25 × 30 см", en: "Medical dry film 25 × 30 cm" },
     categoryId: "imaging",
     firmId: "radiaxis",
@@ -526,6 +563,7 @@ export const newProducts: Product[] = [
   },
   {
     id: "us-probe-convex",
+    demo: true,
     name: { ru: "Датчик УЗИ конвексный", kk: "Конвексті УДЗ датчигі", en: "Convex ultrasound probe" },
     categoryId: "imaging",
     firmId: "energoluch",
@@ -540,6 +578,7 @@ export const newProducts: Product[] = [
   },
   {
     id: "us-probe-linear",
+    demo: true,
     name: { ru: "Датчик УЗИ линейный", kk: "Сызықтық УДЗ датчигі", en: "Linear ultrasound probe" },
     categoryId: "imaging",
     firmId: "energoluch",
@@ -554,6 +593,7 @@ export const newProducts: Product[] = [
   },
   {
     id: "us-probe-sector",
+    demo: true,
     name: { ru: "Датчик УЗИ секторный", kk: "Секторлық УДЗ датчигі", en: "Sector ultrasound probe" },
     categoryId: "imaging",
     firmId: "energoluch",
@@ -568,6 +608,7 @@ export const newProducts: Product[] = [
   },
   {
     id: "mri-coil-head",
+    demo: true,
     name: { ru: "Катушка для МРТ головная", kk: "МРТ бас катушкасы", en: "MRI head coil" },
     categoryId: "imaging",
     firmId: "tesla-space",
@@ -582,6 +623,7 @@ export const newProducts: Product[] = [
   },
   {
     id: "mri-coil-knee",
+    demo: true,
     name: { ru: "Катушка для МРТ коленная", kk: "МРТ тізе катушкасы", en: "MRI knee coil" },
     categoryId: "imaging",
     firmId: "tesla-space",
@@ -596,6 +638,7 @@ export const newProducts: Product[] = [
   },
   {
     id: "xray-apron",
+    demo: true,
     name: { ru: "Фартук рентгенозащитный", kk: "Рентгеннен қорғайтын алжапқыш", en: "X-ray protective apron" },
     categoryId: "imaging",
     firmId: "radiaxis",
@@ -610,6 +653,7 @@ export const newProducts: Product[] = [
   },
   {
     id: "us-gel-5l",
+    demo: true,
     name: { ru: "Гель для УЗИ 5 л", kk: "УДЗ гелі 5 л", en: "Ultrasound gel 5 l" },
     categoryId: "imaging",
     firmId: "radiaxis",
@@ -624,6 +668,7 @@ export const newProducts: Product[] = [
   },
   {
     id: "ct-injector-set",
+    demo: true,
     name: { ru: "Одноразовый комплект для КТ-инжектора", kk: "КТ-инжекторға арналған бір реттік жиынтық", en: "Disposable set for CT injector" },
     categoryId: "imaging",
     firmId: "radiaxis",
@@ -638,6 +683,7 @@ export const newProducts: Product[] = [
   },
   {
     id: "exam-couch-paper",
+    demo: true,
     name: { ru: "Простыни одноразовые в рулоне 60 см × 100 м", kk: "Орамдағы бір реттік жаймалар 60 см × 100 м", en: "Disposable couch paper roll 60 cm × 100 m" },
     categoryId: "rehab",
     firmId: "med-protect",
@@ -652,6 +698,7 @@ export const newProducts: Product[] = [
   },
   {
     id: "crutch-tips",
+    demo: true,
     name: { ru: "Резиновые насадки для костылей и ходунков (пара)", kk: "Балдақтар мен жүргіздіргіштерге арналған резеңке ұштықтар (жұп)", en: "Rubber tips for crutches and walkers (pair)" },
     categoryId: "orthopedics",
     firmId: "orthostable",
@@ -666,6 +713,7 @@ export const newProducts: Product[] = [
   },
   {
     id: "pillow-antidecubitus",
+    demo: true,
     name: { ru: "Подушка противопролежневая", kk: "Жатыр жараға қарсы жастық", en: "Anti-decubitus cushion" },
     categoryId: "patient-care",
     firmId: "orthostable",
@@ -680,6 +728,7 @@ export const newProducts: Product[] = [
   },
   {
     id: "bedside-table",
+    demo: true,
     name: { ru: "Столик прикроватный", kk: "Төсек жанындағы үстел", en: "Bedside table" },
     categoryId: "rehab",
     firmId: "orthostable",
@@ -694,6 +743,7 @@ export const newProducts: Product[] = [
   },
   {
     id: "defib-electrodes",
+    demo: true,
     name: { ru: "Электроды для дефибриллятора (комплект, взрослые)", kk: "Дефибрилляторға арналған электродтар (жиынтық, ересектер)", en: "Defibrillator electrodes (set, adult)" },
     categoryId: "anesthesiology",
     firmId: "rescuex",
@@ -708,6 +758,7 @@ export const newProducts: Product[] = [
   },
   {
     id: "kit-refill",
+    demo: true,
     name: { ru: "Набор для пополнения аптечки", kk: "Дәрі қобдишасын толықтыруға арналған жиынтық", en: "First aid kit refill set" },
     categoryId: "first-aid",
     firmId: "rescuex",
@@ -722,6 +773,7 @@ export const newProducts: Product[] = [
   },
   {
     id: "defib-battery",
+    demo: true,
     name: { ru: "Аккумулятор для дефибриллятора", kk: "Дефибрилляторға арналған аккумулятор", en: "Defibrillator battery" },
     categoryId: "anesthesiology",
     firmId: "rescuex",
@@ -736,6 +788,7 @@ export const newProducts: Product[] = [
   },
   {
     id: "triangular-bandage",
+    demo: true,
     name: { ru: "Косынка медицинская", kk: "Медициналық орамал (косынка)", en: "Triangular bandage" },
     categoryId: "first-aid",
     firmId: "rescuex",
@@ -750,6 +803,7 @@ export const newProducts: Product[] = [
   },
   {
     id: "cpr-mask",
+    demo: true,
     name: { ru: "Маска для искусственного дыхания с клапаном", kk: "Қақпақшасы бар жасанды тыныс алдыруға арналған маска", en: "CPR mask with valve" },
     categoryId: "anesthesiology",
     firmId: "rescuex",
@@ -764,6 +818,7 @@ export const newProducts: Product[] = [
   },
   {
     id: "suture-material",
+    demo: true,
     name: { ru: "Шовный материал стерильный", kk: "Стерильді тігіс материалы", en: "Sterile suture material" },
     categoryId: "surgery",
     firmId: "lu-xen-sterile",
@@ -778,6 +833,7 @@ export const newProducts: Product[] = [
   },
   {
     id: "gloves-surgical-sterile",
+    demo: true,
     name: { ru: "Перчатки хирургические стерильные", kk: "Стерильді хирургиялық қолғаптар", en: "Sterile surgical gloves" },
     categoryId: "ppe",
     firmId: "lu-xen-sterile",
@@ -792,6 +848,7 @@ export const newProducts: Product[] = [
   },
   {
     id: "surgical-gown-sterile",
+    demo: true,
     name: { ru: "Халат хирургический стерильный", kk: "Стерильді хирургиялық халат", en: "Sterile surgical gown" },
     categoryId: "ppe",
     firmId: "med-protect",
@@ -806,6 +863,7 @@ export const newProducts: Product[] = [
   },
   {
     id: "lamp-led-module",
+    demo: true,
     name: { ru: "Светодиодный модуль для операционной лампы", kk: "Операциялық шамға арналған жарықдиодты модуль", en: "LED module for operating lamp" },
     categoryId: "surgery",
     firmId: "energoluch",
@@ -820,6 +878,7 @@ export const newProducts: Product[] = [
   },
   {
     id: "antiseptic-skin",
+    demo: true,
     name: { ru: "Антисептик кожный 1 л", kk: "Теріге арналған антисептик 1 л", en: "Skin antiseptic 1 l" },
     categoryId: "sterilization",
     firmId: "aquamed",
@@ -834,6 +893,7 @@ export const newProducts: Product[] = [
   },
   {
     id: "surface-disinfectant",
+    demo: true,
     name: { ru: "Дезинфицирующее средство для поверхностей 5 л", kk: "Беттерге арналған дезинфекциялау құралы 5 л", en: "Surface disinfectant 5 l" },
     categoryId: "sterilization",
     firmId: "med-protect",
@@ -848,6 +908,7 @@ export const newProducts: Product[] = [
   },
   {
     id: "hand-gel",
+    demo: true,
     name: { ru: "Гель антисептический для рук 500 мл", kk: "Қолға арналған антисептикалық гель 500 мл", en: "Antiseptic hand gel 500 ml" },
     categoryId: "sterilization",
     firmId: "aquamed",
@@ -862,6 +923,7 @@ export const newProducts: Product[] = [
   },
   {
     id: "ringer-400",
+    demo: true,
     name: { ru: "Раствор Рингера 400 мл (демо)", kk: "Рингер ерітіндісі 400 мл (демо)", en: "Ringer's solution 400 ml (demo)" },
     categoryId: "solutions",
     firmId: "aquamed",

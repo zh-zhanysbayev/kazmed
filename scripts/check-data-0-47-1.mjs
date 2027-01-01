@@ -65,7 +65,7 @@ check("значок (0.48.1): штуки только у строк без ко�
 check("значок: в шапке считает calculateCartCount через badgeUnits (одно число для всех видов шапки)", /badgeUnits\(item\.productId, item\.quantity, item\.variantId\)/.test(read("src/lib/cart.tsx")) && /useCart\(\)/.test(read("src/components/Layout.tsx")) && !/\.quantity, 0\)/.test(read("src/components/Layout.tsx")));
 
 // 5. Подвал не менялся (0.47) и старые проверки
-check("версия в подвале по-прежнему 0.47 или 0.48 (ru/kk/en)", ["ru", "kk", "en"].every((l) => new RegExp(`"footer.version": "[^"]*0\\.4[78] \\(`).test(read(`src/i18n/${l}.ts`))));
+check("версия в подвале 0.47, 0.48 или 0.50 (ru/kk/en)", ["ru", "kk", "en"].every((l) => new RegExp(`"footer.version": "[^"]*0\\.(4[78]|50) \\(`).test(read(`src/i18n/${l}.ts`))));
 runOld("check-data-0-47.mjs", 59);
 runOld("check-i18n.mjs");
 

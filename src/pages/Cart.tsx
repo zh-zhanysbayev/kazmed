@@ -6,7 +6,7 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { useI18n } from "@/i18n";
 import { cartUnitNote, catalogPrice, normalizeCartQuantity } from "@/data/order-rules";
-import { getProduct } from "@/data/products";
+import { getProduct } from "@/data/access";
 import { getVariant } from "@/data/variant-lookup";
 import { partitionUnconfirmed, wireVariantId, type ConfirmReason } from "@/data/lines";
 import { useCurrency } from "@/lib/currency";

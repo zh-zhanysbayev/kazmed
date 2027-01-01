@@ -90,6 +90,11 @@ export interface Product {
   /** Демо-карточка: товар не продаётся, в корзину не добавляется */
   demoOnly?: boolean;
   /**
+   * Пометка «запись-заглушка» (слой 1, 0.50), отдельная от demoOnly: ставится явно на конкретную запись;
+   * нет поля = реальная запись. Фильтр по SHOW_DEMO и удаление поля на выходе: src/data/access.ts
+   */
+  demo?: true;
+  /**
    * Варианты товара (проход V1, 0.26). Нет поля = один неявный вариант `default`.
    * У товара с вариантами `price` остаётся полем совместимости; цену варианта берёт `getVariants`.
    */
@@ -368,6 +373,7 @@ const SYRINGE_BOX_RULES = {
 const baseProducts: Product[] = [
   {
     id: "syringe",
+    demo: true,
     name: {
       ru: "Шприцы одноразовые",
       kk: "Бір реттік шприцтер",
@@ -395,6 +401,7 @@ const baseProducts: Product[] = [
   },
   {
     id: "gloves-nitrile",
+    demo: true,
     name: {
       ru: "Перчатки нитриловые смотровые",
       kk: "Нитрилді қарау қолғаптары",
@@ -412,6 +419,7 @@ const baseProducts: Product[] = [
   },
   {
     id: "tonometer-auto",
+    demo: true,
     name: {
       ru: "Тонометр автоматический",
       kk: "Автоматты тонометр",
@@ -429,6 +437,7 @@ const baseProducts: Product[] = [
   },
   {
     id: "pulse-oximeter",
+    demo: true,
     name: {
       ru: "Пульсоксиметр портативный",
       kk: "Портативті пульсоксиметр",
@@ -446,6 +455,7 @@ const baseProducts: Product[] = [
   },
   {
     id: "thermometer-ir",
+    demo: true,
     name: {
       ru: "Термометр инфракрасный бесконтактный",
       kk: "Жанаспайтын инфрақызыл термометр",
@@ -463,6 +473,7 @@ const baseProducts: Product[] = [
   },
   {
     id: "microscope-bio",
+    demo: true,
     name: {
       ru: "Микроскоп биологический лабораторный",
       kk: "Биологиялық зертханалық микроскоп",
@@ -480,6 +491,7 @@ const baseProducts: Product[] = [
   },
   {
     id: "centrifuge-lab",
+    demo: true,
     name: {
       ru: "Центрифуга лабораторная настольная",
       kk: "Үстел үсті зертханалық центрифуга",
@@ -497,6 +509,7 @@ const baseProducts: Product[] = [
   },
   {
     id: "ultrasound-portable",
+    demo: true,
     name: {
       ru: "УЗИ-аппарат портативный",
       kk: "Портативті УДЗ аппараты",
@@ -514,6 +527,7 @@ const baseProducts: Product[] = [
   },
   {
     id: "ct-scanner-64",
+    demo: true,
     name: {
       ru: "Компьютерный томограф 64 среза",
       kk: "64 кесінділі компьютерлік томограф",
@@ -531,6 +545,7 @@ const baseProducts: Product[] = [
   },
   {
     id: "mri-scanner-15t",
+    demo: true,
     name: {
       ru: "МР-томограф 1.5 Тл",
       kk: "МР-томограф 1.5 Тл",
@@ -548,6 +563,7 @@ const baseProducts: Product[] = [
   },
   {
     id: "wheelchair-basic",
+    demo: true,
     name: {
       ru: "Кресло-коляска складная",
       kk: "Жиналмалы кресло-арба",
@@ -565,6 +581,7 @@ const baseProducts: Product[] = [
   },
   {
     id: "exam-couch",
+    demo: true,
     name: {
       ru: "Кушетка медицинская смотровая",
       kk: "Медициналық қарау кушеткасы",
@@ -582,6 +599,7 @@ const baseProducts: Product[] = [
   },
   {
     id: "mask-3layer",
+    demo: true,
     name: {
       ru: "Маска медицинская 3-слойная",
       kk: "Үш қабатты медициналық маска",
@@ -599,6 +617,7 @@ const baseProducts: Product[] = [
   },
   {
     id: "bandage-sterile",
+    demo: true,
     name: {
       ru: "Бинт стерильный",
       kk: "Стерильді бинт",
@@ -616,6 +635,7 @@ const baseProducts: Product[] = [
   },
   {
     id: "bandage-elastic",
+    demo: true,
     name: {
       ru: "Бинт эластичный",
       kk: "Эластикалық бинт",
@@ -633,6 +653,7 @@ const baseProducts: Product[] = [
   },
   {
     id: "wipes-alcohol",
+    demo: true,
     name: {
       ru: "Салфетки спиртовые",
       kk: "Спиртті майлықтар",
@@ -650,6 +671,7 @@ const baseProducts: Product[] = [
   },
   {
     id: "stethoscope",
+    demo: true,
     name: {
       ru: "Стетоскоп",
       kk: "Стетоскоп",
@@ -667,6 +689,7 @@ const baseProducts: Product[] = [
   },
   {
     id: "glucometer",
+    demo: true,
     name: {
       ru: "Глюкометр",
       kk: "Глюкометр",
@@ -684,6 +707,7 @@ const baseProducts: Product[] = [
   },
   {
     id: "ecg-portable",
+    demo: true,
     name: {
       ru: "ЭКГ портативный",
       kk: "Портативті ЭКГ аппараты",
@@ -701,6 +725,7 @@ const baseProducts: Product[] = [
   },
   {
     id: "ecg-home",
+    demo: true,
     name: {
       ru: "ЭКГ-монитор для дома",
       kk: "Үйге арналған ЭКГ-монитор",
@@ -718,6 +743,7 @@ const baseProducts: Product[] = [
   },
   {
     id: "nebulizer",
+    demo: true,
     name: {
       ru: "Небулайзер",
       kk: "Небулайзер",
@@ -735,6 +761,7 @@ const baseProducts: Product[] = [
   },
   {
     id: "scale-height-medical",
+    demo: true,
     name: {
       ru: "Весы медицинские с ростомером",
       kk: "Бой өлшегіші бар медициналық таразы",
@@ -752,6 +779,7 @@ const baseProducts: Product[] = [
   },
   {
     id: "ophthalmoscope",
+    demo: true,
     name: {
       ru: "Офтальмоскоп",
       kk: "Офтальмоскоп",
@@ -769,6 +797,7 @@ const baseProducts: Product[] = [
   },
   {
     id: "skin-transilluminator-ledx",
+    demo: true,
     name: {
       ru: "Светодиодный трансилюминатор кожи LEDX",
       kk: "LEDX жарықдиодты тері трансиллюминаторы",
@@ -786,6 +815,7 @@ const baseProducts: Product[] = [
   },
   {
     id: "autoclave-benchtop",
+    demo: true,
     name: {
       ru: "Автоклав настольный",
       kk: "Үстел үсті автоклавы",
@@ -803,6 +833,7 @@ const baseProducts: Product[] = [
   },
   {
     id: "hematology-analyzer",
+    demo: true,
     name: {
       ru: "Гематологический анализатор",
       kk: "Гематологиялық анализатор",
@@ -820,6 +851,7 @@ const baseProducts: Product[] = [
   },
   {
     id: "biochem-analyzer-hemolab-biosemi",
+    demo: true,
     name: {
       ru: "Полуавтоматический биохимический анализатор Hemolab BioSemi",
       kk: "Hemolab BioSemi жартылай автоматты биохимиялық анализаторы",
@@ -837,6 +869,7 @@ const baseProducts: Product[] = [
   },
   {
     id: "lab-refrigerator",
+    demo: true,
     name: {
       ru: "Лабораторный холодильник",
       kk: "Зертханалық тоңазытқыш",
@@ -854,6 +887,7 @@ const baseProducts: Product[] = [
   },
   {
     id: "pipette-variable",
+    demo: true,
     name: {
       ru: "Дозатор переменного объёма",
       kk: "Көлемі өзгермелі дозатор",
@@ -871,6 +905,7 @@ const baseProducts: Product[] = [
   },
   {
     id: "xray-digital",
+    demo: true,
     name: {
       ru: "Рентген-аппарат цифровой",
       kk: "Сандық рентген аппараты",
@@ -888,6 +923,7 @@ const baseProducts: Product[] = [
   },
   {
     id: "ultrasound-stationary",
+    demo: true,
     name: {
       ru: "УЗИ стационарный",
       kk: "Стационарлық УДЗ аппараты",
@@ -905,6 +941,7 @@ const baseProducts: Product[] = [
   },
   {
     id: "xray-dental",
+    demo: true,
     name: {
       ru: "Дентальный рентген",
       kk: "Дентальды рентген аппараты",
@@ -922,6 +959,7 @@ const baseProducts: Product[] = [
   },
   {
     id: "crutches",
+    demo: true,
     name: {
       ru: "Костыли",
       kk: "Балдақтар",
@@ -939,6 +977,7 @@ const baseProducts: Product[] = [
   },
   {
     id: "walker",
+    demo: true,
     name: {
       ru: "Ходунки",
       kk: "Жүргіш тірек",
@@ -957,6 +996,7 @@ const baseProducts: Product[] = [
   },
   {
     id: "mattress-antidecubitus",
+    demo: true,
     name: {
       ru: "Противопролежневый матрас",
       kk: "Ойылуға қарсы матрас",
@@ -974,6 +1014,7 @@ const baseProducts: Product[] = [
   },
   {
     id: "bed-functional",
+    demo: true,
     name: {
       ru: "Кровать функциональная",
       kk: "Функционалдық төсек",
@@ -991,6 +1032,7 @@ const baseProducts: Product[] = [
   },
   {
     id: "screen-medical",
+    demo: true,
     name: {
       ru: "Ширма медицинская",
       kk: "Медициналық қалқа (ширма)",
@@ -1008,6 +1050,7 @@ const baseProducts: Product[] = [
   },
   {
     id: "kit-ai2",
+    demo: true,
     name: {
       ru: "Аптечка индивидуальная АИ-2",
       kk: "АИ-2 жеке дәрі қобдишасы",
@@ -1025,6 +1068,7 @@ const baseProducts: Product[] = [
   },
   {
     id: "kit-rescuex-trail",
+    demo: true,
     name: {
       ru: "Аптечка Rescuex Trail",
       kk: "Rescuex Trail дәрі қобдишасы",
@@ -1042,6 +1086,7 @@ const baseProducts: Product[] = [
   },
   {
     id: "kit-rescuex-compact",
+    demo: true,
     name: {
       ru: "Аптечка Rescuex Compact",
       kk: "Rescuex Compact дәрі қобдишасы",
@@ -1059,6 +1104,7 @@ const baseProducts: Product[] = [
   },
   {
     id: "kit-car",
+    demo: true,
     name: {
       ru: "Аптечка автомобильная",
       kk: "Автомобиль дәрі қобдишасы",
@@ -1076,6 +1122,7 @@ const baseProducts: Product[] = [
   },
   {
     id: "kit-rescuex-tactical",
+    demo: true,
     name: {
       ru: "Аптечка тактическая индивидуальная Rescuex Tactical (IFAK)",
       kk: "Rescuex Tactical (IFAK) жеке тактикалық дәрі қобдишасы",
@@ -1093,6 +1140,7 @@ const baseProducts: Product[] = [
   },
   {
     id: "tourniquet-esmarch",
+    demo: true,
     name: {
       ru: "Жгут Эсмарха",
       kk: "Эсмарх жгуты",
@@ -1111,6 +1159,7 @@ const baseProducts: Product[] = [
   },
   {
     id: "tourniquet-tactical",
+    demo: true,
     name: {
       ru: "Турникет тактический",
       kk: "Тактикалық турникет",
@@ -1129,6 +1178,7 @@ const baseProducts: Product[] = [
   },
   {
     id: "hemostat-rescuex-stop",
+    demo: true,
     name: {
       ru: "Гемостатик Rescuex Stop",
       kk: "Rescuex Stop гемостатигі",
@@ -1146,6 +1196,7 @@ const baseProducts: Product[] = [
   },
   {
     id: "dressing-individual",
+    demo: true,
     name: {
       ru: "Перевязочный пакет индивидуальный",
       kk: "Жеке таңу пакеті",
@@ -1164,6 +1215,7 @@ const baseProducts: Product[] = [
   },
   {
     id: "splint-wire",
+    demo: true,
     name: {
       ru: "Шина проволочная",
       kk: "Сым шина",
@@ -1182,6 +1234,7 @@ const baseProducts: Product[] = [
   },
   {
     id: "splint-rescuex-roll",
+    demo: true,
     name: {
       ru: "Шина Rescuex Roll",
       kk: "Rescuex Roll шинасы",
@@ -1199,6 +1252,7 @@ const baseProducts: Product[] = [
   },
   {
     id: "blanket-rescue",
+    demo: true,
     name: {
       ru: "Термоодеяло спасательное",
       kk: "Құтқару термокөрпесі",
@@ -1217,6 +1271,7 @@ const baseProducts: Product[] = [
   },
   {
     id: "defibrillator-portable",
+    demo: true,
     name: {
       ru: "Дефибриллятор портативный",
       kk: "Портативті дефибриллятор",
@@ -1234,6 +1289,7 @@ const baseProducts: Product[] = [
   },
   {
     id: "surgical-set-surgsoft",
+    demo: true,
     name: {
       ru: "Хирургический набор SurgSoft Set",
       kk: "SurgSoft Set хирургиялық жиынтығы",
@@ -1251,6 +1307,7 @@ const baseProducts: Product[] = [
   },
   {
     id: "surgical-set-field-surgsoft",
+    demo: true,
     name: {
       ru: "Полевой хирургический набор SurgSoft Field",
       kk: "SurgSoft Field далалық хирургиялық жиынтығы",
@@ -1268,6 +1325,7 @@ const baseProducts: Product[] = [
   },
   {
     id: "instrument-set-general",
+    demo: true,
     name: {
       ru: "Набор медицинских инструментов (общий)",
       kk: "Медициналық аспаптар жиынтығы (жалпы)",
@@ -1285,6 +1343,7 @@ const baseProducts: Product[] = [
   },
   {
     id: "scalpel-disposable",
+    demo: true,
     name: {
       ru: "Скальпели одноразовые стерильные",
       kk: "Бір реттік стерильді скальпельдер",
@@ -1302,6 +1361,7 @@ const baseProducts: Product[] = [
   },
   {
     id: "lamp-surgical",
+    demo: true,
     name: {
       ru: "Лампа операционная",
       kk: "Операциялық шам",
@@ -1319,6 +1379,7 @@ const baseProducts: Product[] = [
   },
   {
     id: "transfusion-set",
+    demo: true,
     name: {
       ru: "Набор для переливания крови",
       kk: "Қан құюға арналған жиынтық",
@@ -1336,6 +1397,7 @@ const baseProducts: Product[] = [
   },
   {
     id: "peroxide-3",
+    demo: true,
     name: {
       ru: "Перекись водорода 3% (раствор)",
       kk: "Сутегі асқын тотығы 3% (ерітінді)",
@@ -1353,6 +1415,7 @@ const baseProducts: Product[] = [
   },
   {
     id: "peroxide-concentrate",
+    demo: true,
     name: {
       ru: "Перекись водорода (концентрат для разведения)",
       kk: "Сутегі асқын тотығы (сұйылтуға арналған концентрат)",
@@ -1370,6 +1433,7 @@ const baseProducts: Product[] = [
   },
   {
     id: "medication-kit",
+    demo: true,
     name: {
       ru: "Набор медикаментов",
       kk: "Дәрі-дәрмектер жиынтығы",
@@ -1387,6 +1451,7 @@ const baseProducts: Product[] = [
   },
   {
     id: "water-tablets-aquamed-pure",
+    demo: true,
     name: {
       ru: "Таблетки для очистки воды Aquamed Pure",
       kk: "Aquamed Pure суды тазартуға арналған таблеткалар",
@@ -1404,6 +1469,7 @@ const baseProducts: Product[] = [
   },
   {
     id: "saline-bottle",
+    demo: true,
     name: {
       ru: "Физраствор (бутылка)",
       kk: "Физиологиялық ерітінді (бөтелке)",
@@ -1422,6 +1488,7 @@ const baseProducts: Product[] = [
   },
   {
     id: "vitamins-aquamed-vita",
+    demo: true,
     name: {
       ru: "Витамины Aquamed Vita (банка)",
       kk: "Aquamed Vita дәрумендері (банка)",

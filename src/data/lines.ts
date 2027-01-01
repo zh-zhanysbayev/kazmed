@@ -5,7 +5,7 @@
  * Все функции чистые: ни хранилища, ни сети, ни часов.
  */
 import { DEFAULT_VARIANT_ID, getVariant } from "./variant-lookup";
-import { getProduct } from "./products";
+import { getProduct } from "./access";
 import { getVariantRules, hasExplicitVariants, lineKey, LINE_KEY_SEPARATOR, parseLineKey } from "./variants";
 
 export interface CartLine {

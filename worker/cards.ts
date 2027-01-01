@@ -3,7 +3,7 @@
  * модель карточек не создаёт, она только пишет текст. Вызовы функций и ответ воркер уже знает.
  */
 
-import { getProduct } from "../src/data/products";
+import { getProduct } from "../src/data/access";
 import type { Lang } from "../src/i18n/lang";
 
 /** Не больше карточек под одним ответом (столько же отдаёт find_products) */

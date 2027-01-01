@@ -3,7 +3,7 @@ import { ArrowRight, Boxes, LayoutGrid, TrendingDown, TrendingUp, type LucideIco
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { useI18n, type MessageKey } from "@/i18n";
-import { categories, products } from "@/data/products";
+import { categories, listProducts } from "@/data/access";
 import { categoryStyles } from "@/lib/category-style";
 import { useCurrency } from "@/lib/currency";
 import { useCountUp, useInView } from "@/lib/motion";
@@ -24,6 +24,7 @@ interface Stat {
 
 /** Числа считаются кодом из данных каталога, вручную не вписываются. */
 function getStats(price: (tenge: number) => string): Stat[] {
+  const products = listProducts();
   const prices = products.map((p) => p.price);
   return [
     { label: "home.statProducts", value: products.length, format: String, icon: Boxes, chip: categoryStyles.diagnostics.chip },
@@ -123,7 +124,7 @@ export function Home() {
       <section className="space-y-5">
         <h2 className="text-2xl">{t("home.popular")}</h2>
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {products.slice(0, 4).map((p, i) => (
+          {listProducts().slice(0, 4).map((p, i) => (
             <Reveal key={p.id} index={i} className="h-full">
               <ProductCard product={p} />
             </Reveal>

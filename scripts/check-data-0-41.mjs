@@ -175,7 +175,7 @@ for (const p of products) if (p.image) check(`фото ${p.id}: файл сущ�
 const catalogSource = read("src/pages/Catalog.tsx");
 const cardSource = read("src/components/PendingCard.tsx");
 const pageSource = read("src/pages/ProductPage.tsx");
-check("каталог собирает products + pendingProducts", /\[\.\.\.products, \.\.\.pendingProducts\]/.test(catalogSource) && catalogSource.includes("<PendingCard"));
+check("каталог собирает products + pendingProducts", /\[\.\.\.listProducts\(\), \.\.\.listPending\(\)\]/.test(catalogSource) && catalogSource.includes("<PendingCard"));
 check("страница карточки обрабатывает pending", pageSource.includes("getPending(") && pageSource.includes("<PendingPage"));
 check("карточка и страница без цены: нет вызовов price(), NaN и кнопки заказа", !/price\(|NaN|useCart|add\(/.test(cardSource) && !/function PendingPage[\s\S]*?\n}\n\nexport function ProductPage/.exec(pageSource)?.[0].match(/price\(|useCart|add\(|canAddToCart/));
 // Поиск как в Catalog.tsx: подстрока в названиях на трёх языках (у «full» ещё в описаниях)

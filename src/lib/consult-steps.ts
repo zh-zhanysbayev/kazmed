@@ -3,7 +3,8 @@
  * можно ли их считать и список «Вас интересовали эти товары» в браузере посетителя.
  * Кнопки рисует код сайта по содержимому ответа, модель их не создаёт.
  */
-import { getProduct, type Product } from "@/data/products";
+import { getProduct } from "@/data/access";
+import type { Product } from "@/data/products";
 
 export const SEEN_KEY = "kazmed-consult-seen";
 export const MAX_SEEN = 12;

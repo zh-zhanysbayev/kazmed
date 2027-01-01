@@ -1,10 +1,10 @@
 import { useId, useState } from "react";
 import { useI18n } from "@/i18n";
-import { firmMonogram, getFirm, type Firm } from "@/data/firms";
+import { firmMonogram, getFirm, type PublicFirm } from "@/data/access";
 import { cn } from "@/lib/utils";
 
 /** Текстовая монограмма вместо логотипа: цвета только из переменных темы */
-export function FirmMonogram({ firm, className }: { firm: Firm; className?: string }) {
+export function FirmMonogram({ firm, className }: { firm: PublicFirm; className?: string }) {
   const { t } = useI18n();
   return (
     <span
@@ -21,7 +21,7 @@ export function FirmMonogram({ firm, className }: { firm: Firm; className?: stri
 }
 
 /**
- * Строка «Производитель: <название>, <страна>, <город>, <год>» с пометкой «данные демонстрационные»
+ * Строка «Производитель: <название>, <страна>, <город>, <год>»
  * и легендой, которая раскрывается по кнопке. Товар без фирмы: ничего не показывается.
  */
 export function FirmInfo({ firmId, className }: { firmId: string | undefined; className?: string }) {
@@ -35,10 +35,7 @@ export function FirmInfo({ firmId, className }: { firmId: string | undefined; cl
       <p className="flex items-start gap-2">
         <FirmMonogram firm={firm} />
         <span data-firm-line="">
-          {t("firm.label")}: {firm.name}, {firm.country}, {firm.city}, {firm.year}{" "}
-          <span data-firm-demo="" className="whitespace-nowrap">
-            ({t("firm.demo")})
-          </span>
+          {t("firm.label")}: {firm.name}, {firm.country}, {firm.city}, {firm.year}
         </span>
       </p>
       <button

@@ -5,8 +5,7 @@ import { GithubIcon, TelegramIcon, WhatsappIcon } from "@/components/BrandIcons"
 import { Reveal } from "@/components/Reveal";
 import { contacts, type Contact, type ContactId } from "@/data/contacts";
 import { COMPANY_LEGEND, COMPANY_SLOGAN } from "@/data/company";
-import { firms } from "@/data/firms";
-import { products } from "@/data/products";
+import { listFirms, listProducts } from "@/data/access";
 import { FirmInfo, FirmMonogram } from "@/components/FirmInfo";
 import { useI18n, type MessageKey } from "@/i18n";
 import { cn } from "@/lib/utils";
@@ -109,7 +108,7 @@ export function About() {
               </tr>
             </thead>
             <tbody>
-              {firms.map((firm) => (
+              {listFirms().map((firm) => (
                 <tr key={firm.id} className="border-t align-top">
                   <th scope="row" className="px-4 py-3 font-medium">
                     <span className="flex items-center gap-2">
@@ -120,14 +119,14 @@ export function About() {
                   <td className="px-4 py-3">{firm.country}</td>
                   <td className="px-4 py-3">{firm.city}</td>
                   <td className="px-4 py-3">{firm.year}</td>
-                  <td className="px-4 py-3">{products.filter((p) => p.firmId === firm.id).length}</td>
+                  <td className="px-4 py-3">{listProducts().filter((p) => p.firmId === firm.id).length}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
         <ul className="grid gap-4 md:grid-cols-2">
-          {firms.map((firm) => (
+          {listFirms().map((firm) => (
             <li key={firm.id} className="rounded-lg border p-4">
               <FirmInfo firmId={firm.id} />
             </li>

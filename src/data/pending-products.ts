@@ -16,6 +16,8 @@ export interface PendingProduct {
   priority: "★" | "○" | null;
   /** Фото пока нет */
   image: null;
+  /** Пометка «запись-заглушка» (слой 1, 0.50): ставится явно; нет поля = реальная запись */
+  demo?: true;
 }
 
 export const pendingProducts: PendingProduct[] = [];

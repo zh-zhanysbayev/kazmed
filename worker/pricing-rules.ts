@@ -7,7 +7,8 @@
  * Значения с пометкой «демо» заменяются настоящими без переписывания логики.
  */
 
-import { getProduct, type CategoryId } from "../src/data/products";
+import type { CategoryId } from "../src/data/products";
+import { getProduct } from "../src/data/access";
 import { ORDER_RULES, UNIT_LABELS, type OrderRule, type OrderUnit } from "../src/data/order-rules";
 import { DEFAULT_VARIANT_ID } from "../src/data/variant-lookup";
 import { getVariantRules } from "../src/data/variants";

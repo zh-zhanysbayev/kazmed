@@ -410,5 +410,5 @@ check("у десяти карточек снята ссылка на старо�
   check("прежних десяти id нет нигде в src/, worker/, scripts/, public/ (кроме списка в этой проверке)", hits.length === 0, hits.slice(0, 5).join("; "));
 }
 
-check("версия в подвале 0.44", [ru, kk, en].every((d) => /0\.4[45678]/.test(d["footer.version"])));
+check("версия в подвале 0.44", [ru, kk, en].every((d) => /0\.(4[45678]|50)/.test(d["footer.version"])));
 finish("check-data-0-44");

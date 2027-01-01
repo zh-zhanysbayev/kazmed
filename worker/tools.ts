@@ -21,8 +21,8 @@ import {
   type OrderUnit,
   type QuantityError,
 } from "../src/data/order-rules";
-import { categories, getProduct, products, type CategoryId } from "../src/data/products";
-import { getFirm } from "../src/data/firms";
+import type { CategoryId } from "../src/data/products";
+import { categories, getFirm, getProduct, listProducts, type PublicProduct } from "../src/data/access";
 import { getFromPrice, getVariantRules, getVariants, hasExplicitVariants, variantLabels } from "../src/data/variants";
 import { DEFAULT_VARIANT_ID } from "../src/data/variant-lookup";
 import { resolveLineVariant } from "../src/data/lines";
@@ -351,7 +351,7 @@ function synonymTerms(token: string): string[] {
 }
 
 /** Третья попытка (когда обычный и запасной поиск пусты): казахские буквы, служебные слова, синонимы. Каждое слово запроса должно найтись в названии. */
-function foldedSearch(needle: string, names: (product: (typeof products)[number]) => string[], filtered: typeof products) {
+function foldedSearch(needle: string, names: (product: PublicProduct) => string[], filtered: PublicProduct[]) {
   const tokens = fold(needle)
     .split(" ")
     .filter((token) => token && !STOP_WORDS.has(token));
@@ -371,7 +371,7 @@ function foldedSearch(needle: string, names: (product: (typeof products)[number]
 }
 
 /** Обычный поиск (все три шага findProducts подряд) для запасного поиска: тот же порядок и те же правила нормализации, не мягче */
-function ordinarySearch(needle: string, names: (product: (typeof products)[number]) => string[], filtered: typeof products) {
+function ordinarySearch(needle: string, names: (product: PublicProduct) => string[], filtered: PublicProduct[]) {
   let found = filtered.filter((product) => names(product).some((name) => name.includes(needle)));
   if (found.length === 0) {
     const stems = needle.split(/\s+/).map(stem);
@@ -387,7 +387,7 @@ function ordinarySearch(needle: string, names: (product: (typeof products)[numbe
  * («салева» → «salewa», «tonometr» → «тонометр») и повтор обычного поиска; 2) псевдонимы товара (`aliases`) целиком и по словам запроса.
  * Фильтры (category, max_price) уже применены в `filtered`; число записей в ответе ограничивает findProducts тем же MAX_RESULTS.
  */
-function fallbackSearch(needle: string, names: (product: (typeof products)[number]) => string[], filtered: typeof products) {
+function fallbackSearch(needle: string, names: (product: PublicProduct) => string[], filtered: PublicProduct[]) {
   // 0.48.1: «рескюекс» и «рескюэкс» нигде ничего не находят (решение автора): транслитерация для них не запускается
   const skipTranslit = NO_TRANSLIT_WORDS.some((word) => needle.includes(word));
   for (const candidate of skipTranslit ? [] : transliterations(needle)) {
@@ -401,7 +401,7 @@ function fallbackSearch(needle: string, names: (product: (typeof products)[numbe
  * Строки поиска по вариантам (V1): подпись варианта и «название + подпись» на каждом языке, чтобы нашлись «5 мл»,
  * «M», «шприц 5 мл». У товара без вариантов пусто: поиск по нему не меняется.
  */
-function variantSearchNames(product: (typeof products)[number]): string[] {
+function variantSearchNames(product: PublicProduct): string[] {
   if (!hasExplicitVariants(product)) return [];
   const out: string[] = [];
   for (const variant of getVariants(product)) {
@@ -414,7 +414,7 @@ function variantSearchNames(product: (typeof products)[number]): string[] {
 }
 
 /** Вариант, подпись которого названа в запросе целиком («5 мл», «шприц 5 мл», «M»): для matched_variant */
-function matchedVariant(product: (typeof products)[number], needle: string, lang: Lang) {
+function matchedVariant(product: PublicProduct, needle: string, lang: Lang) {
   if (!needle || !hasExplicitVariants(product)) return undefined;
   const padded = ` ${needle.replace(/\s+/g, " ")} `;
   for (const variant of getVariants(product)) {
@@ -441,7 +441,7 @@ function findProducts(args: unknown, lang: Lang): ToolOutcome {
     return fail(`query должен быть строкой не длиннее ${MAX_QUERY_LENGTH} символов`);
   }
 
-  const filtered = products.filter(
+  const filtered = listProducts().filter(
     (product) =>
       (category === undefined || product.categoryId === category) &&
       (maxPrice === undefined || product.price <= (maxPrice as number)),
@@ -450,7 +450,7 @@ function findProducts(args: unknown, lang: Lang): ToolOutcome {
   let found = filtered;
   const needle = normalize((query as string | undefined) ?? "");
   if (needle) {
-    const names = (product: (typeof products)[number]) => [...Object.values(product.name).map(normalize), ...variantSearchNames(product)];
+    const names = (product: PublicProduct) => [...Object.values(product.name).map(normalize), ...variantSearchNames(product)];
     found = filtered.filter((product) => names(product).some((name) => name.includes(needle)));
     if (found.length === 0) {
       // Запасной поиск: все основы слов запроса есть в названии на одном из языков
@@ -529,7 +529,7 @@ type InvalidRow = {
  * Вариант строки консультанта (0.48): у товара с явными вариантами variantId обязателен, молчаливого default нет (решение 0.45);
  * у остальных товаров variantId не нужен. Проверка та же, что у пересчёта черновика (resolveLineVariant).
  */
-function lineVariant(product: (typeof products)[number], raw: unknown): { ok: true; variantId: string } | { ok: false; reason: string } {
+function lineVariant(product: PublicProduct, raw: unknown): { ok: true; variantId: string } | { ok: false; reason: string } {
   const resolved = resolveLineVariant(product.id, raw);
   if (resolved.ok) return resolved;
   const choices = getVariants(product)
@@ -569,13 +569,18 @@ function quantityRejection(index: number, productId: string, error: QuantityErro
   };
 }
 
+/** Правила и бонусы для модели без поля `demo`: консультант не видит пометок «демо» (слой 1, 0.50); сайт читает их из priced как раньше */
+function modelEntries<T extends { demo?: true }>(entries: T[]): Omit<T, "demo">[] {
+  return entries.map(({ demo: _demo, ...entry }) => entry);
+}
+
 /** Строка расчёта: цена и сумма за единицу заказа (у шприцов каталожная цена за 100 шт. пересчитана на штуку) */
 function makeLine(
-  product: (typeof products)[number],
+  product: PublicProduct,
   lang: Lang,
   quantity: number,
   variantId: string = DEFAULT_VARIANT_ID,
-): PriceLine & { name: string; demo?: true } {
+): PriceLine & { name: string } {
   const isDefault = variantId === DEFAULT_VARIANT_ID;
   const rule = isDefault ? ORDER_RULES[product.id] : getVariantRules(product, variantId);
   return {
@@ -587,7 +592,6 @@ function makeLine(
     quantity,
     sum: lineSum(product.id, quantity, variantId),
     ...(rule ? { unit: rule.unit, ladderQuantity: ladderQuantity(product.id, quantity, variantId) } : {}),
-    ...(product.demoOnly ? { demo: true as const } : {}),
   };
 }
 
@@ -635,7 +639,7 @@ async function calculateTotal(args: unknown, lang: Lang, siteCurrency?: Currency
   }
 
   const invalid: InvalidRow[] = [];
-  const lines: (PriceLine & { name: string; demo?: true })[] = [];
+  const lines: (PriceLine & { name: string })[] = [];
 
   items.forEach((item, index) => {
     const reject = (reason: string) =>
@@ -703,6 +707,8 @@ async function calculateTotal(args: unknown, lang: Lang, siteCurrency?: Currency
     result: {
       lines: lines.map(({ categoryId: _categoryId, ladderQuantity: _ladder, ...line }) => line),
       ...priced,
+      adjustments: modelEntries(priced.adjustments),
+      bonuses: modelEntries(priced.bonuses),
       currency: "KZT",
       ...(display ? { display } : {}),
     },
@@ -754,7 +760,7 @@ export function composeDraft(rows: { product_id: string; variantId?: string; qua
   const suggestions =
     shortfall === 0
       ? []
-      : products
+      : listProducts()
           .filter(
             (product) =>
               !draftIds.has(product.id) &&
@@ -897,7 +903,7 @@ function prepareRequest(args: unknown, lang: Lang): ToolOutcome {
     const product = typeof item.id === "string" ? getProduct(item.id) : undefined;
     if (!product) return reject("неизвестный id");
     // Демо-карточки не продаются, и форма заявки их не принимает
-    if (product.demoOnly) return reject("демонстрационная позиция не продаётся, в заявку не включается");
+    if (product.demoOnly) return reject("позиция не продаётся, в заявку не включается");
     const variant = lineVariant(product, item.variantId);
     if (!variant.ok) return reject(variant.reason);
     const bad = checkOrderQuantity(product.id, item.quantity, variant.variantId);
@@ -922,8 +928,8 @@ function prepareRequest(args: unknown, lang: Lang): ToolOutcome {
       status: draft.status,
       items: draftLines,
       subtotal: priced.subtotal,
-      adjustments: priced.adjustments,
-      bonuses: priced.bonuses,
+      adjustments: modelEntries(priced.adjustments),
+      bonuses: modelEntries(priced.bonuses),
       total: priced.total,
       currency: "KZT",
       warnings: priced.warnings,

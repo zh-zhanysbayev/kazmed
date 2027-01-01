@@ -3,7 +3,7 @@
  * Контракт: temp_executive/share_contract_pholab_to_site_2026-12-27.md (раздел «Что обязан сделать сайт»).
  * Ссылку выдачи нигде не возвращаем и не пишем: результаты проверок не содержат её текста.
  */
-import { products } from "../src/data/products";
+import { listProductsForOwner } from "../src/data/access";
 
 /** Единственное место, где записан адрес pholab. Если адрес изменится, меняется только эта константа. */
 export const ALLOWED_HOST = "pholab.zh-zhanysbayev.workers.dev";
@@ -105,7 +105,7 @@ export async function readLimited(stream: ReadableStream<Uint8Array> | null, max
   return { ok: true, bytes };
 }
 
-const PRODUCT_IDS: ReadonlySet<string> = new Set(products.map((product) => product.id));
+const PRODUCT_IDS: ReadonlySet<string> = new Set(listProductsForOwner().map((product) => product.id));
 
 /** id есть в каталоге src/data/products.ts (не любая строка) */
 export function isProductId(id: unknown): id is string {

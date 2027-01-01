@@ -2,7 +2,7 @@ import { useEffect, useRef, type ReactNode } from "react";
 import { Link, useLocation, useMatch, useSearchParams } from "react-router";
 import { Home, Info, LayoutGrid, Menu, Pin, ShoppingCart, type LucideIcon } from "lucide-react";
 import { useI18n, type MessageKey } from "@/i18n";
-import { categories } from "@/data/products";
+import { categories } from "@/data/access";
 import { categoryStyles } from "@/lib/category-style";
 import { useSidebar } from "@/lib/sidebar";
 import { cn } from "@/lib/utils";

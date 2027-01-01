@@ -113,6 +113,8 @@ export const staffText = {
   photoNeedLink: "Вставьте ссылку из pholab",
   photoNeedProduct: "Выберите товар",
   photoFailed: "Не удалось выполнить действие. Попробуйте ещё раз.",
+  /** Подпись у товара-заглушки в списке кабинета (0.50): видна только владельцу */
+  demoMark: "демо",
   photoListTitle: "Товары с заменённым фото",
   photoListEmpty: "Замен пока нет.",
   photoVersion: (n: number) => `Версия ${n}`,

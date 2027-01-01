@@ -8,7 +8,7 @@
  */
 import { notifyNewRequest, type NotifyDeps } from "./notify";
 import { isCurrency } from "../src/data/currency";
-import { getProduct } from "../src/data/products";
+import { getProduct } from "../src/data/access";
 import { resolveLineVariant } from "../src/data/lines";
 import { catalogPrice } from "../src/data/order-rules";
 import { DEFAULT_VARIANT_ID, getVariant } from "../src/data/variant-lookup";

@@ -22,6 +22,7 @@ import { CurrencySwitcher } from "./CurrencySwitcher";
 import { LangSwitcher } from "./LangSwitcher";
 import { Logo } from "./Logo";
 import { COMPANY_SLOGAN } from "@/data/company";
+import { DemoNotice } from "./DemoNotice";
 import { RateNote } from "./RateNote";
 
 const REPO_URL = "https://github.com/zh-zhanysbayev/kazmed";
@@ -124,6 +125,7 @@ export function Layout() {
     <TooltipProvider>
       <DesktopSidebar />
       <div className="app-shell flex min-h-screen flex-col">
+        <DemoNotice />
         <header className="sticky top-0 z-40 border-b bg-background/90 backdrop-blur supports-[backdrop-filter]:bg-background/75">
           <div className="mx-auto flex h-16 max-w-7xl items-center gap-2 px-3 sm:gap-3 sm:px-6">
             <MobileNav />

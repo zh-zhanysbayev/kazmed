@@ -1,7 +1,7 @@
 import { Link } from "react-router";
 import { Card } from "@/components/ui/card";
 import { useI18n } from "@/i18n";
-import { getProduct } from "@/data/products";
+import { getProduct } from "@/data/access";
 import { photoCredits, type PhotoCredit } from "@/data/photo-credits";
 import { usePhotoVersions } from "@/lib/product-photos";
 

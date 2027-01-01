@@ -18,8 +18,7 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { useI18n } from "@/i18n";
-import { categories, products } from "@/data/products";
-import { pendingProducts } from "@/data/pending-products";
+import { categories, listPending, listProducts } from "@/data/access";
 import { PendingCard } from "@/components/PendingCard";
 import { ProductCard } from "@/components/ProductCard";
 import { Reveal } from "@/components/Reveal";
@@ -99,7 +98,7 @@ export function Catalog() {
   const needle = query.trim().toLowerCase();
   // Поиск идёт по названиям, описаниям и псевдонимам (aliases, 0.44) на всех трёх языках, порядок — по названию на текущем
   // Карточки «данные уточняются» (0.41) идут в том же списке; у них поиск только по названию (описание у всех одинаковое)
-  const filtered = [...products, ...pendingProducts]
+  const filtered = [...listProducts(), ...listPending()]
     .filter(
       (p) =>
         (category === "" || p.categoryId === category) &&

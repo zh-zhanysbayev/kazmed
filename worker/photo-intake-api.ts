@@ -58,7 +58,7 @@ import {
   type ModelOutputShape,
   type StudioStage,
 } from "./studio-rules";
-import { getProduct } from "../src/data/products";
+import { getProductForOwner } from "../src/data/access";
 import type { StaffSession } from "./staff-auth";
 
 export const OWNER_ROLE = "owner";
@@ -274,7 +274,7 @@ async function loadCurrentPhoto(env: Env, url: URL, productId: string): Promise<
       return type ? { bytes, type } : null;
     }
   }
-  const path = getProduct(productId)?.image;
+  const path = getProductForOwner(productId)?.image;
   if (!path || !env.ASSETS) return null;
   const response = await env.ASSETS.fetch(new Request(new URL(path, url)));
   if (response.status !== 200) {

@@ -1,7 +1,7 @@
 import { Link } from "react-router";
 import { Card, CardContent } from "@/components/ui/card";
 import { useI18n } from "@/i18n";
-import { getCategory } from "@/data/products";
+import { getCategory } from "@/data/access";
 import type { PendingProduct } from "@/data/pending-products";
 import { getCategoryStyle } from "@/lib/category-style";
 import { cn } from "@/lib/utils";

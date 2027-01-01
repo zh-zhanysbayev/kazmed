@@ -60,8 +60,12 @@ export const en: Dictionary = {
   "common.close": "Close",
 
   "footer.note": "KazMed is a study project. Products and prices are for demonstration only.",
-  "footer.version": "Demo catalog. Version 0.48 (beta)",
+  "footer.version": "Demo catalog. Version 0.50 (beta)",
   "footer.repo": "GitHub repository",
+
+  "notice.label": "Site status message",
+  "notice.text": "The site is under development. Some of the data is for demonstration.",
+  "notice.ok": "Got it",
 
   "consult.open": "Consultant",
   "consult.openUnread": "Consultant: new answer",

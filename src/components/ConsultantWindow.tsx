@@ -19,7 +19,7 @@ import { partitionUnconfirmed, type UnconfirmedLine } from "@/data/lines";
 import { recalcSavedDraft, type RecalcResult } from "@/lib/draft-recalc";
 import { cardProducts, loadSeen, mergeSeen, saveSeen } from "@/lib/consult-steps";
 import { useCurrency } from "@/lib/currency";
-import { getProduct } from "@/data/products";
+import { getProduct } from "@/data/access";
 import { NextSteps } from "./ConsultNextSteps";
 import { DraftRequestCard } from "./DraftRequestCard";
 import { StaffRequestForm } from "./StaffRequestForm";

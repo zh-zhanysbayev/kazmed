@@ -63,8 +63,12 @@ export const ru = {
   "common.close": "Закрыть",
 
   "footer.note": "KazMed — учебный проект. Товары и цены демонстрационные.",
-  "footer.version": "Демо-каталог. Версия 0.48 (бета)",
+  "footer.version": "Демо-каталог. Версия 0.50 (бета)",
   "footer.repo": "Репозиторий на GitHub",
+
+  "notice.label": "Сообщение о состоянии сайта",
+  "notice.text": "Сайт в разработке. Часть данных демонстрационная.",
+  "notice.ok": "Понятно",
 
   "consult.open": "Консультант",
   "consult.openUnread": "Консультант: новый ответ",

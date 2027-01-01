@@ -16,7 +16,8 @@
  */
 import { formatMoney } from "../lib/format";
 import { DEFAULT_VARIANT_ID, getVariant, mergeVariantRules } from "./variant-lookup";
-import { getProduct, type Product } from "./products";
+import type { Product } from "./products";
+import { getProduct } from "./access";
 import { NEW_DISPLAY_ONLY, NEW_ORDER_RULES } from "./order-rules-new";
 
 /** Как предел формы заявки (MAX_QTY в src/lib/request-rules.ts): больше форма не принимает */

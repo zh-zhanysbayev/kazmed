@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Check, CircleCheck, ClipboardList, MessageSquareText } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { formQuantity, type DraftCardData, type OrderUnit, type RecalcLine } from "@/data/order-rules";
-import { getProduct } from "@/data/products";
+import { getProduct } from "@/data/access";
 import { getVariant } from "@/data/variant-lookup";
 import type { UnconfirmedLine } from "@/data/lines";
 import { useI18n } from "@/i18n";
