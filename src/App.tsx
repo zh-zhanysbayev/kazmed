@@ -14,6 +14,7 @@ import { About } from "./pages/About";
 import { Credits } from "./pages/Credits";
 import { NotFound } from "./pages/NotFound";
 import { Staff } from "./pages/Staff";
+import { Left } from "./pages/Left";
 import { I18nProvider } from "./i18n";
 
 export default function App() {
@@ -29,6 +30,8 @@ export default function App() {
         <Routes>
           {/* Кабинет персонала: свой интерфейс, без публичной панели; ссылок на него с сайта нет */}
           <Route path="staff/*" element={<Staff />} />
+          {/* Мини-страница «Вход закрыт» (0.51): без Layout, окна входа и консультанта */}
+          <Route path="left" element={<Left />} />
           <Route element={<Layout />}>
             <Route index element={<Home />} />
             <Route path="catalog" element={<Catalog />} />

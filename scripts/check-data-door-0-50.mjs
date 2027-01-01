@@ -120,15 +120,15 @@ const filterPlaces = code.filter((f) => /\bSHOW_DEMO\b|\bshowDemo\b/.test(f.text
 check("SHOW_DEMO и showDemo читаются только в файле настроек и двери (фильтр в одном месте)", JSON.stringify(filterPlaces) === JSON.stringify(["src/config/mode.ts", "src/data/access.ts"]), filterPlaces.join(","));
 check("SHOW_DEMO_NOTICE читается только через showDemoNotice() в плашке", code.filter((f) => /SHOW_DEMO_NOTICE/.test(f.text)).map((f) => f.path).join(",") === "src/config/mode.ts");
 
-// Плашка
-const notice = read("src/components/DemoNotice.tsx");
-check("плашка: showDemoNotice(), sessionStorage в try/catch, «Понятно», крупный шрифт, цвета темы", notice.includes("showDemoNotice()") && /try\s*\{[\s\S]*sessionStorage[\s\S]*catch/.test(notice) && notice.includes('t("notice.ok")') && /text-lg/.test(notice) && /bg-primary/.test(notice) && !/#[0-9a-fA-F]{3,6}/.test(notice));
-check("плашка стоит в Layout, а не в /staff", read("src/components/Layout.tsx").includes("<DemoNotice />") && !read("src/pages/Staff.tsx").includes("DemoNotice"));
+// Окно входа (0.51 вместо плашки 0.50; подробные проверки в check-texts-gate-0-51.mjs)
+const notice = read("src/components/EntryGate.tsx");
+check("окно входа: showDemoNotice(), sessionStorage в try/catch (0.51: EntryGate + lib/entry-gate), «Да» и «Нет», крупный шрифт, цвета темы", notice.includes("showDemoNotice()") && /try\s*\{[\s\S]*sessionStorage[\s\S]*catch/.test(read("src/lib/entry-gate.ts")) && notice.includes('t("gate.yes")') && notice.includes('t("gate.no")') && /text-xl/.test(notice) && /bg-background/.test(notice) && !/#[0-9a-fA-F]{3,6}/.test(notice));
+check("окно входа стоит в Layout, а не в /staff", read("src/components/Layout.tsx").includes("<EntryGate />") && !read("src/pages/Staff.tsx").includes("EntryGate"));
 for (const lang of ["ru", "kk", "en"]) {
   const d = (await load(`src/i18n/${lang}.ts`))[lang];
-  check(`${lang}: тексты плашки заданы`, ["notice.text", "notice.ok", "notice.label"].every((k) => typeof d[k] === "string" && d[k].length > 2));
+  check(`${lang}: тексты окна входа заданы`, ["gate.title", "gate.text", "gate.yes", "gate.no", "gate.more", "gate.details"].every((k) => typeof d[k] === "string" && d[k].length > 1));
 }
-check("ru: текст плашки «Сайт в разработке. Часть данных демонстрационная.»", (await load("src/i18n/ru.ts")).ru["notice.text"] === "Сайт в разработке. Часть данных демонстрационная.");
+check("ru: текст окна входа (черновик tester)", (await load("src/i18n/ru.ts")).ru["gate.text"] === "Это демонстрационный сайт: он находится в реконструкции, на нём идут работы. Нажимая «Да», вы подтверждаете, что заходите на демонстрационный сайт.");
 check("значков «демо» у записей для клиента нет: FirmInfo и ProductCard без firm.demo", !read("src/components/FirmInfo.tsx").includes("firm.demo"));
 check("кабинет: подпись «демо» у товара только в PhotoManager (раздел владельца)", read("src/components/staff/PhotoManager.tsx").includes("T.demoMark") && read("src/lib/staff-texts.ts").includes('demoMark: "демо"'));
 

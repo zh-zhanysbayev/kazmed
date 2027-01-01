@@ -84,9 +84,6 @@ export function About() {
             {paragraph}
           </p>
         ))}
-        <p className="text-sm text-muted-foreground" data-noo-note="">
-          {t("about.nooNote")} {t("about.companyDemo")}
-        </p>
         {lang !== "ru" && <p className="text-sm text-muted-foreground italic">{t("about.companyRu")}</p>}
       </section>
 
@@ -94,7 +91,6 @@ export function About() {
         <h2 id="about-firms" className="text-2xl">
           {t("about.firmsTitle")}
         </h2>
-        <p className="text-sm text-muted-foreground">{t("about.firmsNote")}</p>
         <div className="overflow-x-auto rounded-lg border">
           <table className="w-full text-left text-sm">
             <caption className="sr-only">{t("about.firmsTitle")}</caption>

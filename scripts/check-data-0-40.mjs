@@ -44,14 +44,11 @@ const about = read("src/pages/About.tsx");
 const layout = read("src/components/Layout.tsx");
 check("карточка и страница товара подключают FirmInfo", read("src/components/ProductCard.tsx").includes("<FirmInfo") && read("src/pages/ProductPage.tsx").includes("<FirmInfo"));
 check("FirmInfo не показывает пометку демо у фирмы (0.50: значков демо у записей нет, плашка одна)", !firmUi.includes('t("firm.demo")') && !firmUi.includes("data-firm-demo"));
+// 0.51: слова о демо убраны из «О нас» и подвала; ключи firm.demo, about.companyDemo, about.nooNote, about.firmsNote удалены во всех языках
 for (const [lang, d] of [["ru", ru], ["kk", kk], ["en", en]]) {
-  check(`${lang}: firm.demo есть`, typeof d["firm.demo"] === "string" && d["firm.demo"].length > 3);
-  check(`${lang}: about.companyDemo есть`, typeof d["about.companyDemo"] === "string" && d["about.companyDemo"].length > 3);
+  for (const key of ["firm.demo", "about.companyDemo", "about.nooNote", "about.firmsNote", "footer.note"]) check(`${lang}: ключа ${key} нет (0.51)`, !(key in d));
 }
-check("ru: firm.demo = «данные демонстрационные»", ru["firm.demo"] === "данные демонстрационные");
-check("«О компании» показывает пометку демо и примечание про НОО", about.includes('t("about.companyDemo")') && about.includes('t("about.nooNote")') && about.includes('t("about.firmsNote")'));
-check("ru: примечание про НОО: «вымышленная организация»", /вымышленная организация, данные демонстрационные/.test(ru["about.nooNote"]));
-check("ru: примечание про фирмы: «вымышлены, данные демонстрационные»", /вымышлены, данные демонстрационные/.test(ru["about.firmsNote"]));
+check("«О компании» без примечаний о демо (0.51)", !about.includes("about.companyDemo") && !about.includes("about.nooNote") && !about.includes("about.firmsNote") && !about.includes("data-noo-note"));
 check("легенда KazMed: слоган дословно", company.COMPANY_SLOGAN === "KazMed — Качество в каждой поставке. Сервис на каждом этапе.");
 const legendText = company.COMPANY_LEGEND.join(" ");
 check("легенда KazMed называет НОО и Tesla Space (не Telsa)", legendText.includes("НОО (Национального организационного объединения)") && legendText.includes("Tesla Space") && !legendText.includes("Telsa"));
@@ -71,7 +68,7 @@ check("монограмма: цвета только из переменных �
 check("легенда выводится как текст (нет dangerouslySetInnerHTML)", !/dangerouslySetInnerHTML|innerHTML/.test(firmUi + about));
 check("легенда раскрывается по кнопке с aria-expanded", firmUi.includes("aria-expanded") && firmUi.includes('type="button"'));
 check("на kk и en легенда с пометкой «только на русском»", firmUi.includes("firm.legendRu") && kk["firm.legendRu"] && en["firm.legendRu"] && !/\p{Script=Cyrillic}/u.test(en["firm.legendRu"]));
-check("версия в подвале 0.4x (ru, kk, en)", /0\.(4\d|50)/.test(ru["footer.version"]) && /0\.(4\d|50)/.test(kk["footer.version"]) && /0\.(4\d|50)/.test(en["footer.version"]));
+check("версия в подвале 0.4x (ru, kk, en)", /0\.(4\d|5[01])/.test(ru["footer.version"]) && /0\.(4\d|5[01])/.test(kk["footer.version"]) && /0\.(4\d|5[01])/.test(en["footer.version"]));
 
 // ---------- старые проверки не ослаблены ----------
 runOld("check-i18n.mjs");
